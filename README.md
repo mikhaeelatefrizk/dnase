@@ -2,7 +2,9 @@
 
 **A local-first DNA FASTA workbench.** Browse records, annotate intervals without changing sequence letters, and export descriptive results that another person can check. Research preview **v0.1.0**, for research and education; not for clinical decisions.
 
-**[Open the workbench](https://mikhaeelatefrizk.github.io/dnase/) · [Field guide](https://mikhaeelatefrizk.github.io/dnase/guide.html) · [Verify the reference dataset](docs/examples/atlas.expected.json)**
+**[Open hosted workbench](https://dnase-34jdwx4e.manus.space) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
+
+The hosted preview may require Manus sign-in and site access until the owner enables public visibility. The MIT-licensed source and local app are public and work without a Manus account. The source repository is the reference implementation; the hosted site serves the same `docs/` application.
 
 ![DNAse workbench showing the bundled synthetic reference dataset](assets/workbench.png)
 
