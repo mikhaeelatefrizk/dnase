@@ -13,6 +13,10 @@ The acceptance criteria are intentionally observable: the bundled example must m
 
 On 2026-12-13, the Linux sandbox passed 18 Node tests plus static-site checks and Chromium browser acceptance. A separate 64 MiB disk-backed Node benchmark took 1.67 s for indexing with Node 22.23.4 (one sample, not a throughput guarantee). The exact input hash was `0e5c7de5d753250a7680b0c149e688da3888bc642a23c330b93ad3a6009618b0`. The browser test used a narrow viewport as a layout check, not as evidence of physical phone performance.
 
+### Maximum-size browser import
+
+The real Chromium file picker received an **8 GiB file (8,589,934,592 bytes)** on the Linux desktop sandbox, not a mocked file size. Chromium 156.0.8078.129 indexed the unwrapped artificial record in about 331.2 seconds on this run. The browser's SHA-256 matched the independently generated Python hash `7097e94075a8c8c9626006ff4fbf4e198d14d6b7d88c2ec9dbb3fadf4a99a1fc`. The viewer displayed `C` at the final 1-based coordinate **8,589,934,585**. The exported report contained exactly 8,589,934,584 A bases and one C, with GC denominator 8,589,934,585. This specifically tests positions and counts beyond 32 bits. It does **not** establish an 8 GiB export/restore result or equivalent performance on other hardware.
+
 ## Reproduce
 
 ```sh

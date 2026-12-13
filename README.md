@@ -2,7 +2,7 @@
 
 **A local-first DNA FASTA workbench.** Browse records, annotate intervals without changing sequence letters, and export descriptive results that another person can check. Research preview **v0.1.0**, for research and education; not for clinical decisions.
 
-**[Open hosted workbench](https://dnase-34jdwx4e.manus.space) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
+**[Download the release](https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0) · [Open hosted workbench](https://dnase-34jdwx4e.manus.space) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
 
 The hosted preview may require Manus sign-in and site access until the owner enables public visibility. The MIT-licensed source and local app are public and work without a Manus account. The source repository is the reference implementation; the hosted site serves the same `docs/` application.
 
@@ -53,7 +53,7 @@ npm run verify
 npm run benchmark
 ```
 
-The suite covers malformed FASTA, case and line endings, position lookup, annotation boundaries, undo/redo, portable workspace integrity, scientific units, the independent expected example, and a real 64 MiB file. See [validation and scale](VALIDATION.md) for measured results, browser checks and reproduction instructions. **Hosted CI is not active yet.** The connected GitHub App lacked workflow-write permission. A maintainer can copy [the ready workflow](ci/verify.yml) to `.github/workflows/verify.yml` and commit it with workflow permission to run Node 22/24 and Chromium checks on pushes and pull requests. The same checks can already be run locally.
+The suite covers malformed FASTA, case and line endings, position lookup, annotation boundaries, undo/redo, portable workspace integrity, scientific units, the independent expected example, and a real 64 MiB file. The desktop Chromium import test also passed with a real 8 GiB input and verified its final base beyond the 32-bit coordinate range. See [validation and scale](VALIDATION.md) for measured results, browser checks and reproduction instructions. **Hosted CI is not active yet.** The connected GitHub App lacked workflow-write permission. A maintainer can copy [the ready workflow](ci/verify.yml) to `.github/workflows/verify.yml` and commit it with workflow permission to run Node 22/24 and Chromium checks on pushes and pull requests. The same checks can already be run locally.
 
 ## Source map
 
