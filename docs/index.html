@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="DNAse is a local-first research workbench for inspecting DNA FASTA files and annotating sequence intervals.">
   <meta name="referrer" content="no-referrer">
@@ -25,7 +26,7 @@
       </a>
       <nav class="top-nav" aria-label="Primary navigation">
         <a class="nav-link active" href="#workbench" aria-current="page">Workbench</a>
-        <a class="nav-link" href="./guide.html">Guide <span aria-hidden="true">↗</span></a>
+        <a class="nav-link" href="./guide.html" target="_blank" rel="noreferrer">Guide <span aria-hidden="true">↗</span></a>
         <a class="nav-link nav-source" href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
@@ -50,14 +51,14 @@
       <div class="context-main">
         <span class="section-kicker" id="context-title">Active input</span>
         <div class="sample-line">
-          <strong id="fileLabel">Opening example…</strong>
+          <strong id="fileLabel">No file open</strong>
           <span class="sample-separator" aria-hidden="true">/</span>
           <label class="sr-only" for="recordSelect">Active record</label>
           <select id="recordSelect" name="record" aria-label="Active sequence record">
-            <option value="example">example · demo sequence</option>
+            <option value="">No active record</option>
           </select>
         </div>
-        <p class="context-meta" id="sampleMeta">Example data is loaded locally for orientation · read-only sequence</p>
+        <p class="context-meta" id="sampleMeta">Import a file or open the example to begin.</p>
       </div>
       <div class="file-actions" aria-label="File actions">
         <button class="button button-quiet" type="button" id="sampleBtn">
@@ -66,7 +67,7 @@
         <button class="button button-primary" type="button" id="importBtn">
           <span class="button-icon" aria-hidden="true">＋</span> Import file
         </button>
-        <input id="fileInput" class="sr-only" type="file" accept=".fasta,.fa,.fna,.dnase,text/plain,application/octet-stream" aria-label="Choose a FASTA or DNAse workspace file">
+        <input id="fileInput" hidden type="file" accept=".fasta,.fa,.fna,.dnase,text/plain,application/octet-stream" aria-label="Choose a FASTA or DNAse workspace file">
       </div>
     </section>
 
@@ -76,12 +77,12 @@
         <strong>Before you import</strong>
         <span>Plain DNA FASTA up to <b>8 GiB raw</b>, bounded by your hardware; up to <b>10,000 records</b>. A <b>.dnase</b> workspace restores the FASTA and annotations. Large inputs can take minutes.</span>
       </div>
-      <a class="text-link" href="./guide.html#limits">See limits <span aria-hidden="true">→</span></a>
+      <a class="text-link" href="./guide.html#limits" target="_blank" rel="noreferrer">See limits <span aria-hidden="true">↗</span></a>
     </aside>
 
-    <div class="progress-region" aria-live="polite">
-      <div class="progress-copy"><span id="status">Opening example…</span><button id="cancelBtn" class="cancel-button" type="button">Cancel</button></div>
-      <progress id="progress" value="0" max="100" hidden>0%</progress>
+    <div class="progress-region">
+      <div class="progress-copy"><span id="status" role="status">Opening example…</span><button id="cancelBtn" class="cancel-button" type="button" hidden>Cancel</button></div>
+      <progress id="progress" aria-label="Opening local input" value="0" max="100" hidden>0%</progress>
     </div>
     <div class="workspace-grid">
       <section class="sequence-panel panel" aria-labelledby="sequence-title">
@@ -90,7 +91,7 @@
             <p class="eyebrow">Read-only viewer</p>
             <h2 id="sequence-title">Sequence</h2>
           </div>
-          <div class="viewer-meta"><span class="live-indicator" aria-hidden="true"></span> <span id="viewStatus">example record</span></div>
+          <div class="viewer-meta"><span class="live-indicator" aria-hidden="true"></span> <span id="viewStatus">No record</span></div>
         </div>
         <div class="sequence-toolbar">
           <div class="legend" aria-label="Nucleotide color legend">
@@ -103,9 +104,9 @@
           </div>
           <div class="viewer-key">Select coordinates at right <span aria-hidden="true">↗</span></div>
         </div>
-        <div class="sequence-wrap" tabindex="0" aria-label="DNA sequence viewer">
+        <div class="sequence-wrap" tabindex="0" role="region" aria-label="DNA sequence viewer">
           <div class="sequence-ruler" aria-hidden="true"><span>position</span><span>1-based inclusive</span></div>
-          <code id="sequence" class="sequence-code" aria-live="polite" aria-label="Sequence letters"></code>
+          <div id="sequence" class="sequence-code"></div>
           <div class="sequence-empty" id="sequenceEmpty">
             <span class="empty-glyph" aria-hidden="true">···</span>
             <strong>No sequence in view</strong>
@@ -115,7 +116,7 @@
         <div class="sequence-footer">
           <div class="pagination" aria-label="Sequence pages">
             <button class="icon-button" type="button" id="prevPage" aria-label="Previous sequence page" title="Previous page">←</button>
-            <span id="pageLabel">Page 1 of 1</span>
+            <span id="pageLabel" role="status">No page loaded</span>
             <button class="icon-button" type="button" id="nextPage" aria-label="Next sequence page" title="Next page">→</button>
           </div>
           <span class="sequence-footnote">Underline: selected · tint: annotated</span>
@@ -131,26 +132,27 @@
           <span class="read-only-tag">1-based</span>
         </div>
         <p class="panel-copy">Add a label to a span without changing the underlying sequence. Coordinates are inclusive.</p>
-        <form class="interval-form" id="intervalForm">
+        <form class="interval-form" id="intervalForm" autocomplete="off" novalidate>
           <div class="input-row">
             <div class="field">
               <label for="startInput">Start</label>
-              <input id="startInput" name="start" type="number" inputmode="numeric" min="1" step="1" placeholder="1" autocomplete="off">
+              <input id="startInput" type="number" inputmode="numeric" min="1" step="1" placeholder="1" autocomplete="off">
             </div>
             <span class="range-dash" aria-hidden="true">—</span>
             <div class="field">
               <label for="endInput">End</label>
-              <input id="endInput" name="end" type="number" inputmode="numeric" min="1" step="1" placeholder="24" autocomplete="off">
+              <input id="endInput" type="number" inputmode="numeric" min="1" step="1" placeholder="24" autocomplete="off">
             </div>
           </div>
           <p class="selection-readout" id="selectionLabel" role="status">No interval selected</p>
           <div class="field field-label">
             <label for="labelInput">Annotation label</label>
-            <input id="labelInput" name="label" type="text" maxlength="80" placeholder="e.g. Review window" autocomplete="off">
+            <input id="labelInput" type="text" maxlength="160" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="e.g. Review window" autocomplete="off" aria-describedby="labelHint">
+            <small id="labelHint">Up to 160 UTF-8 bytes. Add the label before exporting.</small>
           </div>
           <div class="interval-actions">
-            <button class="button button-dark" id="applyIntervalBtn" type="button">Apply interval <span aria-hidden="true">↗</span></button>
-            <button class="button button-quiet" id="addBtn" type="button" aria-label="Add interval to annotations">Add annotation</button>
+            <button class="button button-dark" id="applyIntervalBtn" type="submit">Apply interval <span aria-hidden="true">↗</span></button>
+            <button class="button button-quiet" id="addBtn" type="button">Add annotation</button>
           </div>
         </form>
 
@@ -159,7 +161,7 @@
             <h3>Annotations</h3>
             <span class="subsection-count" id="annotationCount">0</span>
           </div>
-          <div id="annotationList" class="annotation-list" aria-live="polite">
+          <div id="annotationList" class="annotation-list">
             <div class="empty-list"><span class="empty-list-mark" aria-hidden="true">＋</span><span>Your marked intervals will appear here.</span></div>
           </div>
         </div>
@@ -214,12 +216,12 @@
         <p class="eyebrow">Take it with you</p>
         <h2 id="export-title">Save the workbench state</h2>
         <p>Workspace files keep the original FASTA bytes and annotation metadata together. Reports include the calculation rules, record details, and a content fingerprint.</p>
-        <p class="export-warning"><span aria-hidden="true">!</span> Export your workspace before closing this tab. Nothing is stored on a server.</p>
+        <p class="export-warning"><span aria-hidden="true">!</span> Both downloads are unencrypted. Workspaces contain the full input. Reports include filenames, record IDs and annotation text.</p>
       </div>
       <div class="export-actions">
         <button class="button button-primary" id="exportWorkspaceBtn" type="button"><span aria-hidden="true">↓</span> Export workspace <small>.dnase</small></button>
         <button class="button button-outline" id="exportReportBtn" type="button"><span aria-hidden="true">↓</span> Export report <small>.json</small></button>
-        <p class="export-status" id="exportStatus" role="status">Ready to export locally</p>
+        <p class="export-status" id="exportStatus" role="status">Open a file to enable exports.</p>
       </div>
     </section>
 
@@ -235,7 +237,7 @@
   <footer class="site-footer">
     <div class="footer-inner">
       <span>DNAse · local-first research preview</span>
-      <span><a href="./guide.html#format">Format notes</a> <span aria-hidden="true">·</span> <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Verified source</a></span>
+      <span><a href="./guide.html#format" target="_blank" rel="noreferrer">Format notes</a> <span aria-hidden="true">·</span> <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Source code</a></span>
     </div>
   </footer>
 

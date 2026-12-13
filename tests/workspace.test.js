@@ -6,6 +6,7 @@ import {
   makeReport,
   packWorkspace,
   unpackWorkspace,
+  validateFilename,
   validateRestore,
 } from '../docs/core/workspace.js';
 
@@ -18,6 +19,43 @@ const records = [
 function annotation(id = 'a1', recordId = 'r1', start = 2, end = 4, label = 'site') {
   return { id, recordId, start, end, label };
 }
+
+test('file metadata accepts a bounded Unicode basename, never paths or control characters', async () => {
+  const source = new Blob(['example']);
+  const options = { filename: 'ملاحظات.fa', sha256, annotations: [] };
+  const packed = packWorkspace(source, options);
+  assert.equal((await unpackWorkspace(packed)).filename, options.filename);
+  assert.equal(validateFilename('é'.repeat(256)).length, 256);
+  assert.throws(() => validateFilename('é'.repeat(257)), /512-byte/);
+  for (const filename of ['.', '..', ' ../x', '/private/x', 'a\\x', 'C:x', 'a:b', 'x\u202Efa', 'a\0b', 'x\ny']) {
+    assert.throws(() => packWorkspace(source, { ...options, filename }), /filename/);
+    assert.throws(() => makeReport({ filename, sha256, records: [] }, []), /filename/);
+  }
+});
+
+test('untrusted envelopes cannot bypass filename or annotation validation', async () => {
+  const source = new Blob(['example']);
+  for (const change of [{ filename: '../x' }, { annotations: [annotation('line\nbreak')] },
+    { annotations: [{ ...annotation(), label: 'one\ttwo' }] }]) {
+    const meta = { version: VERSION, filename: 'x', sha256, sourceBytes: source.size, annotations: [], ...change };
+    const payload = new TextEncoder().encode(JSON.stringify(meta));
+    const length = new DataView(new ArrayBuffer(4));
+    length.setUint32(0, payload.length);
+    const blob = new Blob(['DNASEWS1', length, payload, source]);
+    await assert.rejects(unpackWorkspace(blob), /filename|control character/);
+  }
+});
+
+test('single-line label limits apply before any history mutation', () => {
+  const history = new History([annotation()], records);
+  for (const label of ['a\0b', 'a\u007fb', 'a\u0085b', 'a\nb', 'a\u2028b', 'a\u2066b', 'a\ud800b', '📝'.repeat(41)]) {
+    assert.throws(() => history.rename('a1', label), /label/);
+    assert.throws(() => history.add({ ...annotation('a2'), label }), /label/);
+  }
+  assert.equal(history.canUndo, false);
+  assert.deepEqual(history.items, [annotation()]);
+  assert.equal(history.rename('a1', '📝'.repeat(40)).label, '📝'.repeat(40));
+});
 
 test('History edits are bounded, undoable, redoable, and immutable at its public edges', () => {
   const sourceRecords = records.map((record) => ({ ...record }));

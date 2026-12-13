@@ -4,7 +4,7 @@
 
 **[Download the release](https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0) · [Open hosted workbench](https://dnase-34jdwx4e.manus.space) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
 
-The hosted preview may require Manus sign-in and site access until the owner enables public visibility. The MIT-licensed source and local app are public and work without a Manus account. The source repository is the reference implementation; the hosted site serves the same `docs/` application.
+The hosted preview may require sign-in and can lag behind the repository. [Run the local app](#run-locally) from this checkout to use the code in `docs/` without an account.
 
 ![DNAse workbench showing the bundled synthetic reference dataset](assets/workbench.png)
 
@@ -43,6 +43,8 @@ Not supported: FASTQ, BAM/CRAM, VCF, GenBank, GFF/BED import, compressed files, 
 
 The application processes the selected file in a local browser worker. It reads chunks, retains a sparse byte-offset index and renders only the requested page. No application backend, upload endpoint, cloud account or autosave. The host may see ordinary asset requests and connection metadata. On a sensitive workstation, use the local command above. Closing or refreshing the tab discards in-memory edits. Exports are **not encrypted**; a workspace includes the original file, and a report may contain sensitive identifiers or labels. A fingerprint verifies input consistency, not authorship.
 
+Choose **Add annotation** to include a label in downloads. A draft stays with its record if you cancel an import or the new file fails validation. Switching records or replacing the workspace asks before discarding a draft. If the local reader stops, copy any draft text, export the workspace and reopen the downloaded file. Confirm the browser saved it before closing the tab.
+
 ## Verify the release
 
 Use Node.js **22 or 24** for automated checks. The browser runtime has no network package dependencies. The small MIT-licensed SHA-256 implementation from [noble-hashes](https://github.com/paulmillr/noble-hashes) is vendored with [its notice](docs/core/vendor/NOBLE-HASHES-LICENSE.txt).
@@ -53,7 +55,9 @@ npm run verify
 npm run benchmark
 ```
 
-The suite covers malformed FASTA, case and line endings, position lookup, annotation boundaries, undo/redo, portable workspace integrity, scientific units, the independent expected example, and a real 64 MiB file. The desktop Chromium import test also passed with a real 8 GiB input and verified its final base beyond the 32-bit coordinate range. See [validation and scale](VALIDATION.md) for measured results, browser checks and reproduction instructions. **Hosted CI is not active yet.** The connected GitHub App lacked workflow-write permission. A maintainer can copy [the ready workflow](ci/verify.yml) to `.github/workflows/verify.yml` and commit it with workflow permission to run Node 22/24 and Chromium checks on pushes and pull requests. The same checks can already be run locally.
+The suite covers malformed FASTA, case and line endings, position lookup, annotation boundaries, undo/redo, worker failures, workspace metadata, calculation units, the independent expected example and a real 64 MiB file. See [validation and scale](VALIDATION.md) for the separate 8 GiB release test and reproduction instructions.
+
+The [verification workflow](.github/workflows/verify.yml) defines Node 22 and 24 checks, an independent Python fixture check and a Chromium smoke test for pull requests, pushes to `main` and manual runs. The 8 GiB test remains opt-in.
 
 ## Source map
 

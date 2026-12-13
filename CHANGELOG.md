@@ -1,5 +1,13 @@
 # Changes
 
+## Unreleased
+
+- Kept draft labels with their record. Cancelling or rejecting an import preserves the draft. Successful replacement clears it.
+- Added keyboard access through the visible import button, an Enter shortcut for applying intervals, visible focus, and download feedback beside the export controls.
+- Preserved exports after reader failure. The viewer clears stale content and explains how to reopen the workspace.
+- Tightened filename and single-line metadata validation. Older files with path-like names or disallowed control characters may fail validation. See [workspace format](docs/core/workspace-format.md).
+- Added worker failure, input validation and browser regression tests. Configured a read-only [verification workflow](.github/workflows/verify.yml).
+
 ## 0.1.0 — 2026-12-13 · Research preview
 
 First published implementation of the local-first workbench, newly written from the previously documented intent. Opens an illustrative three-record dataset and also accepts local, uncompressed multi-record DNA FASTA. Adds file-backed interval viewing, exact IUPAC counts, canonical-denominator GC, reversible annotation edits, and portable workspace and JSON report exports. Ships a field guide, independent expected results, browser checks, and opt-in scale tests. No underlying sequence modification or clinical interpretation.

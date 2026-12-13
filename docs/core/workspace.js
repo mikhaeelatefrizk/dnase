@@ -26,14 +26,26 @@ function utf8Length(value) {
   return textEncoder.encode(value).byteLength;
 }
 
-function stringValue(value, name, maximum, { empty = false } = {}) {
-  if (typeof value !== 'string' || (!empty && value.trim().length === 0)) {
-    fail(`${name} must be a ${empty ? 'string' : 'non-empty string'}`);
+function stringValue(value, name, maximum) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    fail(`${name} must be a non-empty string`);
+  }
+  // These values are shown as single lines in the UI and exported verbatim.
+  if (/[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(value)) {
+    fail(`${name} contains a control character, line separator or invalid Unicode`);
   }
   if (utf8Length(value) > maximum) {
     throw new RangeError(`${name} exceeds its ${maximum}-byte limit`);
   }
   return value;
+}
+
+export function validateFilename(value) {
+  const name = stringValue(value, 'filename', MAX_FILENAME_BYTES);
+  if (/[/\\:]/u.test(name) || /^\.{1,2}$/u.test(name.trim())) {
+    fail('Use a filename without a path, drive prefix or colon.');
+  }
+  return name;
 }
 
 function identifier(value, name) {
@@ -278,7 +290,7 @@ function metadataFor(sourceBlob, options) {
   if (sourceBlob.size > MAX_SOURCE_BYTES) {
     throw new RangeError(`sourceBlob exceeds the ${MAX_SOURCE_BYTES}-byte limit`);
   }
-  const filename = stringValue(options.filename, 'filename', MAX_FILENAME_BYTES);
+  const filename = validateFilename(options.filename);
   const sha256 = digest(options.sha256);
   const annotations = normalizeAnnotations(options.annotations, undefined);
   return { version: VERSION, filename, sha256, sourceBytes: sourceBlob.size, annotations };
@@ -303,7 +315,7 @@ export function packWorkspace(sourceBlob, options) {
 
 function parseMetadata(value) {
   if (!isObject(value) || value.version !== VERSION) fail('unsupported workspace version');
-  const filename = stringValue(value.filename, 'filename', MAX_FILENAME_BYTES);
+  const filename = validateFilename(value.filename);
   const sha256 = digest(value.sha256);
   const sourceBytes = integer(value.sourceBytes, 'sourceBytes', MAX_SOURCE_BYTES);
   const annotations = normalizeAnnotations(value.annotations, undefined);
@@ -411,7 +423,7 @@ function sumCounts(summaries) {
 /** Creates a JSON-safe report without sequences or private index arrays. */
 export function makeReport(input, annotations) {
   if (!isObject(input)) fail('report input must be an object');
-  const filename = stringValue(input.filename, 'filename', MAX_FILENAME_BYTES);
+  const filename = validateFilename(input.filename);
   const sha256 = digest(input.sha256);
   const sourceRecords = input.records;
   const records = normalizeRecords(sourceRecords);
