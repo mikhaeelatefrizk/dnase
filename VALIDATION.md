@@ -4,6 +4,8 @@ The acceptance criteria are intentionally observable: the bundled example must m
 
 ## Methods and evidence
 
+- **Local file safety and recovery** — Small test cases exercise malformed metadata in hand-built workspace envelopes, Unicode byte limits, failed worker requests and cancellation. Chromium checks the visible import button by keyboard, the interval form, draft retention after failure, download feedback and recovery after an injected worker response error. It checks document width at 320, 390 and 768 CSS pixels. This simulation exercises the error handler, without reproducing a browser process crash.
+
 - **Independent fixture:** the expected SHA-256 was generated with Python `hashlib` and counts with `collections.Counter`, not with the application parser. The three records cover mixed IUPAC symbols, an undefined GC denominator and a hand-checkable example. Node compares every expected symbol count, record length and GC value and independently recomputes the raw SHA-256 with `node:crypto`.
 - **Coordinate and parser boundaries:** 1-base intervals, record ends, wrapped and unwrapped records, upper/lowercase, CRLF across a chunk boundary, invalid input, record count bounds, maximum identifier length, and size rejection before reading excess data. A file-backed test indexes a real 64 MiB synthetic FASTA; it is not a 64 MiB in-memory mock.
 - **Workspace and edits:** add/rename/remove, immutable snapshots, undo/redo branching, bad or incomplete envelopes, invalid cross-record annotations and hash mismatch. A round trip must restore the exact original bytes and labels without recreating stale undo history.
@@ -23,6 +25,14 @@ The real Chromium file picker received an **8 GiB file (8,589,934,592 bytes)** o
 npm ci --ignore-scripts
 npm run verify
 npm run benchmark
+python3 scripts/verify_example.py
+```
+
+For a lightweight run on a constrained device, omit the benchmark and skip the 64 MiB stress case.
+
+```sh
+node --test --test-concurrency=1 --test-skip-pattern="64 MiB" tests/*.test.js
+node scripts/check-site.mjs
 python3 scripts/verify_example.py
 ```
 

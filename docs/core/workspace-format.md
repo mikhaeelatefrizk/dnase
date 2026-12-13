@@ -7,6 +7,7 @@ This module is a local-first research-preview component. It does not upload sour
 `docs/core/workspace.js` is pure ESM and has no npm dependencies. It exports:
 
 - `VERSION`, currently `'0.1.0'`.
+- `validateFilename(filename)` returns the original basename or throws before import or export.
 - `History`, the bounded annotation command history.
 - `packWorkspace(sourceBlob, { filename, sha256, annotations })`.
 - `unpackWorkspace(blob)`.
@@ -20,6 +21,8 @@ The implementation uses 1-based, inclusive coordinates everywhere. An annotation
 ```
 
 `id`, `recordId`, and labels must be non-empty strings. Annotation and record identifiers are limited to 128 UTF-8 bytes; labels are limited to 160 UTF-8 bytes. At most 1,000 annotations are accepted. Coordinates are safe, non-negative integers with `1 <= start <= end <= record.length`. Record IDs must be unique, and annotation IDs must be unique within a workspace.
+
+Filenames must be nonempty basenames of at most 512 UTF-8 bytes. Path separators (`/` and `\`), colons, `.` and `..` are invalid. Filenames, labels and identifiers must fit on one line. They cannot include control characters, Unicode directional controls, line or paragraph separators, or unpaired surrogates. Ordinary Unicode text, including Arabic, is supported for filenames and labels. The envelope version is unchanged. Earlier workspaces containing newly disallowed metadata will be rejected without replacing the open workspace.
 
 ## `History`
 
