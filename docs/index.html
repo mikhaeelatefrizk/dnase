@@ -1,43 +1,72 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="DNAse is a local-first research workbench for inspecting DNA FASTA files and annotating sequence intervals.">
   <meta name="referrer" content="no-referrer">
   <meta property="og:type" content="website"><meta property="og:title" content="DNAse · Local-first sequence workbench"><meta property="og:description" content="Inspect FASTA locally, annotate intervals, and verify descriptive results. Research preview.">
-  <meta name="theme-color" content="#102a2e">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f1ec">
+  <link rel="preload" href="./fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./portfolio.css">
+  <script defer src="./navigation.js"></script>
   <title>DNAse · local sequence workbench</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#workbench">Skip to workbench</a>
-
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="#workbench" aria-label="DNAse home">
-        <span class="brand-mark" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span>
-        </span>
-        <span class="brand-word">DNA<span>se</span></span>
-        <span class="brand-note">research preview</span>
-      </a>
-      <nav class="top-nav" aria-label="Primary navigation">
-        <a class="nav-link active" href="#workbench" aria-current="page">Workbench</a>
-        <a class="nav-link" href="./guide.html" target="_blank" rel="noreferrer">Guide <span aria-hidden="true">↗</span></a>
-        <a class="nav-link nav-source" href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a>
-      </nav>
+<a class="skip" href="#workbench">Skip to workbench</a>
+<div class="read-progress" aria-hidden="true"></div>
+<aside class="spine" aria-label="DNAse navigation">
+<a class="rail-brand" href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link>Mikhaeel Wahba<span>Cairo, Egypt</span></a>
+<nav aria-label="Section index" class="rail-links">
+  <a href="#workbench"><span class="index-num">01</span><span>Workbench</span></a>
+  <a href="#viewer"><span class="index-num">02</span><span>Sequence</span></a>
+  <a href="#annotations"><span class="index-num">03</span><span>Annotations</span></a>
+  <a href="#profile"><span class="index-num">04</span><span>Profile</span></a>
+  <a href="#export"><span class="index-num">05</span><span>Export</span></a>
+</nav>
+<a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
+<button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+</aside>
+<header class="topbar">
+<a href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link class="mobile-brand">Mikhaeel Wahba<span aria-hidden="true">.</span></a>
+<div><button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+<button type="button" class="index-button" id="open-index" aria-label="Open section index" aria-expanded="false" aria-controls="mobile-index"><span>Index</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.4"><path d="M2 5h16M2 10h16M2 15h16"/></svg></button></div></header>
+<dialog id="mobile-index" class="mobile-index" aria-labelledby="menu-title">
+<div class="index-head"><a href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link class="mobile-brand">Mikhaeel Wahba<span>.</span></a><button class="index-button" type="button" autofocus id="close-index" aria-label="Close section index">Close <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div>
+<div class="index-page"><p class="micro" id="menu-title">Contents <span aria-hidden="true">/</span> DNAse</p>
+<nav aria-label="Mobile section index">
+  <a href="#workbench"><span class="index-num">01</span><span>Workbench</span></a>
+  <a href="#viewer"><span class="index-num">02</span><span>Sequence</span></a>
+  <a href="#annotations"><span class="index-num">03</span><span>Annotations</span></a>
+  <a href="#profile"><span class="index-num">04</span><span>Profile</span></a>
+  <a href="#export"><span class="index-num">05</span><span>Export</span></a>
+</nav>
+<a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
+<div class="index-foot"><a data-theme-link href="./guide.html" target="_blank" rel="noreferrer">Guide <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a></div></div>
+</dialog>
+<main id="workbench" class="shell" tabindex="-1">
+    <noscript>JavaScript is required for local FASTA analysis. No documents will be uploaded. Read the <a data-theme-link href="./guide.html">field guide</a> or run the open-source workbench locally.</noscript>
+    <div class="project-head">
+      <a class="project-name" href="#workbench">DNAse<span aria-hidden="true">.</span></a>
+      <nav aria-label="Project links"><a data-theme-link href="./guide.html" target="_blank" rel="noreferrer">Guide <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a></nav>
     </div>
-  </header>
-
-  <main id="workbench" class="page-shell">
-    <noscript>JavaScript is required for local FASTA analysis. No documents will be uploaded. Read the <a href="./guide.html">field guide</a> or run the open-source workbench locally.</noscript>
     <section class="workbench-heading" aria-labelledby="page-title">
       <div>
-        <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Local-first sequence desk</p>
+        <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span> Local-first sequence desk</p>
         <h1 id="page-title">Sequence workbench</h1>
+        <div class="diamond-line" aria-hidden="true"></div>
         <p class="intro">Inspect DNA FASTA records, mark intervals, and export reproducible results. Your sequences stay on this device.</p>
       </div>
       <div class="research-badge" aria-label="Research preview, not clinical software">
@@ -49,7 +78,7 @@
 
     <section class="context-bar" aria-labelledby="context-title">
       <div class="context-main">
-        <span class="section-kicker" id="context-title">Active input</span>
+        <span class="micro eyebrow" id="context-title"><span>§ 01</span> Active input</span>
         <div class="sample-line">
           <strong id="fileLabel">No file open</strong>
           <span class="sample-separator" aria-hidden="true">/</span>
@@ -77,7 +106,7 @@
         <strong>Before you import</strong>
         <span>Plain DNA FASTA up to <b>8 GiB raw</b>, bounded by your hardware; up to <b>10,000 records</b>. A <b>.dnase</b> workspace restores the FASTA and annotations. Large inputs can take minutes.</span>
       </div>
-      <a class="text-link" href="./guide.html#limits" target="_blank" rel="noreferrer">See limits <span aria-hidden="true">↗</span></a>
+      <a class="text-link" data-theme-link href="./guide.html#limits" target="_blank" rel="noreferrer">See limits <span aria-hidden="true">↗</span></a>
     </aside>
 
     <div class="progress-region">
@@ -85,10 +114,10 @@
       <progress id="progress" aria-label="Opening local input" value="0" max="100" hidden>0%</progress>
     </div>
     <div class="workspace-grid">
-      <section class="sequence-panel panel" aria-labelledby="sequence-title">
+      <section class="sequence-panel" id="viewer" tabindex="-1" aria-labelledby="sequence-title">
         <div class="panel-heading sequence-heading">
           <div>
-            <p class="eyebrow">Read-only viewer</p>
+            <p class="micro eyebrow"><span>§ 02</span> Read-only viewer</p>
             <h2 id="sequence-title">Sequence</h2>
           </div>
           <div class="viewer-meta"><span class="live-indicator" aria-hidden="true"></span> <span id="viewStatus">No record</span></div>
@@ -123,10 +152,10 @@
         </div>
       </section>
 
-      <aside class="annotation-panel panel" aria-labelledby="annotation-title">
+      <aside class="annotation-panel" id="annotations" tabindex="-1" aria-labelledby="annotation-title">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">Coordinates</p>
+            <p class="micro eyebrow"><span>§ 03</span> Coordinates</p>
             <h2 id="annotation-title">Mark an interval</h2>
           </div>
           <span class="read-only-tag">1-based</span>
@@ -175,45 +204,46 @@
           <ul id="historyList" class="history-list"><li>No changes yet.</li></ul>
         </details>
       </aside>
+
+      <section class="metrics-panel" id="profile" tabindex="-1" aria-labelledby="metrics-title">
+        <div class="panel-heading compact-heading">
+          <div>
+            <p class="micro eyebrow"><span>§ 04</span> Readout</p>
+            <h2 id="metrics-title">Sequence profile</h2>
+          </div>
+          <p class="denominator-note">GC uses canonical bases only</p>
+        </div>
+        <div class="metric-grid">
+          <div class="metric-card metric-emphasis">
+            <span class="metric-label">Length</span>
+            <strong class="metric-value" id="recordLength">—</strong>
+            <span class="metric-unit">bases</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">GC content</span>
+            <strong class="metric-value" id="gcValue">—</strong>
+            <span class="metric-unit">canonical denominator</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Canonical</span>
+            <strong class="metric-value" id="canonicalValue">—</strong>
+            <span class="metric-unit">A · C · G · T</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Ambiguous</span>
+            <strong class="metric-value" id="ambiguousValue">—</strong>
+            <span class="metric-unit">IUPAC symbols kept</span>
+          </div>
+        </div>
+        <div class="metric-detail" id="gcDetail" role="status">GC detail will appear here after the active record is read.</div>
+        <div class="counts-row" id="counts" aria-label="Base counts"></div>
+      </section>
+
     </div>
 
-    <section class="metrics-panel" aria-labelledby="metrics-title">
-      <div class="panel-heading compact-heading">
-        <div>
-          <p class="eyebrow">Readout</p>
-          <h2 id="metrics-title">Sequence profile</h2>
-        </div>
-        <p class="denominator-note">GC uses canonical bases only</p>
-      </div>
-      <div class="metric-grid">
-        <div class="metric-card metric-emphasis">
-          <span class="metric-label">Length</span>
-          <strong class="metric-value" id="recordLength">—</strong>
-          <span class="metric-unit">bases</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-label">GC content</span>
-          <strong class="metric-value" id="gcValue">—</strong>
-          <span class="metric-unit">canonical denominator</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-label">Canonical</span>
-          <strong class="metric-value" id="canonicalValue">—</strong>
-          <span class="metric-unit">A · C · G · T</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-label">Ambiguous</span>
-          <strong class="metric-value" id="ambiguousValue">—</strong>
-          <span class="metric-unit">IUPAC symbols kept</span>
-        </div>
-      </div>
-      <div class="metric-detail" id="gcDetail" role="status">GC detail will appear here after the active record is read.</div>
-      <div class="counts-row" id="counts" aria-label="Base counts"></div>
-    </section>
-
-    <section class="export-panel panel" aria-labelledby="export-title">
+    <section class="export-panel" id="export" tabindex="-1" aria-labelledby="export-title">
       <div class="export-copy">
-        <p class="eyebrow">Take it with you</p>
+        <p class="micro eyebrow"><span>§ 05</span> Take it with you</p>
         <h2 id="export-title">Save the workbench state</h2>
         <p>Workspace files keep the original FASTA bytes and annotation metadata together. Reports include the calculation rules, record details, and a content fingerprint.</p>
         <p class="export-warning"><span aria-hidden="true">!</span> Both downloads are unencrypted. Workspaces contain the full input. Reports include filenames, record IDs and annotation text.</p>
@@ -234,10 +264,10 @@
 
   </main>
 
-  <footer class="site-footer">
+  <footer class="shell site-footer">
     <div class="footer-inner">
       <span>DNAse · local-first research preview</span>
-      <span><a href="./guide.html#format" target="_blank" rel="noreferrer">Format notes</a> <span aria-hidden="true">·</span> <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Source code</a></span>
+      <span><a data-theme-link href="./guide.html#format" target="_blank" rel="noreferrer">Format notes</a> <span aria-hidden="true">·</span> <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Source code</a></span>
     </div>
   </footer>
 

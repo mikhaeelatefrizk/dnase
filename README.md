@@ -2,9 +2,9 @@
 
 **A local-first DNA FASTA workbench.** Browse records, annotate intervals without changing sequence letters, and export descriptive results that another person can check. Research preview **v0.1.0**, for research and education; not for clinical decisions.
 
-**[Download the release](https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0) · [Open hosted workbench](https://dnase-34jdwx4e.manus.space) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
+**[Download the release](https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0) · [Open hosted workbench](https://dnase.mikhaeelatef.chatgpt.site) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
 
-The hosted preview may require sign-in and can lag behind the repository. [Run the local app](#run-locally) from this checkout to use the code in `docs/` without an account.
+The public workbench and guide use the [portfolio](https://mikhaeelwahba.vercel.app/#projects) navigation. Choose **All projects** to return in the same theme. [Run the local app](#run-locally) from this checkout to use the code in `docs/` without an account.
 
 ![DNAse workbench showing the bundled synthetic reference dataset](assets/workbench.png)
 
