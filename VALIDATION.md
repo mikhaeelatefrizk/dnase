@@ -1,0 +1,38 @@
+# Validation · 0.1.0 research preview
+
+The acceptance criteria are intentionally observable: the bundled example must match independent expected counts; public exports must use the same scientific units as the screen; a rejected restore must leave the open workspace intact. A passing suite is not proof of absence of defects, a security certification or clinical validation.
+
+## Methods and evidence
+
+- **Independent fixture:** the expected SHA-256 was generated with Python `hashlib` and counts with `collections.Counter`, not with the application parser. The three records cover mixed IUPAC symbols, an undefined GC denominator and a hand-checkable example. Node compares every expected symbol count, record length and GC value and independently recomputes the raw SHA-256 with `node:crypto`.
+- **Coordinate and parser boundaries:** 1-base intervals, record ends, wrapped and unwrapped records, upper/lowercase, CRLF across a chunk boundary, invalid input, record count bounds, maximum identifier length, and size rejection before reading excess data. A file-backed test indexes a real 64 MiB synthetic FASTA; it is not a 64 MiB in-memory mock.
+- **Workspace and edits:** add/rename/remove, immutable snapshots, undo/redo branching, bad or incomplete envelopes, invalid cross-record annotations and hash mismatch. A round trip must restore the exact original bytes and labels without recreating stale undo history.
+- **Browser acceptance:** the genuine Chromium UI and worker import and page through records, handle annotations, export JSON and binary workspaces, and reopen them. Tests reject a damaged workspace without dropping the previous session. They check local operations after network disconnection, mobile page width, and nonlocal or data-bearing browser requests during the exercised flow. This is a scoped application check, not a host-privacy audit.
+
+## Measured checks on the release candidate
+
+On 2026-12-13, the Linux sandbox passed 18 Node tests plus static-site checks and Chromium browser acceptance. A separate 64 MiB disk-backed Node benchmark took 1.67 s for indexing with Node 22.23.4 (one sample, not a throughput guarantee). The exact input hash was `0e5c7de5d753250a7680b0c149e688da3888bc642a23c330b93ad3a6009618b0`. The browser test used a narrow viewport as a layout check, not as evidence of physical phone performance.
+
+## Reproduce
+
+```sh
+npm ci --ignore-scripts
+npm run verify
+npm run benchmark
+python3 scripts/verify_example.py
+```
+
+For the browser checks, start the [local workbench](README.md#run-locally) in a separate terminal. In a Python virtual environment:
+
+```sh
+pip install -r scripts/browser-requirements.txt
+python -m playwright install chromium
+python scripts/browser_smoke.py
+python scripts/large_browser.py   # 64 MiB by default
+```
+
+To use installed Chromium instead, set `CHROMIUM_PATH` to its executable. To repeat the maximum-size browser import on a workstation with enough time and free temporary storage: `DNASE_STRESS_BYTES=8589934592 python scripts/large_browser.py`. The scale script creates a temporary unwrapped file, independently computes its raw digest, verifies exact counts and the final coordinate in the browser, and removes the file. It does not upload it. Validation of small-file workspace round trips is separate from large-file import testing.
+
+## What remains unverified
+
+No claim of unlimited capacity, throughput across devices, validated clinical use, external security certification, or universal browser support. Physical mobile devices, Safari/Firefox and maximum-size workspace downloads/restores have not been qualified for this release. Browser memory, temporary disk and download quotas vary. Prefer the local server and a desktop for large input.

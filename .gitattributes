@@ -1,0 +1,4 @@
+* text=auto
+docs/examples/atlas.fasta text eol=lf
+docs/core/vendor/*.js -whitespace
+*.png binary

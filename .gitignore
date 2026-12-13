@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+*.dnase
+/customer-data/
+/local-data/
+/benchmark-output/
+/test-results/
+/playwright-report/
