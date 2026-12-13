@@ -1,1 +1,39 @@
-:root{color-scheme:light;font:17px/1.65 ui-sans-serif,system-ui,sans-serif;color:#17292a;background:#f7f7f1}*{box-sizing:border-box}body{margin:0}main{max-width:850px;margin:auto;padding:24px clamp(20px,5vw,70px) 60px}nav,footer{display:flex;justify-content:space-between;gap:20px;align-items:center;border-bottom:1px solid #b8c5bb;padding:12px 0 22px}a{color:#126153;text-underline-offset:4px}a:focus-visible{outline:3px solid #83720a;outline-offset:3px}.eyebrow{font:700 12px ui-monospace,monospace;letter-spacing:.12em;margin-top:56px;color:#336756}h1{font-size:clamp(40px,8vw,68px);letter-spacing:-.065em;line-height:.99;margin:20px 0}.lead{font-size:21px;color:#47615a;margin-bottom:44px}section{border-top:1px solid #cad2c7;padding:20px 0}h2{font-size:23px;letter-spacing:-.035em}code{font-size:.9em;background:#e7eee2;padding:2px 5px;overflow-wrap:anywhere}footer{border:0;border-top:2px solid #233e35;font-size:14px} @media(max-width:480px){main{padding-inline:18px}.lead{font-size:18px}footer{align-items:start;flex-direction:column}}
+.guide-text { max-width: 42rem; }
+.guide-text > header { padding-block: clamp(2.6rem, 7vw, 5.5rem); }
+.guide-text h1 { font-size: clamp(2.35rem, 7.4vw, 5.1rem); line-height: 0.98; }
+.guide-text .lead {
+  font-size: clamp(1.1rem, 0.89rem + 0.55vw, 1.36rem);
+  line-height: 1.52;
+  color: var(--body);
+  max-width: 34rem;
+  text-wrap: pretty;
+}
+.guide-text section {
+  padding-block: clamp(2.75rem, 6vw, 4.5rem);
+  border-top: 1px solid var(--line);
+}
+.guide-text .chapter-heading { margin-bottom: 1.5rem; }
+.guide-text section p {
+  color: var(--body);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.guide-text section p + p { margin-top: 1rem; }
+.guide-text b, .guide-text strong { font-weight: 600; color: var(--ink); }
+.guide-text code {
+  font-size: 0.87em;
+  color: var(--ink);
+  background: var(--raise);
+  padding: 0.12em 0.25em;
+  overflow-wrap: anywhere;
+}
+.guide-text section a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.guide-text section a:hover { color: var(--ink); }
+@media (max-width: 23rem) {
+  .guide-text h1 { font-size: 10.7vw; }
+  .guide-text .hero-eyebrow { gap: 0.38rem; }
+}
