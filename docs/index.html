@@ -12,6 +12,7 @@
   <link rel="preload" href="./fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
   <script src="./theme.js"></script>
+  <link rel="preload" href="./helix.webp" as="image">
   <link rel="stylesheet" href="./portfolio.css">
   <script defer src="./navigation.js"></script>
   <title>DNAse · local sequence workbench</title>
@@ -55,19 +56,32 @@
 <div class="index-foot"><a data-theme-link href="./guide.html" target="_blank" rel="noreferrer">Guide <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a></div></div>
 </dialog>
-<main id="workbench" class="shell" tabindex="-1">
+<main>
+<section class="mw-plate" data-edition="dnase" aria-labelledby="project-title">
+  <div class="folio-art" aria-hidden="true"><img src="./helix.webp" alt="" width="1070" height="1470" fetchpriority="high"></div>
+  <div class="folio-shell">
+    <div class="folio-copy">
+      <p class="folio-kicker">Local FASTA <b>·</b> Research preview</p>
+      <h1 class="folio-title" id="project-title"><span>DNAse</span></h1>
+      <div class="folio-rule" aria-hidden="true"></div>
+      <p class="folio-lead">Browse a FASTA file, mark an interval and keep notes beside the original sequence. Your files stay on this device.</p>
+      <a class="folio-continue" href="#workbench">Open workbench <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
+  <div class="folio-caption" aria-hidden="true"><span>Fig. 04</span><i></i>Double helix study</div>
+</section>
+<div id="workbench" class="shell" tabindex="-1">
     <noscript>JavaScript is required for local FASTA analysis. No documents will be uploaded. Read the <a data-theme-link href="./guide.html">field guide</a> or run the open-source workbench locally.</noscript>
     <div class="project-head">
-      <a class="project-name" href="#workbench">DNAse<span aria-hidden="true">.</span></a>
+      <a class="project-name" href="#project-title">DNAse<span aria-hidden="true">.</span></a>
       <nav aria-label="Project links"><a data-theme-link href="./guide.html" target="_blank" rel="noreferrer">Guide <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a></nav>
     </div>
     <section class="workbench-heading" aria-labelledby="page-title">
       <div>
-        <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span> Local-first sequence desk</p>
-        <h1 id="page-title">Sequence workbench</h1>
-        <div class="diamond-line" aria-hidden="true"></div>
-        <p class="intro">Inspect DNA FASTA records, mark intervals, and export reproducible results. Your sequences stay on this device.</p>
+        <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span> Local workspace</p>
+        <h2 id="page-title">Sequence workbench</h2>
+
       </div>
       <div class="research-badge" aria-label="Research preview, not clinical software">
         <span class="badge-kicker">Scope</span>
@@ -262,7 +276,8 @@
       <p>Original bytes stay immutable. Sequence text is never sent off this device.</p>
     </section>
 
-  </main>
+  </div>
+</main>
 
   <footer class="shell site-footer">
     <div class="footer-inner">
