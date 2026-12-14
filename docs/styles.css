@@ -41,6 +41,8 @@ main h3 { font: 500 1.35rem/1.2 var(--serif); letter-spacing: -0.025em; }
   padding-block: clamp(1.8rem, 3vw, 2.8rem) 1.9rem;
 }
 .workbench-heading .hero-eyebrow { margin-bottom: 1rem; }
+.workbench-heading .intro { margin-top: .78rem; font-size: .94rem; max-width: 61ch; }
+.workbench-heading .intro strong { font-weight: 600; color: var(--ink); }
 .workbench-heading .diamond-line { margin: 1.1rem 0 0.94rem; width: min(22rem, 100%); }
 .intro { color: var(--body); font-size: 1.04rem; line-height: 1.45; max-width: 35rem; text-wrap: pretty; }
 .research-badge {

@@ -84,8 +84,9 @@
         <span class="micro section-marker">§ 03</span>
         <h2>Add and save annotations</h2>
       </header>
-      <p>Set a range, enter a label, then add the annotation. Select an annotation to jump to it; rename, remove, undo or redo it. These edits change labels and intervals, never sequence letters. History belongs to the open session.</p>
-      <p>Export a <b>.dnase workspace</b> to preserve the original FASTA bytes and the current annotations together. Reopen it with the import control. DNAse recalculates the SHA-256 fingerprint before it accepts the saved data. Undo history is not restored. A fingerprint checks consistency; it is not a signature or encryption.</p>
+      <p>Set a range, enter a label and choose <b>Add annotation</b>. Draft labels stay out of downloads. Select a saved annotation to revisit it. You can rename or remove it and undo or redo changes during this session.</p>
+      <p>Before closing or reloading, choose <b>Export workspace</b>. Open DNAse in another tab and select <b>Import file</b>. Choose the downloaded <b>.dnase</b> file and check the record names and notes. Keep the original tab open until you have verified the backup. A report alone cannot restore a workspace.</p>
+      <p>DNAse checks the original FASTA bytes against their saved SHA-256 fingerprint during import. The fingerprint checks consistency. It cannot authenticate the sender or encrypt the file. Restoring brings back the file and current annotations. Undo history stays in the original tab.</p>
     </section>
     <section id="results" tabindex="-1">
       <header class="chapter-heading">
@@ -100,7 +101,7 @@
         <span class="micro section-marker">§ 05</span>
         <h2>Know where your data goes</h2>
       </header>
-      <p>The static app reads selected files in your browser; it has no sequence-upload endpoint, sign-in or cloud workspace. Tab memory is temporary: reload or close the page and unsaved work is lost. Workspace files contain the original data unencrypted; reports can contain identifiers and annotation text. Share them deliberately.</p>
+      <p>DNAse is free and reads your files in the browser. It requires no sign-in and has no cloud storage. Unsaved work is lost when you close or reload this tab. Both downloads are unencrypted. Workspaces contain the original file, and reports may include identifiers and notes. Share them deliberately.</p>
       <p>The web host serves assets and can see ordinary visit metadata. For sensitive data or use without internet access, download the repository and <a href="https://github.com/mikhaeelatefrizk/dnase#run-locally">serve its static files on localhost</a>. The hosted page is not promised to reload offline. Research and education only; no clinical interpretation.</p>
     </section>
     <footer class="footer-inner"><a href="./#workbench" data-theme-link>Open workbench →</a><span>DNAse · Research preview</span></footer>

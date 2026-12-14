@@ -64,7 +64,7 @@
       <p class="folio-kicker">Local FASTA <b>·</b> Research preview</p>
       <h1 class="folio-title" id="project-title"><span>DNAse</span></h1>
       <div class="folio-rule" aria-hidden="true"></div>
-      <p class="folio-lead">Browse a FASTA file, mark an interval and keep notes beside the original sequence. Your files stay on this device.</p>
+      <p class="folio-lead">Read a FASTA file and add notes on this device. The workbench is free and requires no sign-in.</p>
       <a class="folio-continue" href="#workbench">Open workbench <span aria-hidden="true">↓</span></a>
     </div>
   </div>
@@ -81,6 +81,7 @@
       <div>
         <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span> Local workspace</p>
         <h2 id="page-title">Sequence workbench</h2>
+        <p id="session-note" class="intro"><strong>Temporary session.</strong> Closing or reloading this tab loses unsaved work. Export a <b>.dnase</b> workspace to keep your file and notes. All downloads are unencrypted.</p>
 
       </div>
       <div class="research-badge" aria-label="Research preview, not clinical software">
@@ -107,7 +108,7 @@
         <button class="button button-quiet" type="button" id="sampleBtn">
           <span class="button-icon" aria-hidden="true">↺</span> Reset example
         </button>
-        <button class="button button-primary" type="button" id="importBtn">
+        <button class="button button-primary" type="button" id="importBtn" aria-describedby="session-note">
           <span class="button-icon" aria-hidden="true">＋</span> Import file
         </button>
         <input id="fileInput" hidden type="file" accept=".fasta,.fa,.fna,.dnase,text/plain,application/octet-stream" aria-label="Choose a FASTA or DNAse workspace file">
@@ -259,7 +260,7 @@
       <div class="export-copy">
         <p class="micro eyebrow"><span>§ 05</span> Take it with you</p>
         <h2 id="export-title">Save the workbench state</h2>
-        <p>Workspace files keep the original FASTA bytes and annotation metadata together. Reports include the calculation rules, record details, and a content fingerprint.</p>
+        <p>Add any draft label, then export your workspace. To check your backup, open DNAse in another tab and import the downloaded .dnase file. A JSON report cannot restore a session.</p>
         <p class="export-warning"><span aria-hidden="true">!</span> Both downloads are unencrypted. Workspaces contain the full input. Reports include filenames, record IDs and annotation text.</p>
       </div>
       <div class="export-actions">
