@@ -107,3 +107,82 @@
   root.classList.add('ready');
   measure();
 })();
+
+// Portfolio behaviour shared by all project introductions and reading pages.
+(() => {
+  const root=document.documentElement;
+  const plate=document.querySelector('.mw-plate');
+  const art=plate?.querySelector('.folio-art');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop=matchMedia('(min-width: 64rem)');
+  const isRelay=plate?.dataset.edition === 'bindsight';
+  const navHost=document.getElementById('mw-navigation');
+  let meter=null;
+  if (navHost) {
+    meter=document.createElement('div');
+    meter.className='mw-reading read-progress';
+    meter.setAttribute('aria-hidden','true');
+    document.body.append(meter);
+  }
+
+  // Keep project tools and first-party navigation separate from external links.
+  const end=document.createElement('footer');
+  end.className='mw-end';
+  const sections=['about','journey','research','projects','contact'];
+  const labels=['About','Journey','Research','Projects','Contact'];
+  const arabic=['نبذة','المسيرة','البحث','المشاريع','التواصل'];
+  function sync(){
+    const rtl=root.lang==='ar';
+    const lang=rtl?'ar':'en';
+    if(end.getAttribute('lang')!==lang){
+      end.lang=lang;end.dir=rtl?'rtl':'ltr';
+      const list=document.createElement('nav');
+      list.setAttribute('aria-label',rtl?'أقسام الموقع الشخصي':'Portfolio sections');
+      const mark=document.createElement('a');
+      mark.lang='en';mark.dir='ltr';mark.className='mw-signature';
+      mark.textContent='Mikhaeel Wahba';
+      mark.dataset.chapter='intro';
+      for (const [i,id] of sections.entries()){
+        const a=document.createElement('a');
+        a.textContent=(rtl?arabic:labels)[i];a.dataset.chapter=id;
+        list.append(a);
+      }
+      end.replaceChildren(mark,list);
+    }
+    const theme=root.dataset.theme==='dark'?'dark':'light';
+    for (const a of end.querySelectorAll('[data-chapter]')) {
+      a.href='https://mikhaeelwahba.vercel.app/?theme='+theme+'#'+a.dataset.chapter;
+    }
+    for (const a of document.querySelectorAll('.mw-plate a[data-local-page]')){
+      const next=new URL(a.href);next.searchParams.set('theme',theme);a.href=next.href;
+    }
+  }
+  (document.getElementById('mw-foot') || document.body).append(end);
+  sync();
+  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['lang','data-theme']});
+
+  let pending=false;
+  function refresh(){
+    pending=false;
+    const y=Math.max(window.scrollY,0);
+    if(meter) meter.style.transform='scaleX('+Math.min(1,y/Math.max(1,root.scrollHeight-innerHeight))+')';
+    if(!art)return;
+    const h=plate.offsetHeight;
+    if(!reduce.matches && desktop.matches && h && y<h*1.2){
+      const p=Math.min(1,y/h);
+      art.style.transform='translateY('+(p*8)+'%) scale('+(1+p*.062)+')';
+    }else art.style.removeProperty('transform');
+  }
+  function plan(){if(!pending){pending=true;requestAnimationFrame(refresh)}}
+  function destination(){
+    if(isRelay) root.classList.toggle('mw-deep',!!location.hash);
+    plan();
+  }
+  addEventListener('scroll',plan,{passive:true});
+  addEventListener('resize',plan);
+  addEventListener('pageshow',destination);
+  addEventListener('hashchange',destination);
+  if('ResizeObserver' in window)new ResizeObserver(plan).observe(document.body);
+  reduce.addEventListener('change',plan);
+  destination();
+})();

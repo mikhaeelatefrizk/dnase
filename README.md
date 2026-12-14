@@ -6,7 +6,7 @@
 
 The public workbench and guide use the [portfolio](https://mikhaeelwahba.vercel.app/#projects) navigation. Choose **All projects** to return in the same theme. [Run the local app](#run-locally) from this checkout to use the code in `docs/` without an account.
 
-![DNAse workbench showing the bundled synthetic reference dataset](assets/workbench.png)
+![DNAse welcome screen with a gold and charcoal double helix and an Open workbench link](assets/workbench.png)
 
 ## Try it in one minute
 

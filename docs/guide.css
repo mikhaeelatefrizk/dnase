@@ -37,3 +37,108 @@
   .guide-text h1 { font-size: 10.7vw; }
   .guide-text .hero-eyebrow { gap: 0.38rem; }
 }
+
+/* DNAse workbench and field guide */
+.context-bar {
+  padding-inline: 0;
+  background: transparent;
+}
+.sample-line strong {
+  font: 500 clamp(1.3rem, 1.1rem + .5vw, 1.65rem)/1.2 var(--serif);
+  letter-spacing: -.025em;
+}
+.sample-line select {
+  background-color: var(--paper);
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+}
+:is(.context-bar, .workspace-grid, .export-panel) .eyebrow span::after {
+  width: 2.4rem;
+  background: linear-gradient(to right, var(--gold), transparent);
+}
+.workspace-grid .panel-heading h2, .export-copy h2 {
+  font: 400 clamp(1.85rem, 1.48rem + .88vw, 2.35rem)/1.08 var(--serif);
+  letter-spacing: -.041em;
+  text-wrap: balance;
+}
+.workspace-grid .panel-copy, .export-copy > p:not(.eyebrow, .export-warning) {
+  font-size: .94rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.metric-label, .legend-title, .digest-label {
+  font: 600 .69rem/1.5 var(--sans);
+  letter-spacing: .12em;
+}
+.context-meta, .notice-strip, .progress-region, .export-status,
+.field small, .history-details, .export-copy > .export-warning:not(.eyebrow) {
+  font-size: .84rem;
+  line-height: 1.5;
+}
+
+/* Give touch and keyboard users the same controls at every width. */
+:is(.context-bar, .workspace-grid, .export-actions, .progress-region) button,
+.history-controls .button,
+.history-details summary, .sample-line select, .field input {
+  min-height: 44px;
+}
+.pagination .icon-button { min-width: 44px; }
+.pagination { min-width: 0; overflow-wrap: anywhere; }
+.notice-strip .text-link { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; }
+.sample-line select, .field input { font-size: 1rem; }
+.field label { font-size: .875rem; }
+.field input {
+  border: 0;
+  border-bottom: 1px solid var(--dim);
+  border-radius: 0;
+}
+.field input:focus, .sample-line select:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-color: var(--gold);
+}
+.field input:focus { background-color: var(--paper); }
+.interval-actions .button { flex: 1 1 8rem; }
+.annotation { padding-block: .38rem; }
+.annotation-info button { font-size: .9rem; line-height: 1.25; }
+.annotation-info small { margin-top: 0; }
+.annotation-actions button {
+  border: 0;
+  font-size: .8rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: .25em;
+}
+.annotation-actions button:hover:not(:disabled) {
+  background: transparent;
+  text-decoration-color: currentColor;
+}
+.annotation-list button:focus-visible { outline-offset: -2px; }
+.history-details summary { padding-block: .75rem; }
+.annotation-list :is(.muted, .empty-list), .sequence-empty.is-visible {
+  font-size: .92rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.sequence-empty.is-visible { gap: .4rem; }
+.progress-copy .error, .export-status.error {
+  display: block;
+  padding: .55rem .8rem;
+  border-inline-start: 2px solid var(--error);
+  background: var(--base);
+}
+
+/* Reading column */
+.guide-text section .chapter-heading h2 {
+  font: 400 clamp(2.1rem, 1.3rem + 2vw, 3rem)/1.08 var(--serif);
+  letter-spacing: -.041em;
+  text-wrap: balance;
+}
+.guide-text section p { max-width: 62ch; overflow-wrap: anywhere; }
+.guide-text section a { text-decoration-thickness: 1px; }
+.guide-text section code {
+  background: var(--base);
+  padding: .12em .3em;
+  font: .86em/1.5 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}

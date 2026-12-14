@@ -7,3 +7,7 @@ Playwright is a development-only browser testing tool, installed separately. It 
 ## Fonts
 
 [Hanken Grotesk](docs/fonts/hanken-OFL.txt) and [Newsreader](docs/fonts/newsreader-OFL.txt) are bundled under the SIL Open Font License 1.1. Each link opens the full copyright and license notice for that font.
+
+## Illustration
+
+The [decorative double helix](docs/helix.webp) on the DNAse welcome screen was generated with OpenAI. It is an illustrative engraving and does not depict an experimental structure or sequence data.
