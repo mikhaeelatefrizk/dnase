@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>DNAse field guide · FASTA inspection and annotation</title>
+  <meta name="description" content="How to inspect a DNA FASTA, annotate closed intervals, verify the GC denominator and save a portable workspace without uploading sequence data.">
+  <link rel="icon" href="./icon.svg">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f1ec">
+  <link rel="preload" href="./fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./portfolio.css">
+  <script defer src="./navigation.js"></script>
+  <link rel="stylesheet" href="./guide.css">
+  <link rel="canonical" href="https://dnase.mikhaeelatef.chatgpt.site/guide">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DNAse field guide · FASTA inspection and annotation">
+  <meta property="og:description" content="How to inspect a DNA FASTA, annotate closed intervals, verify the GC denominator and save a portable workspace without uploading sequence data.">
+  <meta property="og:url" content="https://dnase.mikhaeelatef.chatgpt.site/guide">
+  <meta property="og:site_name" content="DNAse">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://dnase.mikhaeelatef.chatgpt.site/guide","name":"DNAse field guide · FASTA inspection and annotation","isPartOf":{"@type":"WebSite","url":"https://dnase.mikhaeelatef.chatgpt.site/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"}},"description":"How to inspect a DNA FASTA, annotate closed intervals, verify the GC denominator and save a portable workspace without uploading sequence data.","inLanguage":"en"}</script>
+</head>
+<body>
+<a class="skip" href="#guide">Skip to guide</a>
+<div class="read-progress" aria-hidden="true"></div>
+<aside class="spine" aria-label="DNAse navigation">
+<a class="rail-brand" href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link>Mikhaeel Wahba<span>Cairo, Egypt</span></a>
+<nav aria-label="Section index" class="rail-links">
+  <a href="#example"><span class="index-num">01</span><span>Example</span></a>
+  <a href="#limits"><span class="index-num">02</span><span>Import</span></a>
+  <a href="#labels"><span class="index-num">03</span><span>Annotations</span></a>
+  <a href="#results"><span class="index-num">04</span><span>Results</span></a>
+  <a href="#privacy"><span class="index-num">05</span><span>Privacy</span></a>
+  <a href="#learn"><span class="index-num">06</span><span>Reference desk</span></a>
+</nav>
+<a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
+<button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+</aside>
+<header class="topbar">
+<a href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link class="mobile-brand">Mikhaeel Wahba<span aria-hidden="true">.</span></a>
+<div><button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+<button type="button" class="index-button" id="open-index" aria-label="Open section index" aria-expanded="false" aria-controls="mobile-index"><span>Index</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.4"><path d="M2 5h16M2 10h16M2 15h16"/></svg></button></div></header>
+<dialog id="mobile-index" class="mobile-index" aria-labelledby="menu-title">
+<div class="index-head"><a href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link class="mobile-brand">Mikhaeel Wahba<span>.</span></a><button class="index-button" type="button" autofocus id="close-index" aria-label="Close section index">Close <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div>
+<div class="index-page"><p class="micro" id="menu-title">Contents <span aria-hidden="true">/</span> Field guide</p>
+<nav aria-label="Mobile section index">
+  <a href="#example"><span class="index-num">01</span><span>Example</span></a>
+  <a href="#limits"><span class="index-num">02</span><span>Import</span></a>
+  <a href="#labels"><span class="index-num">03</span><span>Annotations</span></a>
+  <a href="#results"><span class="index-num">04</span><span>Results</span></a>
+  <a href="#privacy"><span class="index-num">05</span><span>Privacy</span></a>
+  <a href="#learn"><span class="index-num">06</span><span>Reference desk</span></a>
+</nav>
+<a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
+<div class="index-foot"><a href="./#workbench" data-theme-link>← DNAse workbench</a> <a data-theme-link href="./files.html">Large files</a><a href="https://github.com/mikhaeelatefrizk/dnase">Standalone edition <span aria-hidden="true">↗</span></a></div></div>
+</dialog>
+<main id="guide" class="shell" tabindex="-1">
+  <nav class="project-head" aria-label="Project links"><a href="./#workbench" data-theme-link>← DNAse workbench</a> <a data-theme-link href="./files.html">Large files</a><a href="https://github.com/mikhaeelatefrizk/dnase">Standalone edition <span aria-hidden="true">↗</span></a></nav>
+  <div class="guide-text">
+    <header>
+      <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span>DNAse / Field guide <b>·</b> Web edition</p>
+      <h1>Read a sequence.<br>Keep the evidence.</h1>
+      <div class="diamond-line" aria-hidden="true"></div>
+      <p class="lead">A short guide to the local-first DNAse research preview. The workbench reads DNA and lets you annotate it; it never changes the original sequence.</p>
+    </header>
+    <section id="example" tabindex="-1">
+      <header class="chapter-heading">
+        <span class="micro section-marker">§ 01</span>
+        <h2>Try the reference dataset</h2>
+      </header>
+      <p>The workbench opens <a href="./examples/atlas.fasta" download>atlas.fasta</a>, three illustrative records with <a href="./examples/atlas.expected.json">known expected results</a>. On <b>atlas-01</b>, inspect the “Ambiguity window” at 171–174: the letters are NNRY. This is a synthetic fixture, not an organism or biological feature prediction.</p>
+      <p>For a hand check, select <b>denominator-check</b>. ACGTNNGC contains four G or C bases among six unambiguous bases: 66.67% GC. The all-ambiguous record has no denominator and shows N/A, never zero.</p>
+    </section>
+    <section id="limits" tabindex="-1">
+      <header class="chapter-heading">
+        <span class="micro section-marker">§ 02</span>
+        <h2 id="format">Import and navigate</h2>
+      </header>
+      <p>Choose a local, uncompressed DNA FASTA. Multi-record and wrapped sequences are supported. Each record needs a unique ID and at least one DNA base. Accepted alphabet: <code>ACGTRYSWKMBDHVN</code>, case-insensitive. RNA U, gaps, FASTQ, compressed data and protein formats are unsupported; an all-DNA-letter protein string cannot be distinguished by alphabet alone.</p>
+      <p>The sequence workbench input ceiling is <strong>8 GiB and 10,000 records</strong>. The largest file you can open, save and recover depends on your browser, memory and free space. A container test with inert data measures file handling only. <a href="./release.json">View the release manifest</a>. A background worker adjusts individual reads from 64 KiB to 1 MiB according to recent read times. The progress bar shows how much has been read. The read size resets on each import. No device profile is collected. Keep the original file accessible during the session. If the reader stops responding for 30 seconds, choose to wait, retry or cancel. After two minutes of silence the reader stops. Progress resets the timer. Cancel a slow import without replacing the current workspace. This preview is not an alignment viewer or a whole-genome annotation platform.</p>
+      <h3>Inspect larger files</h3>
+      <p>Open <a data-theme-link href="./files.html">Large files</a> for a separate read-only view with no 8 GiB cutoff. Choose any file and select <b>Browse bytes</b> to jump to a byte position. The first byte is numbered zero. <b>Sample</b> shows the beginning of text, CSV or TSV, including gzip previews where supported. The preview can stop partway through a row.</p>
+      <p>Choose <b>Calculate checksums</b> to read every byte in 2 MiB chunks or smaller. Save a list of checksums. When you have a second set, open Large files again, check the copies and choose that list. A match includes the number of copies of each file. Filenames are excluded by default. Lists contain no file contents and cannot restore files. The browser must be able to access the full file. These checks do not extend the analysis limits above.</p>
+      <h3>Move through a record</h3>
+      <p>Switch records with the selector. Browse pages or enter a starting and ending coordinate and apply the interval. All displayed and exported coordinates are <b>1-based, inclusive</b>: 10–10 is one base, and 10–12 is three.</p>
+    </section>
+    <section id="labels" tabindex="-1">
+      <header class="chapter-heading">
+        <span class="micro section-marker">§ 03</span>
+        <h2>Add and save annotations</h2>
+      </header>
+      <p>Set a range, enter a label and choose <b>Add annotation</b>. The counter shows the 160-byte limit as you type. A label that exceeds the limit remains editable. Unfinished labels stay out of downloads. If a label is pending, you must choose whether to leave it out. Select a saved annotation to revisit it. You can rename or remove it and undo or redo changes during this session.</p>
+      <h3>Keep an optional draft</h3>
+      <p>Sessions are temporary by default. On a trusted device, expand <b>Draft recovery</b> and choose <b>Remember this draft</b>. Wait for the saved message. Edits to this open workspace will then update the local draft. Switching files or reopening DNAse stops automatic saving.</p>
+      <p>Choose <b>Resume draft</b> and select the original file or a workspace containing the same file. DNAse compares the exact bytes using the file checksum. A mismatch leaves the open workspace and saved draft unchanged. For a draft from the example, choose <b>Restore example draft</b>. The restored session starts with saving off.</p>
+      <p><b>Pause draft saving</b> finishes pending writes and keeps the last saved draft. Wait for confirmation before leaving. A stored draft can remain even when automatic saving is off. <b>Remove draft</b> deletes it from this browser without clearing your open work or previous downloads. A blocked or full browser store can prevent saving. Another tab can change the stored copy. If saving pauses, keep this tab open and make a backup.</p>
+      <h3>Make a portable backup</h3>
+      <p>Choose <b>Export workspace</b> and wait for the download to finish. Select <b>Verify download</b> and choose that <b>.dnase</b> file. DNAse rereads the original bytes and compares the saved filename and added notes with the current version. You can then open the checked file. Keep your original tab until verification succeeds.</p>
+      <p>For a JSON report up to 32 MiB, <b>Verify download</b> checks the report and compares its saved revision with the open work. A report cannot restore your workspace. It leaves out the original file.</p>
+      <p>DNAse checks the original FASTA bytes against their saved SHA-256 fingerprint during import. The web edition adds a separate SHA-256 checksum for notes and metadata. Older 0.1.0 workspaces open with a warning about unchecked notes. Check the contents before making a new copy. A checksum checks consistency. It cannot authenticate the sender or encrypt the file. Restoring brings back the file and current annotations. Undo history stays in the original tab.</p>
+    </section>
+    <section id="results" tabindex="-1">
+      <header class="chapter-heading">
+        <span class="micro section-marker">§ 04</span>
+        <h2>Reproduce a result</h2>
+      </header>
+      <p>Length counts every accepted DNA symbol. GC% is 100 × (G+C)/(A+C+G+T), excluding every ambiguity code from the denominator. Calculations are descriptive and record-wide, not predictions or interval-specific analyses. The sequence viewer highlights your selected interval independently.</p>
+      <p>Export a JSON report for record lengths, counts, calculation rules, original input fingerprint, annotations and version. Check the input locally with <code>sha256sum filename.fasta</code>. Changing the original line endings changes the fingerprint even if the bases are identical.</p>
+    </section>
+    <section id="privacy" tabindex="-1">
+      <header class="chapter-heading">
+        <span class="micro section-marker">§ 05</span>
+        <h2>Know where your data goes</h2>
+      </header>
+      <p>DNAse is free and reads your files in the browser. It requires no sign-in and has no cloud storage. Unsaved work is lost when you close or reload this tab. A local draft contains your notes, unfinished label, selection and a file checksum, up to 1 MiB total. The browser stores one draft without copying the source file. It can be lost if site data is cleared. Drafts and both downloads are unencrypted. Other users of the same browser profile can access them. Workspaces contain the original file, and reports may include identifiers and notes. Share them deliberately.</p>
+      <h3>Optional account</h3>
+      <p>Account and feedback opens Evidarium in another tab. Signing in cannot sync or restore DNAse work. A verified sign-in can add your email and the project name to Mikhaeel Wahba’s private list. Remove that listing from your account at any time. Sharing feedback and allowing a reply are separate choices. Removing a listing leaves browser drafts and downloaded files in place.</p>
+      <h3>Web and standalone editions</h3>
+      <p>The web edition includes optional browser drafts, adaptive reads and versioned backup checks. It opens 0.1.0 and 0.2.0 workspaces and saves in 0.2.0. The standalone GitHub release v0.1.0 needs the earlier format. Keep a compatible copy and the original file. The <a href="./release.json">web release manifest</a> identifies the exact build and file hashes.</p>
+      <p>The web host serves assets and can see ordinary visit metadata. For offline use, download the standalone repository and <a href="https://github.com/mikhaeelatefrizk/dnase#run-locally">serve its static files on localhost</a>. The hosted page is not promised to reload offline. Research and education only; no clinical interpretation.</p>
+    </section>
+    <section id="learn" tabindex="-1">
+      <header class="chapter-heading">
+        <span class="micro section-marker">Reference desk</span>
+        <h2>What does my file describe?</h2>
+      </header>
+      <p>A file extension is only a hint. Check the description that came with the data. For a quick look without importing it, use <a href="./files.html" data-theme-link>Large files</a>. The links below open public learning resources. DNAse sends them no file contents or search terms.</p>
+      <h3>DNA and genomes</h3>
+      <p>DNA stores genetic information. A genome refers to the full genetic material of an organism. A single file can contain a small part of it. Read the National Human Genome Research Institute entries on <a href="https://www.genome.gov/genetics-glossary/Deoxyribonucleic-Acid-DNA" target="_blank" rel="noreferrer">DNA</a> and <a href="https://www.genome.gov/genetics-glossary/Genome" target="_blank" rel="noreferrer">genomes</a>.</p>
+      <h3>RNA</h3>
+      <p>Different kinds of RNA carry messages, form part of cellular structures or help regulate gene activity. DNAse can show an RNA file as text or bytes and check a copy. It does not interpret that file as DNA. <a href="https://www.genome.gov/genetics-glossary/Ribonucleic-Acid-RNA" target="_blank" rel="noreferrer">Read about RNA at NHGRI</a>.</p>
+      <h3>Protein structures</h3>
+      <p>A sequence describes the order of building blocks. A structure describes their positions in space. Learn what a structure record can tell you in the <a href="https://pdb101.rcsb.org/learn/guide-to-understanding-pdb-data/introduction" target="_blank" rel="noreferrer">PDB-101 illustrated guide</a>. Protein design is outside this workbench.</p>
+      <h3>FASTA and file limits</h3>
+      <p>FASTA is a text format. A FASTA file can represent different kinds of sequences. DNAse supports a narrower set for annotation. Check <a href="#limits">the workbench limits</a> or read the <a href="https://www.ncbi.nlm.nih.gov/genbank/fastaformat/" target="_blank" rel="noreferrer">NCBI format reference</a>.</p>
+    </section>
+    <footer class="footer-inner"><a href="./#workbench" data-theme-link>Open workbench →</a><span>DNAse · Research preview</span></footer>
+  </div>
+</main>
+</body>
+</html>

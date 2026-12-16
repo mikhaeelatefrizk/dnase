@@ -1,0 +1,55 @@
+/* Shared portfolio type, spacing and controls for local recovery. */
+[hidden]{display:none!important}
+.practice {margin:0 0 1.4rem;border-block:1px solid var(--line);color:var(--body)}
+.practice summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1rem;cursor:pointer;padding:.9rem 1.8rem .9rem 0;color:var(--ink);font-size:1rem;font-weight:600;min-height:48px;list-style:none}
+.practice summary::-webkit-details-marker{display:none}
+.practice summary::after{position:absolute;right:0;content:'+';font:1.65rem/1 var(--serif);color:var(--gold)}
+.practice[open] summary::after{content:'−'}
+.practice .micro{color:var(--gold)}
+.practice-body{padding:0 0 1.25rem;max-width:64ch;font-size:.98rem;line-height:1.55}
+.practice-body p,.care-note p{margin:0 0 .75rem}
+.practice-body a{text-decoration:underline;text-underline-offset:.2em;color:var(--gold)}
+.practice-body ol{padding:0 0 0 1.25rem;margin:.8rem 0;list-style:decimal}
+.practice-body li{margin:.4rem 0;padding-left:.4rem;list-style:decimal}
+.practice-body [aria-current=step]{font-weight:700;color:var(--ink)}
+.practice-body li.done{text-decoration:line-through;text-decoration-thickness:1px}
+.practice-body code,.care-note,#webBuild,#copyDetail{overflow-wrap:anywhere}
+.care-note{padding:1rem 1.1rem;background:var(--base);color:var(--body);border-inline-start:3px solid var(--gold);line-height:1.5;font-size:.98rem;margin:1rem 0}
+.care-note :last-child{margin-bottom:0}
+.care-note .button,.practice .button{margin-block:.2rem;max-width:100%;min-height:44px;white-space:normal}
+.care-note [role=status]{color:var(--ink);font-weight:600}
+#copyPanel[data-state=problem],#legacy{border-color:var(--error)}
+#copyPanel[data-state=problem] #copyStatus,.care-error,[aria-invalid=true]+#labelHint+#labelBytes{color:var(--error)}
+#labelBytes{font-variant-numeric:tabular-nums}
+@media(max-height:37rem){#labelInput{scroll-margin-bottom:4.5rem}}
+#labelProblem:empty{display:none}
+#labelProblem{font-size:.9rem;line-height:1.45}
+#labelInput[aria-invalid=true]{border-color:var(--error)}
+#copyProgress{display:block;width:100%;margin:1rem 0}
+#exportSummary{margin-block:.55rem}
+#copyPanel,#labelInput,#export,#practice,#readerNotice,#practiceTip{scroll-margin-top:2rem}
+#draftState{text-align:end;overflow-wrap:anywhere}
+#releaseInfo{margin-top:1rem}
+#releaseInfo summary{font-size:.95rem}
+.export-actions .button{min-height:44px;white-space:normal}
+#exportStatus{overflow-wrap:anywhere}
+#workbench {container:bench / inline-size}
+.workbench-heading,.export-panel,.context-bar {flex-wrap:wrap}
+.workbench-heading > :first-child,.export-copy,.context-main {flex:1 1 min(21rem,100%)}
+.workbench-heading .research-badge,.file-actions,.export-actions {max-width:100%}
+.export-actions {min-width:0;grid-template-columns:minmax(0,1fr)}
+@container bench (max-width:32em) {
+  .digest-row {flex-wrap:wrap}
+  .file-actions {min-width:0}
+  .workspace-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:"viewer" "tools" "profile"}
+  .annotation-panel {display:block}
+  .annotation,.panel-heading,.subsection-heading,.progress-copy {flex-wrap:wrap}
+}
+@container bench (max-width:12em) {
+  .hero-eyebrow,.file-actions .text-link {white-space:normal}
+  .button {max-width:100%;white-space:normal}
+  .metric-grid {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:36rem){.practice-body button,.care-note button{width:100%}.practice summary .micro{flex-basis:100%}.project-head{gap:.6rem;flex-wrap:wrap}.project-head nav{flex-wrap:wrap}.export-panel .export-actions{flex-basis:auto}.device-draft summary{flex-wrap:wrap}}
+
+.notice-copy .file-route {white-space:normal;text-decoration:underline;text-underline-offset:.16em;color:var(--gold)}

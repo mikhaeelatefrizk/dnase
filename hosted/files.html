@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>DNAse · Large files</title>
+  <meta name="description" content="Browse large local files, preview tables and check copies in your browser.">
+  <link rel="icon" href="./icon.svg">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f1ec">
+  <link rel="preload" href="./fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./portfolio.css">
+  <script defer src="./navigation.js"></script>
+  <link rel="stylesheet" href="./files.css">
+  <link rel="canonical" href="https://dnase.mikhaeelatef.chatgpt.site/files">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DNAse · Large files">
+  <meta property="og:description" content="Browse large local files, preview tables and check copies in your browser.">
+  <meta property="og:url" content="https://dnase.mikhaeelatef.chatgpt.site/files">
+  <meta property="og:site_name" content="DNAse">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://dnase.mikhaeelatef.chatgpt.site/files","name":"DNAse · Large files","isPartOf":{"@type":"WebSite","url":"https://dnase.mikhaeelatef.chatgpt.site/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"}},"description":"Browse large local files, preview tables and check copies in your browser.","inLanguage":"en"}</script>
+<link rel="stylesheet" href="./peek.css">
+</head>
+<body>
+<a class="skip" href="#files">Skip to files</a>
+<div class="read-progress" aria-hidden="true"></div>
+<aside class="spine" aria-label="DNAse navigation">
+<a class="rail-brand" href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link>Mikhaeel Wahba<span>Cairo, Egypt</span></a>
+<nav aria-label="Section index" class="rail-links">
+  <a href="#files"><span class="index-num">01</span><span>Large files</span></a>
+  <a href="#queue"><span class="index-num">02</span><span>Check files</span></a>
+  <a href="#copies"><span class="index-num">03</span><span>Compare copies</span></a>
+  <a href="#privacy"><span class="index-num">04</span><span>Privacy & limits</span></a>
+</nav>
+<a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
+<button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+</aside>
+<header class="topbar">
+<a href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link class="mobile-brand">Mikhaeel Wahba<span aria-hidden="true">.</span></a>
+<div><button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+<button type="button" class="index-button" id="open-index" aria-label="Open section index" aria-expanded="false" aria-controls="mobile-index"><span>Index</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.4"><path d="M2 5h16M2 10h16M2 15h16"/></svg></button></div></header>
+<dialog id="mobile-index" class="mobile-index" aria-labelledby="menu-title">
+<div class="index-head"><a href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link class="mobile-brand">Mikhaeel Wahba<span>.</span></a><button class="index-button" type="button" autofocus id="close-index" aria-label="Close section index">Close <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div>
+<div class="index-page"><p class="micro" id="menu-title">Contents <span aria-hidden="true">/</span> Large files</p>
+<nav aria-label="Mobile section index">
+  <a href="#files"><span class="index-num">01</span><span>Large files</span></a>
+  <a href="#queue"><span class="index-num">02</span><span>Check files</span></a>
+  <a href="#copies"><span class="index-num">03</span><span>Compare copies</span></a>
+  <a href="#privacy"><span class="index-num">04</span><span>Privacy & limits</span></a>
+</nav>
+<a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
+<div class="index-foot"><a href="./#workbench" data-theme-link>Sequence workbench</a><a href="https://github.com/mikhaeelatefrizk/dnase">Standalone edition <span aria-hidden="true">↗</span></a></div></div>
+</dialog>
+<main class="shell" id="files" tabindex="-1">
+  <div class="project-head"><a class="project-name" data-theme-link href="./#workbench">DNAse<span>.</span></a>
+    <nav aria-label="Project links"><a data-theme-link href="./#workbench">Sequence workbench</a><a data-theme-link href="./guide.html">Field guide</a></nav>
+  </div>
+  <header class="file-intro"><div class="eyeline">Local tools</div><h1>Large files</h1>
+    <p>Look inside a file or check that a copy contains the same bytes. Files stay on this device. No sign-in required.</p>
+  </header>
+  <div id="dropzone">
+    <div><h2>Choose files to inspect</h2><p>Any file type, including files over 8 GiB. Drop files here or use the picker.</p></div>
+    <div class="controls"><button class="solid" id="choose" disabled>Choose files</button><button id="demo" disabled>Try an example</button></div>
+    <input type="file" id="picked" multiple hidden aria-label="Files to inspect">
+  </div>
+  <noscript>This page needs JavaScript to read files on your device.</noscript>
+  <p class="notice" id="status" role="status" tabindex="-1">Loading the file tools…</p>
+  <section id="queue" tabindex="-1" aria-labelledby="queueTitle">
+    <header class="split"><h2 id="queueTitle">Check files</h2><span id="total">No files selected</span></header>
+    <p id="summary">Preview a small part immediately or calculate a SHA-256 checksum by reading the entire file in chunks.</p>
+    <div class="controls row">
+      <button id="start" class="solid" disabled>Calculate checksums</button>
+      <button id="pause" hidden>Pause</button><button id="stop" hidden>Stop</button>
+      <button id="clear" disabled>Clear files</button>
+    </div>
+    <div id="activity" hidden><p id="activeFile"></p><progress id="progress" max="1" value="0" aria-label="Current file read progress"></progress><p id="rate"></p></div>
+    <ol id="list" aria-label="Selected files"></ol>
+    <div class="controls" id="pages" hidden><button id="prev">Previous</button><span id="position"></span><button id="next">Next</button></div>
+    <div id="file-peek" hidden></div>
+
+<div id="preview" hidden>
+      <header class="split"><h3 id="previewTitle" tabindex="-1">Sample</h3><button id="closePreview">Close sample</button></header>
+      <p id="pname" dir="auto"></p>
+      <div class="controls row" aria-label="Sample format" role="group">
+        <button data-mode="text" aria-pressed="true">Text</button><button data-mode="csv" aria-pressed="false">CSV</button>
+        <button data-mode="tsv" aria-pressed="false">TSV</button><button data-mode="semi" aria-pressed="false">Semicolon</button>
+      </div>
+      <p id="pstatus" role="status"></p>
+      <div class="scroll" id="output" role="region" aria-label="Sample contents" tabindex="0" hidden></div>
+    </div>
+  </section>
+  <section id="copies" tabindex="-1" aria-labelledby="copyTitle">
+    <h2 id="copyTitle">Compare copies</h2>
+    <p>After checking your files, save their checksums. Compare a second set against that list, even if the files have been renamed or reordered.</p>
+    <div class="pair">
+      <div><h3>Save a list</h3>
+        <label class="opt"><input type="checkbox" id="names" autocomplete="off"> Include filenames in the download</label>
+        <p>Copies may be identifiable by their checksums. The list cannot restore your files.</p>
+        <button id="saveList" disabled>Save checksum list</button>
+      </div>
+      <div><h3>Check against a list</h3>
+        <p>Use a saved JSON list or SHA256SUMS text file up to 4 MiB. For one file, paste its expected SHA-256 instead.</p>
+        <button id="loadList" disabled>Choose a list</button>
+        <input id="expectedList" hidden type="file" aria-label="Expected checksum list">
+        <label for="digest">Expected SHA-256</label>
+        <input type="text" id="digest" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="64 hexadecimal characters">
+        <button id="compare" disabled>Compare checksum</button>
+      </div>
+    </div>
+    <div class="feedback" role="status" tabindex="-1" id="result" hidden></div>
+  </section>
+
+<section id="privacy" tabindex="-1" aria-labelledby="privacyHeading">
+    <h2 id="privacyHeading">Privacy &amp; limits</h2>
+    <details open><summary>What stays on this device?</summary>
+      <p>DNAse reads files locally. Clear files or close this tab to release them. Downloads remain on disk. The site does not store your queue, previews or checksums in an account. Keep sensitive files and lists private.</p>
+      <p>A matching checksum is evidence of matching bytes. It cannot confirm authorship, safety or scientific accuracy. Use a list from a source you trust.</p>
+    </details>
+    <details><summary>How large can a file be?</summary>
+      <p>The file tools accept any exact byte size your browser can report and read safely. They read one file at a time in chunks of up to 2 MiB. You can queue up to 10,000 files. Device memory, disk access, browser limits and time still matter.</p>
+      <p>Leave the tab open and the original files in place. Pause keeps the current position in this tab. Stop keeps completed checksums and restarts the interrupted file from the beginning next time. A reload clears the queue.</p>
+    </details>
+    <details><summary>Which formats can I see?</summary>
+      <p><b>Browse bytes</b> jumps anywhere in the original file. <b>Sample</b> shows the beginning as UTF-8 text or a delimited table. Supported browsers can preview gzip streams. A sample may end mid-row and never validates the full file. Checksums always use the original bytes, including compression.</p>
+      <p>These tools do not interpret biological content. The separate <a data-theme-link href="./#workbench">sequence workbench</a> accepts plain DNA FASTA up to 8 GiB and 10,000 records. See the <a href="./guide.html#learn" data-theme-link>reference desk</a> for DNA, RNA, protein and file format basics.</p>
+    </details>
+    <details><summary>Open-source components</summary>
+      <p>The page uses local copies of <a href="https://github.com/paulmillr/noble-hashes" target="_blank" rel="noreferrer">noble-hashes</a> for incremental SHA-256 and <a href="https://github.com/mholt/PapaParse" target="_blank" rel="noreferrer">Papa Parse 5.7.2</a> for table samples. Both use the MIT licence. Files are never sent to these projects.</p>
+      <p class="controls"><a href="./core/vendor/NOBLE-HASHES-LICENSE.txt">Hash licence</a><a href="./core/vendor/PAPAPARSE-LICENSE.txt">Parser licence</a><a href="./release.json">Release manifest</a></p>
+    </details>
+  </section>
+</main>
+<script type="module" src="./files.js"></script>
+</body></html>
