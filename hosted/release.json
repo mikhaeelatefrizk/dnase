@@ -1,0 +1,129 @@
+{
+  "name": "DNAse",
+  "edition": "Hosted web",
+  "build": "dnase-web-20261216.1",
+  "date": "2026-12-16",
+  "format": "0.2.0",
+  "readsWorkspace": [
+    "0.1.0",
+    "0.2.0"
+  ],
+  "guide": "https://dnase.mikhaeelatef.chatgpt.site/guide",
+  "standalone": "https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0",
+  "usage": "Free for research and education. Guest access. No clinical interpretation.",
+  "storage": "One optional local draft up to 1 MiB. Keep the matching file. Account sign-in cannot restore files. Drafts and downloads are unencrypted.",
+  "integrity": "The 0.2.0 workspace covers original bytes and metadata. Older notes have no saved checksum. JSON report verification covers the report up to 32 MiB. Only a workspace can restore the file.",
+  "inputCeiling": {
+    "bytes": 8589934592,
+    "records": 10000,
+    "note": "Resource limits may be lower on a given device.",
+    "scope": "Sequence workbench only. The file tools are independent."
+  },
+  "measurements": {
+    "scope": "Local Windows Chromium 148. Browser download, disk check, then browser reopen and full-file hash of a container with inert bytes and two fictional notes. Excludes domain processing, hosted UI and physical mobile devices.",
+    "timingsInSeconds": [
+      "download",
+      "diskCheck",
+      "browserReopenAndHash"
+    ],
+    "byInputMiB": {
+      "64": [
+        0.43,
+        0.05,
+        0.73
+      ],
+      "256": [
+        0.88,
+        0.2,
+        2.52
+      ],
+      "8192": [
+        37.44,
+        7.61,
+        111.43
+      ]
+    },
+    "allHashesAndNotesMatched": true,
+    "aggregateBrowserPrivateMiBSampledPeak": 645.8,
+    "untested": "Full 8 GiB workspace processing, physical mobile devices and actual low-disk conditions. Independent user and scientific evaluation remain outstanding."
+  },
+  "digestAlgorithm": "SHA-256",
+  "scope": "Unsigned static asset hashes before hosting transformations, excluding this manifest and empty deployment markers. Checksums cannot establish authorship.",
+  "files": {
+    "app.js": "3b1a6891c34ed5f186d5cf7238f85d890b0bf323e1f2be64fbdff002171f9a99",
+    "backup-worker.js": "a20feb3eb4a7a85eb605326267b5a841deb6bdcc75997a2c0a0a071d47cabe87",
+    "browser-io.js": "786ca7223488757b4423b396b04556b24ff66aae9f9f3e604cc137e43a90e337",
+    "byte-worker.js": "8a9e78fa4b5396ec4e1bf47f26df2739415cca16890ba85ec060876957fceede",
+    "care.js": "809fed0df00c44e9fd19fb086595520ab1018d9d3253b5ab7b6493cc2a5e11f4",
+    "core/fasta.js": "787002ba0494ba4a97b2a6d10cecc3dda5907ec0c3afeb2f6ceb366398b7d509",
+    "core/format.md": "7697fde0d114526c445f5dd704182adcb1a41cf7edc0e4b6ed65cc66e6219b1e",
+    "core/vendor/NOBLE-HASHES-LICENSE.txt": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec",
+    "core/vendor/PAPAPARSE-LICENSE.txt": "99aa68e4b42758b09828a46515f70369e5463458ab7a990189f641af2b8d9b4e",
+    "core/vendor/_md.js": "cefb1557e7715cb2117c83f82ef3e3175c7e0391c80bd5795b2d4effc45fc582",
+    "core/vendor/_u64.js": "e48c0cfc10810439a4807b46db136ce603a3fa09b62584f513ef2f3ca496af54",
+    "core/vendor/crypto.js": "9211d026c5d21e60e0126dd6f01150d87da5ba7261b8f468215c1264372ff5a5",
+    "core/vendor/papaparse-5.7.2.min.js": "d2009fd09efaec312e3174c4b6c91ea9b6bf7896cab171de79794d535cb1910a",
+    "core/vendor/sha2.js": "e729088b82e5450bff54c3a0013582aa42e1fe8f58dd31f5967f6ebe34c52299",
+    "core/vendor/sha256.js": "895f164acd980084bd5026c4363d7523ea4564f634dd0cc183111d42dbbc4ead",
+    "core/vendor/utils.js": "6939d5778fbd4a10feb224e1b9158ea59fb160b59dcaa43ea2ebb49f85c3b4ce",
+    "core/workspace-format.md": "6f17f6dab3e244d83e503b52f425218df17b48269d36473aeeb4237428b3952c",
+    "core/workspace.js": "f4a3d7eb44e4560bdf8e0653f4e50ed111341187412e263f45545bb4c7034db3",
+    "device-draft.js": "c2a085efe5f49980b76427a578838cebad9f0469e6e48f012c5f23d29f37d3c4",
+    "examples/atlas.expected.json": "ccd13b4a63500030e8a1e6829939f40289bab61d5db86359f6fb8eb877c11bdb",
+    "examples/atlas.fasta": "748dd6ff79aa5e0eba3fffc75f781ffb1da0fa8981d50dd8c868cbf8c0e96c20",
+    "file-list.js": "5a52a6713cee0caeedcd9313a8800f10157c64b06c8ceb407f29956abac81384",
+    "files.css": "bc34c722044eeedae708f092f0efff21074601065a0a10af663c1d9463248a6a",
+    "files.html": "c5a1ab602dc992b342a4a31ea55fb54e2ba863dea9518a60bbf4ea8fb178f717",
+    "files.js": "f901f8190b8b4b057dc8680262e025383d54c98fdf45600595621d5a3b7ac279",
+    "fonts/hanken-OFL.txt": "bb93c61eef5b10204ac305aeb3d204ce74c22c40aa8398f9e2c3bdab2263f2d1",
+    "fonts/hanken.woff2": "e9201eddf1d41d0b62253295d869ce3cf65768f7102b797f02c7f8c876b4a9d5",
+    "fonts/newsreader-OFL.txt": "afdae9053282ba66bbacbc4cb20ad20b12ef46379ac587fd464fe3ff8ce1cd4a",
+    "fonts/newsreader.woff2": "6e4f2958c3a7c4a80acde4e5a679abe7e01bc1e30b92be3c7a8b696ef401d101",
+    "guide.css": "50d9c1d869ce900544725d98f080f0d3866d1ef167f2e34fb686b5a95b9f7d7e",
+    "guide.html": "99996be9f1acc13bb05c11ef16503c2161210fda6ba31e745ed2d0f0451401e0",
+    "helix.webp": "0075787e5e4892c8fb8e6f7449f50068f6749fcef9c217326b4754cb460f46fb",
+    "icon.svg": "806087038d8412230e188742340753c3e7db354aeba4d09a22bd954309a5591f",
+    "index.html": "27902f1cc4c41051714fa89c250a0b363a15d7c0d6cc790e0f7d021489d3d92a",
+    "manus-routes.json": "fe42c5b56de52a5e80ba5271fe3a477c8673be00e740c6bf475c8cb5f4b00395",
+    "navigation.js": "a460d9925279423ee5cd217e3e5bd9a949457d26b7ee2bc9bfdc372df33a52e8",
+    "peek.css": "75a6f40952ee929b21ed7f3e794f4d6df13448bcca7115af4d9833272c305e9f",
+    "peek.js": "68e33093218df81393634ffdf40dd27f3c4282d57d6f3f72b2f6fd2b849d6298",
+    "portfolio.css": "ad8bbd8bbea90f97ff91d51c74ee49566e611130dc637bffde7f00ec24ea2ef1",
+    "robots.txt": "2eb05ebd46d04213480a19683368367800982638a6599f6f0f5e2056c2ded4d5",
+    "safekeeping.css": "eab5f69c8688ff81899e22d5d22af2a9ceef1cc2a7f181b09616cfa828f574ee",
+    "sample-worker.js": "cad076c31a9b65f1818bd8ccb50996f39431bec43457086c4649cddfdf51f95b",
+    "sitemap.xml": "91e969337f5e41fdeea3fd7c0840c3e5d51e9317fd024d315a29d2ed2ac724f0",
+    "styles.css": "8d6b55089135d75d9a0a7a8b8cdedfabc86a423b024cf40839f80d7e9db7f94f",
+    "theme.js": "c5b37daa3fe38c4883fa3b5aad2f5026d985fe19432891f3fb3ea273e23ed5a0",
+    "worker-channel.js": "9f4eac6e4a26fa480566871283409addb3c3624248dd2da2b4e62d78f2ca5e3c",
+    "worker.js": "6f4d5caa2423c6daf5828ad9724a1d1cacc122205686303972b3f9b2989d19f7"
+  },
+  "siteVersion": 11,
+  "fileTools": {
+    "build": "dnase-files-20261216.1",
+    "url": "https://dnase.mikhaeelatef.chatgpt.site/files",
+    "description": "General file browsing, text and table samples, full local SHA-256 and copy comparison. No biological interpretation.",
+    "scope": "Exact byte offsets up to the largest safe integer supported by the browser. Actual file limits depend on the device and browser.",
+    "maxFiles": 10000,
+    "chunkBytes": 2097152,
+    "previewBytes": 256,
+    "maxTextSampleBytes": 32768,
+    "maxGzipInputForPreviewBytes": 262144,
+    "maxChecksumListBytes": 4194304,
+    "components": {
+      "SHA-256": "noble-hashes, MIT",
+      "tables": "Papa Parse 5.7.2, MIT",
+      "gzip preview": "Browser DecompressionStream where available"
+    },
+    "verification": {
+      "fixture": "9 GiB + 113 bytes of inert punctuation. Local UI on Windows. Includes cancellation, restart, pause, resume, exact final byte position and export verification. Measured times are observations, not performance guarantees.",
+      "bytes": 9663676529,
+      "sha256": "91a15cd2b6fc01d1bd06752cd2cb88805d9694c6f7e2bdc1aad601f66c2ff926",
+      "fullReadSecondsIncludingPause": {
+        "Chromium 148.0.7778.96": 130.2,
+        "webkit 27.2": 151.74,
+        "firefox 150.0.2": 324.49
+      }
+    }
+  }
+}

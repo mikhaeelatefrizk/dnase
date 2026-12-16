@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dnase.mikhaeelatef.chatgpt.site/sitemap.xml

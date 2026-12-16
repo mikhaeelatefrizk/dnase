@@ -2,5 +2,5 @@
   "name": "dnase-workbench", "version": "0.1.0", "license": "MIT", "private": true, "type": "module",
   "description": "Local-first DNA FASTA inspection and reversible annotation workbench",
   "engines": {"node": ">=22"},
-  "scripts": {"test": "node --test tests/*.test.js", "verify": "npm test && node scripts/check-site.mjs", "benchmark": "node scripts/benchmark.mjs", "start": "python3 -m http.server 3000 --bind 127.0.0.1 --directory docs"}
+  "scripts": {"test": "node --test tests/*.test.js", "verify": "npm test && node scripts/check-site.mjs && node scripts/check-hosted.mjs hosted && node --test scripts/hosted.test.mjs", "benchmark": "node scripts/benchmark.mjs", "start": "python3 -m http.server 3000 --bind 127.0.0.1 --directory docs"}
 }
