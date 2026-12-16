@@ -1,12 +1,25 @@
 # DNAse
 
-**A local-first DNA FASTA workbench.** Browse records, annotate intervals without changing sequence letters, and export descriptive results that another person can check. Research preview **v0.1.0**, for research and education; not for clinical decisions.
+**A local-first DNA FASTA workbench.** Browse records, annotate intervals without changing sequence letters, and export descriptive results that another person can check. The GitHub release is **v0.1.0**. Use DNAse for research and education only. Do not use it for clinical decisions.
 
 **[Download the release](https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0) · [Open hosted workbench](https://dnase.mikhaeelatef.chatgpt.site) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
 
 The public workbench and guide use the [portfolio](https://mikhaeelwahba.vercel.app/#projects) navigation. Choose **All projects** to return in the same theme. [Run the local app](#run-locally) from this checkout to use the code in `docs/` without an account.
 
 ![DNAse welcome screen with a gold and charcoal double helix and an Open workbench link](assets/workbench.png)
+
+## Choose your edition
+
+Both workbenches are free and work without sign-in. The [hosted field guide](https://dnase.mikhaeelatef.chatgpt.site/guide) describes the web edition. Its [release manifest](https://dnase.mikhaeelatef.chatgpt.site/release.json) lists file hashes, measured download sizes and test limits.
+
+| Feature | Hosted web edition | GitHub release |
+| --- | --- | --- |
+| Version | Build `dnase-web-20261216.1` | Standalone v0.1.0 |
+| Workspace and report schema | `0.2.0` | `0.1.0` |
+| Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
+| Opening a workspace | Reads both schemas | Use `0.1.0` files |
+
+Keep the original file and an older backup if you rely on the standalone release. A new web export uses schema `0.2.0` even after you open an older file. The web edition can check the saved notes and file details in new exports. Older copies have no saved metadata checksum.
 
 ## Try it in one minute
 
@@ -41,9 +54,13 @@ Not supported: FASTQ, BAM/CRAM, VCF, GenBank, GFF/BED import, compressed files, 
 
 ## Data handling
 
-The application processes the selected file in a local browser worker. It reads chunks, retains a sparse byte-offset index and renders only the requested page. No application backend, upload endpoint, cloud account or autosave. The host may see ordinary asset requests and connection metadata. On a sensitive workstation, use the local command above. Closing or refreshing the tab discards in-memory edits. Exports are **not encrypted**; a workspace includes the original file, and a report may contain sensitive identifiers or labels. A fingerprint verifies input consistency, not authorship.
+**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. The input ceiling of 8 GiB and 10,000 records is a format limit. A device may run out of resources sooner.
 
-Choose **Add annotation** to include a label in downloads. A draft stays with its record if you cancel an import or the new file fails validation. Switching records or replacing the workspace asks before discarding a draft. If the local reader stops, copy any draft text, export the workspace and reopen the downloaded file. Confirm the browser saved it before closing the tab.
+**On the hosted site**, select **Remember this draft** on a trusted device to keep one unencrypted draft of up to 1 MiB in this browser profile. It stores saved notes, the unfinished label, selection and file checksum. Keep the matching original file. Pausing leaves the stored copy in place. **Remove draft** clears that copy and leaves your open work and downloads intact. Clearing site data can erase the draft.
+
+The optional account and feedback link opens Evidarium. Signing in cannot sync or restore DNAse files or drafts. See [privacy and account details](SECURITY.md).
+
+**Before closing or sharing**, choose **Add annotation** for any label you want in a download. Export a workspace and confirm that the browser saved it. On the hosted site, use **Verify download** to check the copy against the open work. Both downloads are unencrypted. A workspace contains the entire original file. A report can expose filenames, identifiers and notes. Review both before sharing.
 
 ## Verify the release
 
@@ -61,6 +78,6 @@ The [verification workflow](.github/workflows/verify.yml) defines Node 22 and 24
 
 ## Source map
 
-`docs/core/` contains the FASTA index and workspace format. `docs/worker.js` runs the index off the UI thread. `docs/app.js` wires the sequence viewer and exports to the core. `docs/examples/` contains the public fixture and expected outputs. `tests/` and `scripts/` contain checks and benchmarks. The website serves the `docs/` directory from this repository.
+`docs/core/` contains the FASTA index and workspace format. `docs/worker.js` runs the index off the UI thread. `docs/app.js` wires the sequence viewer and exports to the core. `docs/examples/` contains the public fixture and expected outputs. `tests/` and `scripts/` contain checks and benchmarks. The local command serves `docs/` from this checkout. The hosted edition is maintained separately.
 
 [MIT license](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security and privacy](SECURITY.md) · [Changelog](CHANGELOG.md)
