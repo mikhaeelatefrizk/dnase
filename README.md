@@ -21,6 +21,16 @@ Both workbenches are free and work without sign-in. The [hosted field guide](htt
 
 Keep the original file and an older backup if you rely on the standalone release. A new web export uses schema `0.2.0` even after you open an older file. The web edition can check the saved notes and file details in new exports. Older copies have no saved metadata checksum.
 
+## Check large files in the browser
+
+The hosted [Large files](https://dnase.mikhaeelatef.chatgpt.site/files) page accepts any file type your browser can read. Browse a small byte range or preview the start of UTF-8 text, CSV and TSV. Gzip previews depend on browser support. A sample can stop mid-row.
+
+Choose **Calculate checksums** to read every original byte in chunks of up to 2 MiB. Save the list, select the copies, calculate their checksums and compare against the saved list. Names are excluded by default. The comparison counts duplicate files and accepts renamed copies. Keep the original files. A checksum list cannot restore them.
+
+The queue is local to this tab. Pause keeps the current position. Stop keeps completed checksums and restarts the unfinished file on the next run. Browser and device limits apply.
+
+On Windows, the hosted file tools were tested locally with a 9 GiB + 113 byte punctuation file in Chromium, WebKit and Firefox. All three SHA-256 results matched an independent disk read. This measures file handling. Sequence analysis retains the 8 GiB and 10,000-record limits.
+
 ## Try it in one minute
 
 1. Open the workbench. The bundled `atlas.fasta` loads automatically; its three records are illustrative, not an organism or a biological prediction.
@@ -54,7 +64,7 @@ Not supported: FASTQ, BAM/CRAM, VCF, GenBank, GFF/BED import, compressed files, 
 
 ## Data handling
 
-**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. The input ceiling of 8 GiB and 10,000 records is a format limit. A device may run out of resources sooner.
+**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. The sequence workbench accepts up to 8 GiB and 10,000 records. A device may run out of resources sooner.
 
 **On the hosted site**, select **Remember this draft** on a trusted device to keep one unencrypted draft of up to 1 MiB in this browser profile. It stores saved notes, the unfinished label, selection and file checksum. Keep the matching original file. Pausing leaves the stored copy in place. **Remove draft** clears that copy and leaves your open work and downloads intact. Clearing site data can erase the draft.
 
