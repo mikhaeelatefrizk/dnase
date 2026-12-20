@@ -1,6 +1,8 @@
 .guide-text { max-width: 42rem; }
 .guide-text > header { padding-block: clamp(2.6rem, 7vw, 5.5rem); }
 .guide-text h1 { font-size: clamp(2.35rem, 7.4vw, 5.1rem); line-height: 0.98; }
+/* The line above the title wraps at large text sizes. */
+.guide-text .hero-eyebrow { flex-wrap: wrap; white-space: normal; }
 .guide-text .lead {
   font-size: clamp(1.1rem, 0.89rem + 0.55vw, 1.36rem);
   line-height: 1.52;
@@ -19,6 +21,15 @@
   text-wrap: pretty;
 }
 .guide-text section p + p { margin-top: 1rem; }
+.guide-text section ul {
+  margin: 1rem 0 0;
+  padding-left: 1.2rem;
+  list-style: disc;
+  color: var(--body);
+  line-height: 1.7;
+}
+.guide-text section li + li { margin-top: 0.5rem; }
+.guide-text section ul + p { margin-top: 1rem; }
 .guide-text b, .guide-text strong { font-weight: 600; color: var(--ink); }
 .guide-text code {
   font-size: 0.87em;

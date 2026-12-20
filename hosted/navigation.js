@@ -1,15 +1,17 @@
 (() => {
   const root = document.documentElement;
   const switches = document.querySelectorAll('.theme-switch');
+  // Every tool page has a #status element, and its script sets data-started once it runs.
+  // The wording must be true of whichever page this is.
   const startup = document.getElementById('status');
   if (startup) setTimeout(() => {
     if (startup.dataset.started) return;
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'button button-quiet';
-    retry.textContent = 'Reload workbench';
+    retry.textContent = 'Reload page';
     retry.onclick = () => location.reload();
-    startup.replaceChildren('The workbench has not started. Check your connection. ',retry);
+    startup.replaceChildren('This page has not finished starting, so its tools are not ready. Check your connection. ',retry);
   }, 12000);
 
   // Only the project name and palette travel to the optional account page.
@@ -20,9 +22,25 @@
     link.dataset.themeLink = '';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = 'Account & feedback on Evidarium';
-    link.setAttribute('aria-label', link.textContent + ' (optional, opens in a new tab)');
+    // Same pattern as the new-tab links written in the pages: the notice is text for screen readers.
+    const notice = document.createElement('span');
+    notice.className = 'sr-only';
+    notice.textContent = ' (optional, opens in a new tab)';
+    link.append('Account & feedback on Evidarium', notice);
     back.after(link);
+  }
+
+  // Every link that opens a new tab says so in its accessible name, on every page.
+  // The name keeps the visible text first and leaves out decorative arrows.
+  for (const link of document.querySelectorAll('a[target="_blank"]')) {
+    let name = link.getAttribute('aria-label');
+    if (!name) {
+      const copy = link.cloneNode(true);
+      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+      name = copy.textContent;
+    }
+    name = name.replace(/[↗→]/g, '').replace(/\s+/g, ' ').trim();
+    if (name && !/new tab/i.test(name)) link.setAttribute('aria-label', name + ' (opens in a new tab)');
   }
 
   function applyTheme(theme) {
@@ -143,6 +161,9 @@
     const threshold = Math.min(240, innerHeight * 0.34);
     let active = sections[0], highest = -Infinity;
     for (const section of sections) {
+      // A hidden section, such as the record table of a one-record file, has no box
+      // and would report a top of 0. It is never the current section.
+      if (section.hidden) continue;
       const top = section.getBoundingClientRect().top;
       // The viewer and the annotation controls share a row on wide screens.
       if (top <= threshold && (top > highest || (top === highest && location.hash === '#' + section.id))) {
@@ -150,6 +171,9 @@
         active = section;
       }
     }
+    // The section the reader just chose stays current while it is still aligned,
+    // even when a later section listed inside it is also near the top.
+    if (pinned && sections.includes(pinned)) active = pinned;
     if (scrollY >= max - 2) {
       active = target && target.getBoundingClientRect().top >= 0 ? target : sections[sections.length - 1];
     }
@@ -197,8 +221,16 @@
   }
 
   // Keep project tools and first-party navigation separate from external links.
-  const end=document.createElement('footer');
+  // A page gets one body-level footer landmark. Where the page already has its own,
+  // this block is a plain container and its named navigation remains the landmark.
+  const host=document.getElementById('mw-foot') || document.body;
+  const plain=!!(host.closest('footer') || document.querySelector('body > footer'));
+  const end=document.createElement(plain ? 'div' : 'footer');
   end.className='mw-end';
+  // A plain container at body level would leave the signature link outside every landmark.
+  // There the block is a named region, so each of its links has a landmark around it.
+  const region=plain && !host.closest('footer,header,main,nav,aside,section,[role]');
+  if(region) end.setAttribute('role','region');
   const sections=['about','journey','research','projects','contact'];
   const labels=['About','Journey','Research','Projects','Contact'];
   const arabic=['نبذة','المسيرة','البحث','المشاريع','التواصل'];
@@ -207,6 +239,7 @@
     const lang=rtl?'ar':'en';
     if(end.getAttribute('lang')!==lang){
       end.lang=lang;end.dir=rtl?'rtl':'ltr';
+      if(region) end.setAttribute('aria-label',rtl?'الموقع الشخصي لميخائيل وهبة':'Mikhaeel Wahba portfolio');
       const list=document.createElement('nav');
       list.setAttribute('aria-label',rtl?'أقسام الموقع الشخصي':'Portfolio sections');
       const mark=document.createElement('a');
@@ -232,7 +265,7 @@
       const next=new URL(a.href);next.searchParams.set('theme',theme);a.href=next.href;
     }
   }
-  (document.getElementById('mw-foot') || document.body).append(end);
+  host.append(end);
   sync();
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['lang','data-theme']});
 

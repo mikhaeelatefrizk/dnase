@@ -2,7 +2,7 @@ import { sha256 as hash256 } from './vendor/sha256.js';
 
 // The schema revision and the producer build have independent lifecycles.
 export const VERSION = '0.2.0';
-export const BUILD = 'dnase-web-20261216.1';
+export const BUILD = 'dnase-web-20261219.1';
 const LEGACY_VERSION = '0.1.0';
 
 const MAX_ANNOTATIONS = 1000;
@@ -45,6 +45,28 @@ function stringValue(value, name, maximum) {
   return value;
 }
 
+// Spaces, format characters and fillers that draw nothing. A label made only of
+// these would show as an empty button and an empty field in every export.
+// U+FFFC (object replacement) and U+1D159 (musical null notehead) have no glyph either.
+// Combining marks are taken out too: a mark with no letter under it is not a readable label.
+const INVISIBLE = /[\s\p{Z}\p{Cc}\p{Cf}\p{M}\p{Default_Ignorable_Code_Point}\u2800\uFFFC\u{1D159}]/gu;
+// Format characters that do draw a glyph: the Arabic, Syriac and Kaithi signs
+// that Unicode lists as Prepended_Concatenation_Mark.
+const DRAWN_FORMAT = /[\u0600-\u0605\u06DD\u070F\u0890\u0891\u08E2\u{110BD}\u{110CD}]/u;
+
+/** True when the text has at least one character that draws something. */
+export function hasVisibleText(value) {
+  return typeof value === 'string' && (DRAWN_FORMAT.test(value) || value.replace(INVISIBLE, '').length > 0);
+}
+
+// New and renamed labels must be visible. Stored labels stay readable so that
+// an older workspace or draft still opens.
+function newLabel(value) {
+  const label = stringValue(value, 'annotation label', MAX_LABEL_BYTES);
+  if (!hasVisibleText(label)) fail('annotation label must contain visible text');
+  return label;
+}
+
 export function validateFilename(value) {
   const name = stringValue(value, 'filename', MAX_FILENAME_BYTES);
   if (/[/\\:]/u.test(name) || /^\.{1,2}$/u.test(name.trim())) {
@@ -72,7 +94,7 @@ function integer(value, name, maximum = Number.MAX_SAFE_INTEGER) {
   return value;
 }
 
-function annotationShape(annotation, recordsById) {
+function annotationShape(annotation, recordsById, created = false) {
   if (!isObject(annotation)) fail('annotation must be an object');
   const id = identifier(annotation.id, 'annotation id');
   const recordId = identifier(annotation.recordId, 'annotation recordId');
@@ -88,8 +110,12 @@ function annotationShape(annotation, recordsById) {
       throw new RangeError(`annotation ${id} is outside record ${recordId}`);
     }
   }
-  const label = stringValue(annotation.label, 'annotation label', MAX_LABEL_BYTES);
-  return Object.freeze({ id, recordId, start, end, label });
+  const label = created ? newLabel(annotation.label) : stringValue(annotation.label, 'annotation label', MAX_LABEL_BYTES);
+  // Optional. Absent means the strand is not stated, and the stored object has no such key.
+  const strand = annotation.strand;
+  if (strand === undefined) return Object.freeze({ id, recordId, start, end, label });
+  if (strand !== '+' && strand !== '-') fail('annotation strand must be "+" or "-" when present');
+  return Object.freeze({ id, recordId, start, end, label, strand });
 }
 
 function normalizeAnnotations(annotations, recordsById) {
@@ -158,9 +184,59 @@ function validateBlob(value, name) {
 }
 
 function description(kind, annotation) {
+  if (kind === 'batch') return annotation;
   if (kind === 'add') return `Added annotation ${annotation.label} (${annotation.recordId}:${annotation.start}–${annotation.end})`;
   if (kind === 'rename') return `Renamed annotation ${annotation.label} (${annotation.recordId}:${annotation.start}–${annotation.end})`;
   return `Removed annotation ${annotation.label} (${annotation.recordId}:${annotation.start}–${annotation.end})`;
+}
+
+function commandTarget(command) {
+  if (!command) return null;
+  const annotation = command.kind === 'rename' ? command.after : command.kind === 'batch' ? command.annotations[0] : command.annotation;
+  return Object.freeze({
+    kind: command.kind,
+    // An import is one step that holds many annotations. The record and range are those of its first one.
+    ...(command.kind === 'batch' ? { count: command.annotations.length, source: command.source } : {}),
+    recordId: annotation.recordId,
+    start: annotation.start,
+    end: annotation.end,
+    label: annotation.label,
+    previousLabel: command.kind === 'rename' ? command.before.label : null,
+  });
+}
+
+/**
+ * One plain sentence for the status line after undo or redo. `target` is the
+ * value of undoTarget or redoTarget read before the call.
+ */
+export function historyMessage(target, redo = false) {
+  if (target.kind === 'batch') {
+    const what = `the import of ${target.count} annotation${target.count === 1 ? '' : 's'} from ${target.source}`;
+    return redo ? `Redone: ${what} is back.` : `Undone: ${what} was taken out.`;
+  }
+  const where = `(record ${target.recordId}, ${target.start}–${target.end})`;
+  const name = `“${target.label}”`;
+  if (target.kind === 'rename') {
+    return redo
+      ? `Redone: annotation ${where} is named ${name} again.`
+      : `Undone: annotation ${where} is named “${target.previousLabel}” again, not ${name}.`;
+  }
+  const present = (target.kind === 'add') === redo;
+  return `${redo ? 'Redone' : 'Undone'}: annotation ${name} ${where} ${present ? 'is back' : 'was taken out'}.`;
+}
+
+/**
+ * Where annotations begin, end or continue inside one viewer page. Positions
+ * are 1-based and inclusive, like every other coordinate.
+ */
+export function pageMarks(annotations, recordId, start, end) {
+  const inside = annotations.filter(a => a.recordId === recordId && a.start <= end && a.end >= start);
+  return {
+    covers: position => inside.some(a => a.start <= position && a.end >= position),
+    startsAt: position => inside.filter(a => a.start === position),
+    endsAt: position => inside.filter(a => a.end === position),
+    continuing: inside.filter(a => a.start < start),
+  };
 }
 
 /**
@@ -173,6 +249,7 @@ export class History {
   #items;
   #done = [];
   #undone = [];
+  #dropped = 0;
 
   constructor(initialAnnotations = [], records = []) {
     this.#records = normalizeRecords(records);
@@ -196,9 +273,27 @@ export class History {
     return this.#undone.length > 0;
   }
 
+  /** The edit that undo() would reverse next, or null. */
+  get undoTarget() {
+    return commandTarget(this.#done.at(-1));
+  }
+
+  /** The edit that redo() would apply again next, or null. */
+  get redoTarget() {
+    return commandTarget(this.#undone.at(-1));
+  }
+
+  /**
+   * How many of the oldest steps were dropped so far because the history holds
+   * at most 1,000. A dropped step can no longer be undone.
+   */
+  get dropped() {
+    return this.#dropped;
+  }
+
   #commit(command) {
     this.#done.push(command);
-    if (this.#done.length > MAX_HISTORY) this.#done.shift();
+    if (this.#done.length > MAX_HISTORY) { this.#done.shift(); this.#dropped += 1; }
     this.#undone = [];
   }
 
@@ -206,6 +301,11 @@ export class History {
     if (command.kind === 'add') {
       if (forward) this.#items.splice(command.index, 0, command.annotation);
       else this.#items.splice(command.index, 1);
+      return;
+    }
+    if (command.kind === 'batch') {
+      if (forward) this.#items.splice(command.index, 0, ...command.annotations);
+      else this.#items.splice(command.index, command.annotations.length);
       return;
     }
     if (command.kind === 'remove') {
@@ -218,8 +318,43 @@ export class History {
     this.#items[index] = forward ? command.after : command.before;
   }
 
+  /** A label typed by a person loses the spaces at its ends, so that every export can carry it exactly. */
   add(annotation) {
-    const normalized = annotationShape(annotation, this.#recordById);
+    const typed = isObject(annotation) && typeof annotation.label === 'string' ? { ...annotation, label: annotation.label.trim() } : annotation;
+    return this.#add(annotationShape(typed, this.#recordById, true));
+  }
+
+  /**
+   * Add every annotation of one import as a single step: one undo() takes them
+   * all out and one redo() puts them back. Nothing is added unless all of them
+   * fit. Labels are kept as given. source names the import in the history.
+   */
+  addAll(annotations, source = 'a file') {
+    if (!Array.isArray(annotations) || annotations.length === 0) fail('an import must hold at least one annotation');
+    const what = stringValue(source, 'import source', MAX_FILENAME_BYTES);
+    const ids = new Set(this.#items.map(item => item.id));
+    const shaped = annotations.map(annotation => {
+      const normalized = annotationShape(annotation, this.#recordById, true);
+      if (ids.has(normalized.id)) fail(`duplicate annotation id: ${normalized.id}`);
+      ids.add(normalized.id);
+      return normalized;
+    });
+    if (this.#items.length + shaped.length > MAX_ANNOTATIONS) {
+      throw new RangeError(`annotations exceed the ${MAX_ANNOTATIONS}-item limit`);
+    }
+    const command = {
+      kind: 'batch',
+      index: this.#items.length,
+      annotations: shaped,
+      source: what,
+      description: description('batch', `Imported ${shaped.length} annotation${shaped.length === 1 ? '' : 's'} from ${what}`),
+    };
+    this.#apply(command, true);
+    this.#commit(command);
+    return shaped.length;
+  }
+
+  #add(normalized) {
     if (this.#items.some((item) => item.id === normalized.id)) {
       fail(`duplicate annotation id: ${normalized.id}`);
     }
@@ -237,11 +372,16 @@ export class History {
     return cloneAnnotation(normalized);
   }
 
+  /** Add an annotation that an earlier export already accepted. Undoable like add(). */
+  restore(annotation) {
+    return this.#add(annotationShape(annotation, this.#recordById));
+  }
+
   rename(id, label) {
     const annotationId = identifier(id, 'annotation id');
     const index = this.#items.findIndex((item) => item.id === annotationId);
     if (index < 0) fail(`unknown annotation id: ${annotationId}`);
-    const nextLabel = stringValue(label, 'annotation label', MAX_LABEL_BYTES);
+    const nextLabel = newLabel(typeof label === 'string' ? label.trim() : label);
     const before = this.#items[index];
     const after = Object.freeze({ ...before, label: nextLabel });
     const command = {
@@ -412,6 +552,27 @@ function parseMetadata(value, bytes) {
   return fields;
 }
 
+const UNCHECKED = 'The original file was not checked against its SHA-256, or the check failed. No workspace was written.';
+
+/**
+ * The only way the workbench writes a workspace. check is the result of
+ * sourceSnapshot() in fasta.js for the same Blob: the whole file was read again
+ * and its SHA-256 and size equal the values recorded when it was indexed. When
+ * the check kept a copy of the bytes it hashed, the workspace is built from that
+ * copy and the file is not read a second time. Anything else is refused.
+ */
+export function packCheckedWorkspace(sourceBlob, check, options) {
+  validateBlob(sourceBlob, 'sourceBlob');
+  if (!isObject(options)) fail('workspace metadata options must be an object');
+  if (!isObject(check) || check.match !== true || !sameDigest(check.sha256, options.sha256) || check.bytes !== sourceBlob.size) {
+    fail(UNCHECKED);
+  }
+  if (check.copy === null || check.copy === undefined) return packWorkspace(sourceBlob, options);
+  validateBlob(check.copy, 'checked copy');
+  if (check.copy.size !== check.bytes) fail(UNCHECKED);
+  return packWorkspace(check.copy, options);
+}
+
 /** Unpacks metadata and returns a Blob view of the original source bytes. */
 export async function unpackWorkspace(blob) {
   validateBlob(blob, 'workspace blob');
@@ -447,6 +608,75 @@ export async function unpackWorkspace(blob) {
     sha256: metadata.sha256,
     annotations: cloneAnnotations(metadata.annotations),
   };
+}
+
+const NOTES_KIND = 'dnase-notes';
+const NOTES_KEYS = ['kind', 'version', 'build', 'createdUTC', 'filename', 'sha256', 'sourceBytes', 'annotations', 'integrity'];
+
+/**
+ * Annotations and file identity without the original bytes. For the case where
+ * the original file can no longer be read and a workspace cannot be written.
+ */
+export function packNotes(options) {
+  if (!isObject(options)) fail('notes options must be an object');
+  const fields = checkedFields(options);
+  return seal('dnase.notesfile.v1', {
+    kind: NOTES_KIND, version: VERSION, build: BUILD, createdUTC: createdUTC(options.createdUTC), ...fields,
+  });
+}
+
+/** Check a parsed notes file. Throws unless the envelope and checksum are intact. */
+export function readNotes(value) {
+  if (!isObject(value) || value.kind !== NOTES_KIND) fail('This is not a DNAse notes file.');
+  if (value.version !== VERSION) fail('unsupported notes file version');
+  const damagedNotes = 'Notes file integrity check failed. Use an unchanged export.';
+  let fields;
+  try {
+    unchecked(value, 'report');
+    fields = checkedFields(value);
+  } catch {
+    fail(damagedNotes);
+  }
+  const { integrity, ...payload } = value;
+  const keys = Object.keys(value);
+  if (keys.length !== NOTES_KEYS.length || keys.some((key, i) => key !== NOTES_KEYS[i]) ||
+      fingerprint('dnase.notesfile.v1', payload) !== integrity.digest) fail(damagedNotes);
+  return {
+    filename: fields.filename,
+    sha256: fields.sha256,
+    sourceBytes: fields.sourceBytes,
+    annotations: cloneAnnotations(fields.annotations),
+    build: value.build,
+    createdUTC: value.createdUTC,
+  };
+}
+
+/**
+ * Add the annotations of a checked notes file to an open History. Nothing is
+ * added unless the file identity matches and every annotation fits. Each
+ * addition is an ordinary undoable edit. A note whose id is already open is not
+ * added: it counts as `skipped` when record, range, strand and label are equal,
+ * and is listed in `different` with both versions when they are not.
+ */
+export function attachNotes(history, notes, indexResult, sourceBytes) {
+  if (!(history instanceof History)) fail('history must be a History');
+  if (!sameDigest(notes.sha256, indexDigest(indexResult)) || notes.sourceBytes !== sourceBytes) {
+    fail('These notes belong to a different file. The SHA-256 or size of the open file does not match.');
+  }
+  // Validate every record reference and range before changing anything.
+  new History(notes.annotations, indexResult.records);
+  const present = new Map(history.items.map(item => [item.id, item]));
+  const fresh = notes.annotations.filter(item => !present.has(item.id));
+  if (present.size + fresh.length > MAX_ANNOTATIONS) {
+    throw new RangeError(`annotations exceed the ${MAX_ANNOTATIONS}-item limit`);
+  }
+  const different = [];
+  for (const item of notes.annotations) {
+    const open = present.get(item.id);
+    if (open && JSON.stringify(open) !== JSON.stringify(item)) different.push({ id: item.id, open, file: item });
+  }
+  for (const item of fresh) history.restore(item);
+  return { added: fresh.length, skipped: notes.annotations.length - fresh.length - different.length, different };
 }
 
 function indexDigest(indexResult) {
@@ -500,6 +730,8 @@ function reportRecord(record) {
   const numerator = G + C;
   return {
     id: record.id,
+    // The text after the identifier on the FASTA header line, when the index kept it.
+    ...(typeof record.description === 'string' ? { description: record.description } : {}),
     length: record.length,
     counts: { A, C, G, T, ambiguity },
     ...(record.counts && [...'ACGTRYSWKMBDHVN'].every(k => Number.isSafeInteger(record.counts[k])) ? { symbolCounts: Object.fromEntries([...'ACGTRYSWKMBDHVN'].map(k => [k,record.counts[k]])) } : {}),
@@ -574,4 +806,171 @@ export function makeReport(input, annotations) {
     records: recordSummaries,
     annotations: normalizedAnnotations.map((annotation) => ({ ...annotation })),
   });
+}
+
+// ---------------------------------------------------------------------------
+// BED and GFF3. Internal coordinates are 1-based inclusive. BED is 0-based
+// half-open, so start loses 1 and end is unchanged. GFF3 is 1-based inclusive.
+const MAX_FEATURE_TEXT = 8 * 1024 * 1024;
+// Reading stops after this many lines that could not be used, so a file of junk cannot hold the page.
+export const MAX_SKIPPED_LINES = 10_000;
+const featureKey = a => [a.recordId, a.start, a.end, a.strand ?? '.', a.label].join('\t');
+const percentByte = byte => '%' + byte.toString(16).toUpperCase().padStart(2, '0');
+const escapeWith = (value, unsafe) => value.replace(unsafe, char => Array.from(textEncoder.encode(char), percentByte).join(''));
+// GFF3 column 1 allows only these characters unescaped.
+const gffSeqid = value => escapeWith(value, /[^a-zA-Z0-9.:^*$@!+_?|-]/gu);
+// GFF3 column 9: tab, line ends, other control characters, "%", ";", "=", "&" and "," are escaped.
+const gffAttribute = value => escapeWith(value, /[\p{Cc}%;=&,]/gu);
+
+function gffDecode(value) {
+  return value.replace(/(?:%[0-9A-Fa-f]{2})+/g, run =>
+    new TextDecoder().decode(Uint8Array.from(run.slice(1).split('%'), pair => parseInt(pair, 16))));
+}
+
+/**
+ * The annotations whose label BED cannot carry exactly. A reader takes a name
+ * of "." as no name, and drops spaces at the ends of a column. GFF3 escapes
+ * every character and has no such case.
+ */
+export function bedInexact(annotations) {
+  return normalizeAnnotations(annotations, undefined).filter(a => a.label !== a.label.trim() || a.label.trim() === '.');
+}
+
+/** Six-column BED text for the given annotations, one line each, in order. */
+export function toBed(annotations) {
+  return normalizeAnnotations(annotations, undefined).map(a =>
+    [a.recordId, a.start - 1, a.end, a.label, 0, a.strand ?? '.'].join('\t') + '\n').join('');
+}
+
+/** GFF3 text for the given annotations. records supplies the lengths for ##sequence-region. */
+export function toGff3(annotations, records) {
+  const byId = recordMap(normalizeRecords(records));
+  const items = normalizeAnnotations(annotations, byId);
+  const lines = ['##gff-version 3'];
+  for (const id of new Set(items.map(a => a.recordId))) {
+    lines.push(`##sequence-region ${gffSeqid(id)} 1 ${byId.get(id).length}`);
+  }
+  for (const a of items) {
+    lines.push([gffSeqid(a.recordId), 'DNAse', 'sequence_feature', a.start, a.end, '.', a.strand ?? '.', '.',
+      `ID=${gffAttribute(a.id)};Name=${gffAttribute(a.label)}`].join('\t'));
+  }
+  return lines.join('\n') + '\n';
+}
+
+const wholeNumber = text => /^\d{1,16}$/.test(text) ? Number(text) : NaN;
+
+function bedFeature(line, number) {
+  const columns = line.includes('\t') ? line.split('\t') : line.trim().split(/\s+/);
+  if (columns.length < 3) return { reason: 'fewer than 3 columns' };
+  const [recordId, startText, endText, name, , strandText] = columns.map(column => column.trim());
+  const start0 = wholeNumber(startText), end = wholeNumber(endText);
+  if (!Number.isSafeInteger(start0) || !Number.isSafeInteger(end)) return { reason: 'start or end is not a whole number' };
+  if (end <= start0) return { reason: 'the feature has no bases, because BED end is not above BED start' };
+  if (![undefined, '', '.', '+', '-'].includes(strandText)) return { reason: 'the strand column is not +, - or .' };
+  return { recordId, start: start0 + 1, end, label: name && name !== '.' ? name : `BED line ${number}`,
+    strand: strandText === '+' || strandText === '-' ? strandText : undefined };
+}
+
+function gffFeature(line) {
+  const columns = line.split('\t');
+  if (columns.length !== 9) return { reason: 'not 9 tab-separated columns' };
+  const start = wholeNumber(columns[3]), end = wholeNumber(columns[4]);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return { reason: 'start or end is not a whole number' };
+  if (start < 1 || end < start) return { reason: 'start is below 1 or end is below start' };
+  if (!['+', '-', '.', '?'].includes(columns[6])) return { reason: 'the strand column is not +, -, . or ?' };
+  const attributes = new Map();
+  for (const part of columns[8].split(';')) {
+    const at = part.indexOf('=');
+    if (at > 0) attributes.set(part.slice(0, at).trim(), gffDecode(part.slice(at + 1)));
+  }
+  const label = attributes.get('Name') || attributes.get('ID') || gffDecode(columns[2]);
+  return { recordId: gffDecode(columns[0]), start, end, label,
+    strand: columns[6] === '+' || columns[6] === '-' ? columns[6] : undefined };
+}
+
+/**
+ * Read BED or GFF3 text into annotations for the given records. Nothing is
+ * added here. Every line that cannot become an annotation is listed in
+ * `skipped` with its 1-based line number and a reason. `existing` are the
+ * annotations already open: identical features are skipped, and the
+ * 1,000-annotation limit counts them. Reading stops at the first line after
+ * 10,000 skipped lines, or after the 1,000-annotation limit is reached. Then
+ * `stopped` holds that line number and why, and no later line was read.
+ */
+export function parseFeatures(text, { format, records, existing = [], newId = () => crypto.randomUUID() }) {
+  if (typeof text !== 'string') fail('feature text must be a string');
+  if (!['bed', 'gff3'].includes(format)) fail('format must be "bed" or "gff3"');
+  if (text.length > MAX_FEATURE_TEXT) throw new RangeError('A BED or GFF3 file is at most 8 MiB here.');
+  const byId = recordMap(normalizeRecords(records));
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
+  if (format === 'gff3') {
+    const first = lines.find(line => line.trim() !== '');
+    if (!first || !/^##gff-version\s+3(?:\.|\s|$)/.test(first)) {
+      fail('The first line of a GFF3 file must be "##gff-version 3". GFF2 and GTF files are not read.');
+    }
+  }
+  const seen = new Set(existing.map(featureKey));
+  let room = MAX_ANNOTATIONS - existing.length;
+  const annotations = [], skipped = [];
+  let features = 0, stopped = null;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i], number = i + 1;
+    if (format === 'gff3' && /^##FASTA\s*$/.test(line)) break;
+    if (line.trim() === '' || line.startsWith('#')) continue;
+    if (format === 'bed' && /^(?:track|browser)(?:\s|$)/.test(line)) continue;
+    if (room <= 0 || skipped.length >= MAX_SKIPPED_LINES) {
+      stopped = { line: number, reason: room <= 0 ? 'limit' : 'skipped' };
+      break;
+    }
+    features += 1;
+    const skip = reason => { skipped.push({ line: number, reason }); };
+    const feature = format === 'bed' ? bedFeature(line, number) : gffFeature(line);
+    if (feature.reason) { skip(feature.reason); continue; }
+    const record = byId.get(feature.recordId);
+    if (!record) { skip(`record “${brief(feature.recordId)}” is not in the open file`); continue; }
+    if (feature.end > record.length) {
+      skip(`the end is past the last base of record ${record.id} (${record.length} bases)`);
+      continue;
+    }
+    let shaped;
+    try {
+      shaped = annotationShape({ id: 'pending', ...feature, recordId: record.id }, byId, true);
+    } catch {
+      skip('the name is not a usable label (over 160 UTF-8 bytes, no visible text, or a control character)');
+      continue;
+    }
+    const key = featureKey(shaped);
+    if (seen.has(key)) { skip('the same record, range, strand and label is already present'); continue; }
+    seen.add(key);
+    room -= 1;
+    // An id is made only for a line that is kept.
+    annotations.push(annotationShape({ ...shaped, id: newId() }, byId, true));
+  }
+  return { format, features, annotations, skipped, stopped };
+}
+
+function brief(text) {
+  const chars = [...text.replace(/[\p{Cc}\p{Bidi_Control}\u2028\u2029]/gu, '?')];
+  return chars.length > 40 ? chars.slice(0, 40).join('') + '…' : chars.join('');
+}
+
+/** Skipped lines grouped by reason, as sentences. At most maxGroups reasons and maxLines line numbers each. */
+export function describeSkipped(skipped, { maxGroups = 8, maxLines = 8 } = {}) {
+  const groups = new Map();
+  for (const { line, reason } of skipped) {
+    if (!groups.has(reason)) groups.set(reason, []);
+    groups.get(reason).push(line);
+  }
+  const sentences = [];
+  for (const [reason, lines] of groups) {
+    if (sentences.length === maxGroups) {
+      const rest = [...groups.values()].slice(maxGroups).reduce((sum, list) => sum + list.length, 0);
+      sentences.push(`${rest} more line${rest === 1 ? '' : 's'} skipped for other reasons.`);
+      break;
+    }
+    const shown = lines.slice(0, maxLines).join(', ');
+    const more = lines.length > maxLines ? ` and ${lines.length - maxLines} more` : '';
+    sentences.push(`Line${lines.length === 1 ? '' : 's'} ${shown}${more}: ${reason}.`);
+  }
+  return sentences;
 }

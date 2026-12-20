@@ -276,6 +276,24 @@ a svg {
   font: 400 1rem var(--sans);
 }
 
+/* Text for screen readers only, such as the notice on links that open a new tab. Used on every page. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The same project links are on every page. The page being read is marked. */
+.project-head nav a[aria-current="page"],
+.index-foot a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .35em;
+}
+
 /* Keep the optional account shortcut separate from project sections. */
 .account-link {
   display: flex;

@@ -15,14 +15,6 @@
   --other: #c9d0dc;
   --error: #ffb29e;
 }
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 noscript { display: block; padding: 1rem; }
 noscript a, .text-link, .cancel-button { color: var(--gold); text-decoration: underline; text-underline-offset: 0.22em; }
 input, select { font: inherit; color: inherit; min-width: 0; }
@@ -99,6 +91,7 @@ main h3 { font: 500 1.35rem/1.2 var(--serif); letter-spacing: -0.025em; }
   text-overflow: ellipsis;
 }
 .context-meta { font-size: 0.79rem; color: var(--dim); margin-top: 0.2rem; }
+#recordDescription { overflow-wrap: anywhere; max-width: 78ch; }
 .file-actions { flex: none; }
 .button, .icon-button, .annotation-actions button {
   border: 1px solid var(--line);
@@ -194,10 +187,25 @@ progress[hidden] { display: none; }
   line-height: 1.2;
 }
 .letters { display: flex; gap: 0.24rem 0.8em; }
-.group { display: inline-flex; }
+/* Positioned, so the screen-reader notes inside a group scroll with the viewer and cannot widen the page. */
+.group { display: inline-flex; position: relative; }
 .base { display: inline-block; text-align: center; min-width: 0.65em; }
-.base.marked { background: color-mix(in srgb, var(--gold) 16%, transparent); }
-.base.selected { box-shadow: inset 0 -2px var(--gold); }
+/* Each edge is its own line so selected, annotated and boundary marks can combine.
+   Annotated bases carry a line above and end marks, not only the tint. */
+.base {
+  box-shadow: inset 0 var(--mark-over, 0px) var(--gold), inset 0 calc(-1 * var(--mark-under, 0px)) var(--gold),
+    inset var(--mark-start, 0px) 0 var(--gold), inset calc(-1 * var(--mark-end, 0px)) 0 var(--gold);
+}
+.base.marked { --mark-over: 2px; background: color-mix(in srgb, var(--gold) 8%, transparent); }
+.base.selected { --mark-under: 2px; }
+.base.mark-start { --mark-start: 2px; }
+.base.mark-end { --mark-end: 2px; }
+.mark-note { -webkit-user-select: none; user-select: none; }
+@media (forced-colors: active) {
+  .base.marked { text-decoration: overline; }
+  .base.selected { text-decoration: underline; }
+  .base.marked.selected { text-decoration: underline overline; }
+}
 .sequence-empty { display: none; text-align: center; justify-items: center; padding: 3rem 0.75rem; color: var(--dim); font-size: 0.85rem; }
 .sequence-empty.is-visible { display: grid; }
 .sequence-empty strong { font: 500 1.35rem var(--serif); color: var(--ink); }
@@ -476,4 +484,107 @@ progress[hidden] { display: none; }
 @media (max-width: 34rem) {
   .draft-actions button { flex: 1 1 100%; }
   .device-draft summary { font-size: .93rem; }
+}
+
+/* Find, interval tools, annotation files and the record table */
+.field select, .field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: .45rem .62rem;
+  background: var(--base);
+  color: inherit;
+  border: 0;
+  border-bottom: 1px solid var(--dim);
+  border-radius: 0;
+  font: inherit;
+  font-size: 1rem;
+}
+.field textarea {
+  display: block;
+  min-height: 7rem;
+  border: 1px solid var(--line);
+  font: .86rem/1.5 var(--mono);
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+.field select:focus, .field textarea:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+.find-form { margin-top: 1rem; }
+.tool-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .75rem; }
+.tool-actions .button { flex: 1 1 8rem; min-height: 44px; max-width: 100%; white-space: normal; }
+.find-form .tool-actions .button { flex: 0 1 auto; }
+.tool-status { margin-top: .7rem; color: var(--body); font-size: .84rem; line-height: 1.5; overflow-wrap: anywhere; }
+.tool-status:empty { display: none; }
+.tool-status.error {
+  padding: .55rem .8rem;
+  border-inline-start: 2px solid var(--error);
+  background: var(--base);
+  color: var(--error);
+  font-weight: 600;
+}
+.interval-tools, .feature-files { margin-top: 1.85rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.interval-tools h3, .feature-files h3 { margin-bottom: .5rem; }
+.interval-tools .field { margin-top: .8rem; }
+/* Genetic code and Frame share a line only while both fit. With large text or a narrow panel they stack. */
+.tool-row { align-items: start; flex-wrap: wrap; }
+.tool-row .field { flex: 1 1 12rem; }
+.tool-row .field-narrow { flex: 1 0 5.5rem; }
+/* Start and End stack the same way. The dash between them is decoration. */
+.interval-form .input-row { flex-wrap: wrap; }
+.interval-form .input-row .field { flex: 1 1 6rem; }
+@media (max-width: 20em) { .range-dash { display: none; } }
+.tool-result .button { margin-top: .55rem; }
+#featureSkipped { margin-top: .5rem; font-size: .84rem; line-height: 1.5; color: var(--body); }
+.tools-route { display: block; margin-top: .35rem; }
+/* The current search hit: a dashed box and heavier letters, so it differs from
+   the selection (line below) and from annotations (line above) without colour. */
+.base.hit { outline: 1px dashed var(--ink); outline-offset: -1px; font-weight: 800; }
+.records-panel { min-width: 0; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.records-panel:focus { outline: none; }
+#findForm:focus, #intervalTools:focus { outline: none; }
+/* The section index lists the record table only while the table is shown. */
+body:has(#records[hidden]) a[href="#records"] { display: none; }
+.records-panel .panel-copy { color: var(--body); font-size: .9rem; line-height: 1.5; max-width: 78ch; overflow-wrap: anywhere; }
+.records-panel .panel-copy + .panel-copy { margin-top: .5rem; }
+.records-scroll { max-width: 100%; margin-top: 1rem; overflow-x: auto; }
+.records-scroll:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.records-table { width: 100%; border-collapse: collapse; font-size: .88rem; line-height: 1.4; }
+.records-table th, .records-table td {
+  padding: .4rem .6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: baseline;
+  overflow-wrap: anywhere;
+}
+.records-table .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.records-table thead th { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.records-table .record-id, .records-table .record-description { min-width: 6rem; }
+.records-table .record-description { color: var(--body); }
+.sort-button, .record-id button {
+  min-height: 44px;
+  padding: .3rem .1rem;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: .25em;
+  overflow-wrap: anywhere;
+}
+.sort-button:hover, .record-id button:hover { color: var(--gold); text-decoration-color: currentColor; }
+/* The arrows show the sort state, which aria-sort already gives to assistive technology. */
+.sort-button::after { content: ' ↕'; content: ' ↕' / ''; color: var(--dim); }
+[aria-sort="ascending"] > .sort-button::after { content: ' ↑'; content: ' ↑' / ''; color: inherit; }
+[aria-sort="descending"] > .sort-button::after { content: ' ↓'; content: ' ↓' / ''; color: inherit; }
+.records-table tr.is-shown { background: var(--base); }
+.records-table tr.is-shown .record-id button::before { content: '▸ '; content: '▸ ' / ''; color: var(--gold); }
+.records-pager { flex-wrap: wrap; margin-top: .8rem; font: inherit; font-size: .84rem; color: var(--body); }
+.records-pager .button { min-height: 44px; }
+@media (max-width: 56rem), (min-width: 64rem) and (max-width: 69rem) {
+  .annotation-list-wrap { grid-row: 1 / 6; }
+  .history-controls { grid-row: 6; }
+  .history-details { grid-row: 7; }
+}
+@media (max-width: 43.99rem) {
+  .find-form .tool-actions .button { flex: 1 1 8rem; }
 }

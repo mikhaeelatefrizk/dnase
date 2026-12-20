@@ -29,7 +29,9 @@ function visible(value, multiline = false) {
   });
 }
 
-export function mountPeek(root) {
+// options.fallback() names the element that takes focus when the panel closes
+// after the control that opened it has left the page.
+export function mountPeek(root, options = {}) {
   const id = 'peek-' + ++serial;
   root.hidden = true;
   root.classList.add('file-peek');
@@ -75,10 +77,14 @@ export function mountPeek(root) {
     resetRead();
     root.hidden = true;
     field.value = fileInfo.textContent = '';
-    if (back?.isConnected) {
-      back.focus?.({preventScroll:true});
-      back.scrollIntoView({block:'center',behavior:'instant'});
-    } else if (returnFocus) document.getElementById('queueTitle')?.focus();
+    if (!returnFocus) return;
+    // The close button is hidden now. Focus must land on something that can hold it.
+    const target = back?.isConnected && !back.disabled ? back
+      : options.fallback?.() || root.closest('[tabindex]') || document.querySelector('main');
+    if (!target) return;
+    if (!target.matches('a[href],button,input,select,textarea,summary,[tabindex]')) target.setAttribute('tabindex', '-1');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center',behavior:'instant'});
   }
   function showText(bytes, base, left, right) {
     const start = boundary(bytes, left, true), end = boundary(bytes, right, false);

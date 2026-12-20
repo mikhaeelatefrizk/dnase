@@ -1,10 +1,16 @@
 // Only a deliberate button press can create a local draft. Never retain a File,
 // file handle, filename, raw record names, browser identifier or source bytes.
+import { hasVisibleText } from './core/workspace.js';
+
 const MAX_BYTES = 1024 * 1024;
+// The label field allows 160 characters. Older drafts may hold up to 4,096.
+const MAX_DRAFT_LABEL = 4096;
+const STORE_TIMEOUT_MS = 10000;
 const safeNumber = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
 const fail = message => { throw new Error(message); };
 const damaged = 'This draft cannot be read. Open a backup or remove the draft.';
 const unavailable = 'Browser storage is unavailable or full. Keep this tab open and export a workspace.';
+export const stalled = 'Browser storage did not answer within 10 seconds, so the draft request was stopped. Your open work is unchanged. Export a workspace to keep it.';
 const conflict = 'Another tab changed or removed the draft. Saving paused. Review the stored copy before replacing it.';
 const digest = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 
@@ -12,10 +18,20 @@ const sizeOf = text => new TextEncoder().encode(text).byteLength;
 const issue = text => /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(text);
 const validText = (text, limit) => typeof text === 'string' && !!text.trim() && !issue(text) && sizeOf(text) <= limit;
 
-export function makeDraft({index, items, current, example, label, range}) {
+// Text still being typed must never stop a save. Keep what fits and do not split a character.
+function clipLabel(text) {
+  if (typeof text !== 'string') return '';
+  if (text.length <= MAX_DRAFT_LABEL) return text;
+  const cut = /[\uD800-\uDBFF]/.test(text[MAX_DRAFT_LABEL - 1]) ? MAX_DRAFT_LABEL - 1 : MAX_DRAFT_LABEL;
+  return text.slice(0, cut);
+}
+
+export function makeDraft({index, items, current, example, label: unfinished, range}) {
+  const label = clipLabel(unfinished);
   const positions = new Map(index.records.map((item, i) => [item.id, i]));
-  const notes = items.map(({id, recordId, start, end, label}) =>
-    ({id, row: positions.get(recordId), start, end, label}));
+  // strand is left out of the stored note when the annotation has none.
+  const notes = items.map(({id, recordId, start, end, label, strand}) =>
+    ({id, row: positions.get(recordId), start, end, label, strand}));
   const entry = {version: 1, hash: index.sha256, example, current, range: [...range], label, notes};
   const json = JSON.stringify(entry);
   if (new TextEncoder().encode(json).byteLength > MAX_BYTES) fail('Draft exceeds 1 MiB. Export a workspace instead.');
@@ -33,9 +49,10 @@ export function readDraft(json) {
     !safeNumber(entry.current, 0, 9999) || !Array.isArray(entry.range) || entry.range.length !== 2 ||
     !entry.range.every(x => safeNumber(x, 1, Number.MAX_SAFE_INTEGER)) || entry.range[0] > entry.range[1] ||
     // Unfinished text must stay editable. Committed labels still require 160 UTF-8 bytes.
-    typeof entry.label !== 'string' || entry.label.length > 4096 || !Array.isArray(entry.notes) ||
+    typeof entry.label !== 'string' || entry.label.length > MAX_DRAFT_LABEL || !Array.isArray(entry.notes) ||
     entry.notes.length > 1000 || entry.notes.some(note =>
       !safeNumber(note?.row, 0, 9999) || !validText(note.id, 128) || !validText(note.label, 160) ||
+      ![undefined, '+', '-'].includes(note.strand) ||
       !safeNumber(note.start, 1, Number.MAX_SAFE_INTEGER) || !safeNumber(note.end, note.start, Number.MAX_SAFE_INTEGER)) ||
     new Set(entry.notes.map(n => n.id)).size !== entry.notes.length) fail(damaged);
   return entry;
@@ -46,19 +63,27 @@ export function readDraft(json) {
 export function recoverNotes(entry, index) {
   if (entry.hash !== index.sha256) fail('This file does not match the saved draft. Select the original file or a matching workspace.');
   if (!index.records[entry.current] || entry.range[1] > index.records[entry.current].length) fail(damaged);
-  return entry.notes.map(({id, row, start, end, label}) => {
+  return entry.notes.map(({id, row, start, end, label, strand}) => {
     if (!index.records[row] || end > index.records[row].length) fail(damaged);
-    return {id, recordId: index.records[row].id, start, end, label};
+    return {id, recordId: index.records[row].id, start, end, label, ...(strand ? {strand} : {})};
   });
 }
 
 // One slot, with atomic version checks to prevent a stale tab from reviving a
 // deletion or overwriting a newer draft. Reads never create an empty database.
-export function draftStore(operation, expected, json) {
-  return new Promise((resolve, reject) => {
-    let request, absent = false, stopped = false;
+// A store that never answers is stopped after timeoutMs, so it cannot hold up
+// opening files. A late answer after that is closed without writing.
+export function draftStore(operation, expected, json, {timeoutMs = STORE_TIMEOUT_MS, idb = globalThis.indexedDB} = {}) {
+  return new Promise((settle, refuse) => {
+    let request, absent = false, stopped = false, live = null;
+    const timer = setTimeout(() => {
+      stop(stalled);
+      try { live?.abort(); } catch { /* The transaction already ended. */ }
+    }, timeoutMs);
+    const resolve = value => { clearTimeout(timer); settle(value); };
+    const reject = error => { clearTimeout(timer); refuse(error); };
     const stop = (message = unavailable) => { stopped = true; reject(new Error(message)); };
-    try { request = indexedDB.open('dnase-device-draft', 1); } catch { stop(); return; }
+    try { request = idb.open('dnase-device-draft', 1); } catch { stop(); return; }
     request.onblocked = () => stop('Close other DNAse tabs and try again. This tab still holds your work.');
     request.onupgradeneeded = () => {
       if (stopped || operation !== 'save') { absent = true; request.transaction.abort(); }
@@ -72,11 +97,13 @@ export function draftStore(operation, expected, json) {
       try {
         const tx = db.transaction('draft', operation === 'read' ? 'readonly' : 'readwrite');
         let result, message;
-        tx.oncomplete = () => { db.close(); resolve(result); };
-        tx.onabort = () => { db.close(); stop(message); };
+        live = tx;
+        tx.oncomplete = () => { live = null; db.close(); if (!stopped) resolve(result); };
+        tx.onabort = () => { live = null; db.close(); if (!stopped) stop(message); };
         const store = tx.objectStore('draft');
         const query = store.get('current');
         query.onsuccess = () => {
+          if (stopped) { tx.abort(); return; }
           const prior = query.result ?? null;
           if (operation === 'read') { result = prior; return; }
           if ((prior?.revision ?? null) !== expected) { message = conflict; tx.abort(); return; }
@@ -150,13 +177,13 @@ export function mountRecovery({capture, restore}) {
         stop();
         tell(conflict, true);
       }
-    } catch {
+    } catch (error) {
       if (ticket !== epoch) return;
       retained = 'Storage unavailable';
       if (enabled || selected) {
         selected = null;
         stop();
-        tell(unavailable, true);
+        tell(error.message === stalled ? stalled : unavailable, true);
       }
     }
     render();
@@ -169,7 +196,7 @@ export function mountRecovery({capture, restore}) {
         (start.valueAsNumber !== snapshot.range[0] || end.valueAsNumber !== snapshot.range[1]))) {
       notes.push('Incomplete or invalid range omitted. The previous valid selection was kept.');
     }
-    if (snapshot.label && !validText(snapshot.label, 160)) {
+    if (snapshot.label && (!validText(snapshot.label, 160) || !hasVisibleText(snapshot.label))) {
       notes.push('The unfinished label needs valid text of at most 160 UTF-8 bytes before it can be added.');
     }
     return notes.join(' ');
@@ -203,7 +230,7 @@ export function mountRecovery({capture, restore}) {
     } catch (error) {
       stop();
       retained = 'Check storage';
-      tell(error.message === conflict ? conflict : unavailable, true);
+      tell([conflict, stalled].includes(error.message) ? error.message : unavailable, true);
     } finally {
       writing = false;
       render();
@@ -268,7 +295,7 @@ export function mountRecovery({capture, restore}) {
       selected = null;
       stop();
       retained = error.message === damaged ? 'Draft unreadable' : error.message === conflict ? 'Check storage' : 'Storage unavailable';
-      tell([damaged, conflict, unavailable].includes(error.message) ? error.message : unavailable, true);
+      tell([damaged, conflict, unavailable, stalled].includes(error.message) ? error.message : unavailable, true);
     } finally {
       working = false;
       render();

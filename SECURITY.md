@@ -4,7 +4,7 @@ Do not post personal genomic data, sensitive record identifiers or unpublished r
 
 ## Local files and browser drafts
 
-The GitHub release v0.1.0 keeps work in the open tab until you export it. The [hosted web edition](https://dnase.mikhaeelatef.chatgpt.site/guide#privacy) also offers an optional draft in this browser profile. Both editions read selected files locally.
+The GitHub release v0.1.0 keeps work in the open tab until you export it. The [hosted web edition](https://dnase.vercel.app/guide#privacy) also offers an optional draft in this browser profile. Both editions read selected files locally.
 
 On a shared device, anyone using the same browser profile may be able to access the draft. It can include unfinished text, saved notes, selection and an input checksum. Pausing or closing the tab may leave the draft in place. **Remove draft** clears the saved copy. Manage downloaded files separately.
 

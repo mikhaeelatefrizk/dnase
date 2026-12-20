@@ -16,14 +16,14 @@
   <link rel="stylesheet" href="./portfolio.css">
   <script defer src="./navigation.js"></script>
   <link rel="stylesheet" href="./files.css">
-  <link rel="canonical" href="https://dnase.mikhaeelatef.chatgpt.site/files">
+  <link rel="canonical" href="https://dnase.vercel.app/files">
   <meta property="og:type" content="website">
   <meta property="og:title" content="DNAse · Large files">
   <meta property="og:description" content="Browse large local files, preview tables and check copies in your browser.">
-  <meta property="og:url" content="https://dnase.mikhaeelatef.chatgpt.site/files">
+  <meta property="og:url" content="https://dnase.vercel.app/files">
   <meta property="og:site_name" content="DNAse">
   <meta name="twitter:card" content="summary">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://dnase.mikhaeelatef.chatgpt.site/files","name":"DNAse · Large files","isPartOf":{"@type":"WebSite","url":"https://dnase.mikhaeelatef.chatgpt.site/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"}},"description":"Browse large local files, preview tables and check copies in your browser.","inLanguage":"en"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://dnase.vercel.app/files","name":"DNAse · Large files","isPartOf":{"@type":"WebSite","url":"https://dnase.vercel.app/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"}},"description":"Browse large local files, preview tables and check copies in your browser.","inLanguage":"en"}</script>
 <link rel="stylesheet" href="./peek.css">
 </head>
 <body>
@@ -58,11 +58,11 @@
   <a href="#privacy"><span class="index-num">04</span><span>Privacy & limits</span></a>
 </nav>
 <a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
-<div class="index-foot"><a href="./#workbench" data-theme-link>Sequence workbench</a><a href="https://github.com/mikhaeelatefrizk/dnase">Standalone edition <span aria-hidden="true">↗</span></a></div></div>
+<div class="index-foot"><a data-theme-link href="./#workbench">Sequence workbench</a><a data-theme-link href="./tools.html">Sequence tools</a><a href="#files" aria-current="page">Large files</a><a data-theme-link href="./guide.html">Guide</a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></div></div>
 </dialog>
 <main class="shell" id="files" tabindex="-1">
   <div class="project-head"><a class="project-name" data-theme-link href="./#workbench">DNAse<span>.</span></a>
-    <nav aria-label="Project links"><a data-theme-link href="./#workbench">Sequence workbench</a><a data-theme-link href="./guide.html">Field guide</a></nav>
+    <nav aria-label="Project links"><a data-theme-link href="./#workbench">Sequence workbench</a><a data-theme-link href="./tools.html">Sequence tools</a><a href="#files" aria-current="page">Large files</a><a data-theme-link href="./guide.html">Guide</a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></nav>
   </div>
   <header class="file-intro"><div class="eyeline">Local tools</div><h1>Large files</h1>
     <p>Look inside a file or check that a copy contains the same bytes. Files stay on this device. No sign-in required.</p>
@@ -71,11 +71,12 @@
     <div><h2>Choose files to inspect</h2><p>Any file type, including files over 8 GiB. Drop files here or use the picker.</p></div>
     <div class="controls"><button class="solid" id="choose" disabled>Choose files</button><button id="demo" disabled>Try an example</button></div>
     <input type="file" id="picked" multiple hidden aria-label="Files to inspect">
+    <input type="file" id="repick" hidden aria-label="Replacement for an unreadable file">
   </div>
   <noscript>This page needs JavaScript to read files on your device.</noscript>
   <p class="notice" id="status" role="status" tabindex="-1">Loading the file tools…</p>
   <section id="queue" tabindex="-1" aria-labelledby="queueTitle">
-    <header class="split"><h2 id="queueTitle">Check files</h2><span id="total">No files selected</span></header>
+    <header class="split"><h2 id="queueTitle" tabindex="-1">Check files</h2><span id="total">No files selected</span></header>
     <p id="summary">Preview a small part immediately or calculate a SHA-256 checksum by reading the entire file in chunks.</p>
     <div class="controls row">
       <button id="start" class="solid" disabled>Calculate checksums</button>
@@ -95,6 +96,7 @@
         <button data-mode="tsv" aria-pressed="false">TSV</button><button data-mode="semi" aria-pressed="false">Semicolon</button>
       </div>
       <p id="pstatus" role="status"></p>
+      <div id="pformat" hidden></div>
       <div class="scroll" id="output" role="region" aria-label="Sample contents" tabindex="0" hidden></div>
     </div>
   </section>
@@ -103,12 +105,13 @@
     <p>After checking your files, save their checksums. Compare a second set against that list, even if the files have been renamed or reordered.</p>
     <div class="pair">
       <div><h3>Save a list</h3>
-        <label class="opt"><input type="checkbox" id="names" autocomplete="off"> Include filenames in the download</label>
-        <p>Copies may be identifiable by their checksums. The list cannot restore your files.</p>
-        <button id="saveList" disabled>Save checksum list</button>
+        <p>The JSON list records each checksum and file size. A SHA256SUMS file records each checksum and filename, one per line, in the form that <code>sha256sum -c</code> checks.</p>
+        <label class="opt"><input type="checkbox" id="names" autocomplete="off"> Include filenames in the JSON list</label>
+        <div class="controls"><button id="saveList" disabled>Save JSON list</button><button id="saveSums" disabled>Save SHA256SUMS file</button></div>
+        <p>A SHA256SUMS file always contains filenames. Copies may be identifiable by their checksums. Neither list can restore your files.</p>
       </div>
       <div><h3>Check against a list</h3>
-        <p>Use a saved JSON list or SHA256SUMS text file up to 4 MiB. For one file, paste its expected SHA-256 instead.</p>
+        <p>Use a saved JSON list or a SHA256SUMS text file, up to 4 MiB and 10,000 entries. Lines written by <code>sha256sum</code> and BSD lines such as <code>SHA256 (name) = checksum</code> are read. A line with one space or a tab between the checksum and the name is read too. For one file, paste its expected SHA-256 instead.</p>
         <button id="loadList" disabled>Choose a list</button>
         <input id="expectedList" hidden type="file" aria-label="Expected checksum list">
         <label for="digest">Expected SHA-256</label>
@@ -130,12 +133,14 @@
       <p>Leave the tab open and the original files in place. Pause keeps the current position in this tab. Stop keeps completed checksums and restarts the interrupted file from the beginning next time. A reload clears the queue.</p>
     </details>
     <details><summary>Which formats can I see?</summary>
-      <p><b>Browse bytes</b> jumps anywhere in the original file. <b>Sample</b> shows the beginning as UTF-8 text or a delimited table. Supported browsers can preview gzip streams. A sample may end mid-row and never validates the full file. Checksums always use the original bytes, including compression.</p>
-      <p>These tools do not interpret biological content. The separate <a data-theme-link href="./#workbench">sequence workbench</a> accepts plain DNA FASTA up to 8 GiB and 10,000 records. See the <a href="./guide.html#learn" data-theme-link>reference desk</a> for DNA, RNA, protein and file format basics.</p>
+      <p><b>Browse bytes</b> jumps anywhere in the original file. <b>Sample</b> shows the beginning as UTF-8 text or a delimited table. A gzip file, including one written by bgzip, is decompressed on this device and the sample shows the first 32 KiB of its contents. A sample may end mid-row and never validates the full file. Checksums always use the original bytes, including compression.</p>
+      <p><b>Sample</b> also recognises four genomics text formats from those first 32 KiB and summarises what it finds there: VCF (the file format line, the sample names and the first records), a SAM header (the @HD line, the number of @SQ lines and the reference names), GFF3 (the first feature lines) and BED (the first lines, for files named .bed). The summary states whether positions are counted from 0 or from 1. It covers the sampled part only and does not check the file against the format's specification.</p>
+      <p>BAM, CRAM and BCF are recognised by their first bytes. Their contents are not decoded on this page yet, so there are no alignments, coverage or variant lists from them.</p>
+      <p>For FASTA and FASTQ statistics, use <a data-theme-link href="./tools.html">Sequence tools</a>. The <a data-theme-link href="./#workbench">sequence workbench</a> opens plain DNA FASTA up to 8 GiB and 10,000 records. See the <a href="./guide.html#learn" data-theme-link>reference desk</a> for DNA, RNA, protein and file format basics.</p>
     </details>
     <details><summary>Open-source components</summary>
-      <p>The page uses local copies of <a href="https://github.com/paulmillr/noble-hashes" target="_blank" rel="noreferrer">noble-hashes</a> for incremental SHA-256 and <a href="https://github.com/mholt/PapaParse" target="_blank" rel="noreferrer">Papa Parse 5.7.2</a> for table samples. Both use the MIT licence. Files are never sent to these projects.</p>
-      <p class="controls"><a href="./core/vendor/NOBLE-HASHES-LICENSE.txt">Hash licence</a><a href="./core/vendor/PAPAPARSE-LICENSE.txt">Parser licence</a><a href="./release.json">Release manifest</a></p>
+      <p>The page uses local copies of <a href="https://github.com/paulmillr/noble-hashes" target="_blank" rel="noopener noreferrer">noble-hashes<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a> for incremental SHA-256, <a href="https://github.com/mholt/PapaParse" target="_blank" rel="noopener noreferrer">Papa Parse 5.7.2<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a> for table samples and <a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener noreferrer">fflate 0.8.4<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a> for gzip samples. All three use the MIT licence. Files are never sent to these projects.</p>
+      <p class="controls"><a href="./core/vendor/NOBLE-HASHES-LICENSE.txt">Hash licence</a><a href="./core/vendor/PAPAPARSE-LICENSE.txt">Parser licence</a><a href="./core/vendor/FFLATE-LICENSE.txt">Gzip reader licence</a><a href="./release.json">Release manifest</a></p>
     </details>
   </section>
 </main>

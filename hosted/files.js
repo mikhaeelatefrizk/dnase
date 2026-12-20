@@ -1,5 +1,5 @@
 import {mountPeek} from './peek.js';
-import {encodeList,decodeList,compareList} from './file-list.js';
+import {encodeList,encodeSums,decodeList,decodeListText,explainListError,compareList} from './file-list.js';
 const $=id=>document.getElementById(id);
 const el=(tag,value='')=>{const node=document.createElement(tag);node.textContent=value;return node;};
 const show=(id,on)=>$(id).hidden=!on;
@@ -11,12 +11,21 @@ function size(value){
   return value.toLocaleString('en-US',{maximumFractionDigits:i?2:0})+' '+units[i];
 }
 const readable=name=>name.replace(/[\p{Cc}\p{Bidi_Control}]/gu,'�');
+const brief=name=>{const text=[...readable(name)];return text.length>120?text.slice(0,120).join('')+'…':text.join('');};
 const focus=node=>{node.focus({preventScroll:true});node.scrollIntoView({block:'center',behavior:'instant'});};
 function message(id,text,error=false){
   const node=$(id);node.dataset.error=error?'yes':'no';node.textContent=text;node.hidden=false;
 }
 const status=(value,problem)=>message('status',value,problem);
-const peek=mountPeek($('file-peek'));
+// Rows are rebuilt while checksums run, so the button that opened a panel may be gone
+// when the panel closes. Return to the same action in the same file's row, or the heading.
+let origin=null;
+function rowButton(){
+  const index=origin?entries.findIndex(e=>e.file===origin.file):-1;
+  return index<0?null:[...$('list').querySelectorAll('button')].find(b=>b.dataset.action===origin.action&&b.dataset.row===String(index))||null;
+}
+const landing=()=>rowButton()||$('queueTitle');
+const peek=mountPeek($('file-peek'),{fallback:landing});
 let fileSample=null,sampleJob=null,sampleTimer,opener;
 const modeButtons=[...document.querySelectorAll('[data-mode]')];
 function hideSample(){
@@ -24,11 +33,12 @@ function hideSample(){
   sampleJob?.terminate();sampleJob=null;
   fileSample=null;
   $('output').replaceChildren();
+  $('pformat').replaceChildren();show('pformat',false);
   $('pname').textContent='';
   $('pstatus').textContent='';
   show('preview',false);
 }
-function clearViews(){hideSample();peek.clear();opener=null;}
+function clearViews(){hideSample();peek.clear();opener=origin=null;}
 function sample(file,mode,button){
   hideSample();peek.clear();
   fileSample=file;
@@ -54,21 +64,21 @@ function sample(file,mode,button){
       if(data.error){message('pstatus',data.error,true);return;}
       if(!data.count){message('pstatus','The file has no text to display.');return;}
       const labels=[data.gzip?'Gzip preview':'UTF-8 preview',count(data.count)+' bytes sampled'];
+      if(data.truncated)labels.push('The gzip data does not end with a matching end marker, so this file may be cut short or damaged');
+      if(data.damaged)labels.push('The gzip data could not be read past this point');
+      if(data.padded)labels.push('Zero bytes follow the gzip data and are not part of the sample');
+      if(data.format)showFormat(data.format);
+      if(data.binary){
+        message('pstatus',(data.gzip?'Gzip file. ':'')+'Recognised as '+data.format.title+' by its first bytes. Its contents are not decoded on this page yet.');
+        return;
+      }
+      if(data.format)labels.push('Recognised as '+data.format.title+' from the sample, not validated');
       if(data.partial)labels.push('Sample ends early and may cut off the last row');
       if(data.clipped)labels.push('Limited to 20 rows, 16 columns and 512 characters per cell');
       if(data.issues)labels.push('Check the delimiter and quotes');
       if(data.rows){
-        const table=el('table');table.setAttribute('aria-label','Delimited text sample');
         const cols=Math.max(0,...data.rows.map(row=>row.length));
-        const head=table.createTHead().insertRow();
-        for(let i=0;i<=cols;i++){const h=el('th',i?'Column '+i:'Row');h.scope='col';head.append(h);}
-        const body=table.createTBody();
-        for(const [i,row] of data.rows.entries()){
-          const tr=body.insertRow();
-          const h=el('th',String(i+1));h.scope='row';tr.append(h);
-          for(let j=0;j<cols;j++)tr.append(el('td',readableCell(row[j]??'')));
-        }
-        $('output').append(table);
+        $('output').append(grid('Delimited text sample',Array.from({length:cols},(_,i)=>'Column '+(i+1)),data.rows));
       }else $('output').append(el('pre',readableCell(data.text)));
       message('pstatus',labels.join('. ')+'.');
       show('output',true);$('output').scrollTo(0,0);
@@ -76,9 +86,40 @@ function sample(file,mode,button){
     w.postMessage({file,mode});
   }catch{fail();}
 }
+function grid(label,columns,rows){
+  const table=el('table');table.setAttribute('aria-label',label);
+  const head=table.createTHead().insertRow();
+  for(const name of ['Row',...columns]){const h=el('th',readableCell(name));h.scope='col';head.append(h);}
+  const body=table.createTBody();
+  for(const [i,row] of rows.entries()){
+    const tr=body.insertRow();
+    const h=el('th',String(i+1));h.scope='row';tr.append(h);
+    for(let j=0;j<columns.length;j++)tr.append(el('td',readableCell(row[j]??'')));
+  }
+  return table;
+}
+// What the sample worker recognised in the sampled bytes. Every string is file content or
+// built from it, so it is added as text only.
+function showFormat(format){
+  const box=$('pformat');
+  box.append(el('h4',(format.binary?'Recognised as ':'Looks like ')+format.title));
+  const facts=el('ul');
+  for(const fact of format.facts)facts.append(el('li',readableCell(fact)));
+  box.append(facts);
+  if(format.rows?.length){
+    const region=el('div');region.className='scroll';region.tabIndex=0;
+    region.setAttribute('role','region');region.setAttribute('aria-label',format.caption);
+    region.append(grid(format.caption,format.columns,format.rows));
+    box.append(region);
+    if(format.more)box.append(el('p','The table shows the first '+count(format.rows.length)+' of '+count(format.rows.length+format.more)+' found in the sample.'));
+  }
+  for(const note of format.notes)box.append(el('p',readableCell(note)));
+  if(!format.binary)box.append(el('p','This summary covers the sampled part only. The file is not checked against the '+format.title+' specification.'));
+  show('pformat',true);
+}
 function readableCell(s){return s.replace(/\p{Bidi_Control}/gu,'�');}
 for(const button of modeButtons)button.onclick=()=>{if(fileSample)sample(fileSample,button.dataset.mode);};
-$('closePreview').onclick=()=>{hideSample();focus(opener?.isConnected?opener:$('queueTitle'));opener=null;};
+$('closePreview').onclick=()=>{hideSample();focus(opener?.isConnected&&!opener.disabled?opener:landing());opener=null;};
 let entries=[],page=0,job=null,run=null,selection=0,compareId=0;
 const perPage=12;
 const busy=()=>!!run;
@@ -95,7 +136,7 @@ function update(){
   $('start').disabled=!available||busy()||ready;
   $('start').textContent=entries.some(e=>e.error)?'Retry unfinished files':'Calculate checksums';
   $('clear').disabled=!available||busy();
-  for(const id of ['loadList','saveList','names'])$(id).disabled=!ready;
+  for(const id of ['loadList','saveList','saveSums','names'])$(id).disabled=!ready;
   $('compare').disabled=$('digest').disabled=!ready||entries.length!==1;
   for(const id of ['pause','stop','activity'])show(id,busy());
   const done=entries.filter(e=>e.digest);
@@ -125,16 +166,30 @@ function render(){
     const action=(label,handler)=>{
       const button=el('button',label);
       button.setAttribute('aria-label',label+' for file '+(index+1)+', '+readable(file.name));
+      button.dataset.action=label;button.dataset.row=String(index);
       button.onclick=()=>handler(button);buttons.append(button);
       return button;
     };
-    action('Browse bytes',b=>{hideSample();void peek.open(file,b);});
-    action('Sample',b=>sample(file,/\.csv(?:\.gz)?$/i.test(file.name)?'csv':/\.tsv(?:\.gz)?$/i.test(file.name)?'tsv':'text',b));
-    if(entry.digest)action('Copy SHA-256',async b=>{
-      const token=selection;
-      try{await navigator.clipboard.writeText(entry.digest);if(token===selection)b.textContent='Copied';}
-      catch{if(token===selection)b.textContent='Select the hash to copy';}
+    action('Browse bytes',b=>{hideSample();origin={file,action:'Browse bytes'};void peek.open(file,b);});
+    action('Sample',b=>{
+      sample(file,/\.csv(?:\.gz)?$/i.test(file.name)?'csv':/\.tsv(?:\.gz)?$/i.test(file.name)?'tsv':'text',b);
+      origin={file,action:'Sample'};
     });
+    if(entry.digest)action('Copy SHA-256',async b=>{
+      const token=selection,where=' for file '+(index+1)+', '+readable(file.name);
+      let copied=false;
+      try{await navigator.clipboard.writeText(entry.digest);copied=true;}catch{}
+      if(token!==selection)return;
+      // The visible text stays the start of the accessible name, and the result is announced.
+      b.textContent=copied?'Copied SHA-256':'Not copied';
+      b.setAttribute('aria-label',(copied?'Copied SHA-256':'Not copied. Copy SHA-256')+where);
+      status(copied?'SHA-256 for file '+(index+1)+' copied to the clipboard.':
+        'The browser blocked copying. Select the SHA-256 text under the file name and copy it by hand.',!copied);
+    });
+    if(entry.error)action('Select again',()=>{
+      if(busy())return;
+      replacing=entry;$('repick').click();
+    }).disabled=busy();
     action('Remove',()=>{
       if(busy())return;
       entries.splice(index,1);clearViews();invalidate();render();
@@ -161,6 +216,20 @@ function add(files){
 }
 $('choose').onclick=()=>$('picked').click();
 $('picked').onchange=e=>{add(e.target.files);e.target.value='';};
+// A File is a snapshot of one moment. Once the file on disk changes, only a new selection can be read.
+let replacing=null;
+$('repick').onchange=e=>{
+  const file=e.target.files[0],index=entries.indexOf(replacing);
+  e.target.value='';replacing=null;
+  if(!file||busy()||index<0)return;
+  if(!(file instanceof File)||!Number.isSafeInteger(file.size)||file.size<0){
+    status('This browser cannot read the exact file size. The file was not replaced.',true);return;
+  }
+  entries[index]={file};
+  clearViews();invalidate();render();
+  status('File '+count(index+1)+' selected again: '+readable(file.name)+', '+count(file.size)+' bytes. Choose '+$('start').textContent+' to check it.');
+  focus($('start'));
+};
 $('demo').onclick=()=>{
   if(busy())return;
   const demo=new File(['Folder,Count,Status\nFirst,18,Reviewed\nSecond,23,Pending\n'], 'example.csv',{type:'text/csv'});
@@ -208,7 +277,7 @@ function runFile(){
   const entry=run.items[run.index++];
   if(!entry){
     const failed=entries.filter(e=>!e.digest).length;
-    endRun(failed?count(failed)+' unfinished. Check the file permissions and retry.':'All checksums are ready. Save the list or compare it with a trusted copy.',!!failed);
+    endRun(failed?count(failed)+' unfinished. A file that changed, moved or was deleted after you selected it cannot be read from the old selection. Choose Select again in its row or remove it, then choose Retry unfinished files.':'All checksums are ready. Save the list or compare it with a trusted copy.',!!failed);
     return;
   }
   const active={entry,worker:null,paused:false,bytes:0,t0:performance.now(),pauseMs:0};
@@ -222,12 +291,18 @@ function runFile(){
     current.last=performance.now();
     render();
   }
-  const finish=(success,digest)=>{
+  const finish=(success,digest,reason)=>{
     if(job!==active||run!==current)return;
     if(success)entry.digest=digest;
-    else entry.error='Unreadable. Retry or select again.';
+    else{
+      entry.tries=(entry.tries||0)+1;
+      entry.error=reason==='missing'?'Not found. It was moved, renamed or deleted after you selected it. Select it again.':
+        reason==='changed'?'Unreadable. It changed after you selected it, or access to it was lost. Select it again.':
+        entry.tries>1?'Still unreadable. Select it again or remove it.':'Reading failed. Retry, or select it again.';
+    }
     release();
-    if(!success&&++current.errors>=3){endRun('Three files could not be read. Reselect them or remove them before retrying.',true);return;}
+    // Only first failures count. A file that already failed stays marked and never ends a retry early.
+    if(!success&&entry.tries===1&&++current.errors>=3){endRun('Stopped after three files could not be read. Check that their drive or folder is still available. Choose Select again in each unreadable row or remove it, then choose Retry unfinished files.',true);return;}
     setTimeout(()=>{if(run===current)runFile();},0);
   };
   try{
@@ -240,7 +315,8 @@ function runFile(){
     w.onmessage=({data})=>{
       if(job!==active||run!==current)return;
       const {bytes,total,type,digest}=data;
-      if(type==='error'||!Number.isSafeInteger(bytes)||bytes<active.bytes||total!==entry.file.size||bytes>total){finish(false);return;}
+      if(type==='error'){finish(false,'',data.reason);return;}
+      if(!Number.isSafeInteger(bytes)||bytes<active.bytes||total!==entry.file.size||bytes>total){finish(false);return;}
       active.bytes=bytes;
       if(type==='done'){finish(bytes===total&&/^[a-f0-9]{64}$/.test(digest),digest);return;}
       const now=performance.now();
@@ -267,7 +343,8 @@ function runFile(){
 }
 $('start').onclick=()=>{
   if(busy()||!entries.length)return;
-  const items=entries.filter(e=>!e.digest);
+  // Files that have not failed are read first, then earlier failures get one more attempt.
+  const items=entries.filter(e=>!e.digest).sort((a,b)=>(a.tries?1:0)-(b.tries?1:0));
   if(!items.length)return;
   invalidate();
   $('progress').value=0;
@@ -287,7 +364,8 @@ const entriesForList=()=>entries.map(({file,digest})=>({size:file.size,name:file
 function report(text,error=false){
   message('result',text,error);focus($('result'));
 }
-// Refer to positions in the user's two lists. Never print filenames from an untrusted list.
+// Refer to positions in the user's two lists. A list is untrusted: its names are shown as
+// text only, shortened, with control and direction characters replaced.
 function showDifferences(expected,missing,extra){
   const groups=new Map(),taken=new Set(),absent=[];
   for(const [index,e] of entries.entries()){
@@ -317,7 +395,7 @@ function showDifferences(expected,missing,extra){
     let page=0;
     const container=el('div'),prev=el('button','Previous'),next=el('button','Next');
     function present(){
-      container.replaceChildren(...positions.slice(page*12,page*12+12).map(i=>el('p',read(i))));
+      container.replaceChildren(...positions.slice(page*12,page*12+12).map(i=>{const p=el('p');p.append(...read(i));return p;}));
       prev.disabled=page===0;next.disabled=(page+1)*12>=positions.length;
     }
     prev.onclick=()=>{--page;present();focus(details.querySelector('summary'));};
@@ -326,29 +404,48 @@ function showDifferences(expected,missing,extra){
     if(positions.length>12)details.append(prev,next);
     $('result').append(details);
   }
-  list('Missing from this selection',absent.sort((a,b)=>a-b),i=>'List entry '+(i+1)+' · '+expected[i].digest);
-  list('Extra in this selection',added,i=>'File '+(i+1)+' · '+readable(entries[i].file.name)+' · '+entries[i].digest);
+  // A text list reports the line as a text editor numbers it. Comment and blank lines count.
+  list('Missing from this selection',absent.sort((a,b)=>a-b),i=>{
+    const x=expected[i];
+    return [(x.line?'List line '+count(x.line):'List entry '+count(i+1))+' · ',...(x.name===undefined?[]:[el('bdi',brief(x.name)),' · ']),x.digest];
+  });
+  list('Extra in this selection',added,i=>['File '+count(i+1)+' · ',el('bdi',brief(entries[i].file.name)),' · '+entries[i].digest]);
 }
-function compare(text){
+function compare(text,source=''){
   const expected=decodeList(text);
   const {matched,missing,extra}=compareList(entriesForList(),expected);
-  if(!missing&&!extra)report('Exact match. '+count(matched)+' of '+count(expected.length)+' checksums match, including duplicate copies.');
+  const from=source?'Checked against '+brief(source)+'. ':'';
+  if(!missing&&!extra)report(from+'Exact match. '+count(matched)+' of '+count(expected.length)+' checksums match, including duplicate copies.');
   else {
-    report('Different files. '+count(matched)+' matched, '+count(missing)+' missing, '+count(extra)+' extra. Names are ignored.',true);
+    report(from+'Different files. '+count(matched)+' matched, '+count(missing)+' missing, '+count(extra)+' extra. Files are matched by checksum, not by name.',true);
     showDifferences(expected,missing,extra);
   }
 }
+function download(raw,type,name){
+  const url=URL.createObjectURL(new Blob([raw],{type}));
+  const link=el('a');link.href=url;link.download=name;
+  try{document.body.append(link);link.click();}
+  finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),90000);}
+}
+const stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
 $('saveList').onclick=()=>{
   if($('saveList').disabled)return;
   ++compareId;
   try{
-    const raw=encodeList(entriesForList(),$('names').checked);
-    const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
-    const link=el('a');link.href=url;link.download='dnase-checksums-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
-    try{document.body.append(link);link.click();}
-    finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),90000);}
+    download(encodeList(entriesForList(),$('names').checked),'application/json','dnase-checksums-'+stamp()+'.json');
     report('Download requested '+($('names').checked?'with':'without')+' filenames. Confirm it was saved and choose the downloaded list to check it.');
   }catch{report('Could not create the list. Try excluding names or saving a smaller batch.',true);}
+};
+$('saveSums').onclick=()=>{
+  if($('saveSums').disabled)return;
+  ++compareId;
+  try{
+    const list=entriesForList();
+    download(encodeSums(list),'text/plain;charset=utf-8','SHA256SUMS-'+stamp()+'.txt');
+    const repeats=list.length-new Set(list.map(e=>e.name)).size;
+    report('SHA256SUMS download requested. It contains the filenames. To check copies, run sha256sum -c on it from the folder that holds them.'+
+      (repeats?' '+count(repeats)+' of the filenames '+(repeats===1?'repeats':'repeat')+' an earlier one. sha256sum finds files by name, so keep files that share a name in separate folders with separate lists.':''));
+  }catch{report('Could not create the SHA256SUMS file. A filename is not valid Unicode text, or the list would exceed 4 MiB. Try a smaller batch or the JSON list.',true);}
 };
 $('loadList').onclick=()=>$('expectedList').click();
 $('expectedList').onchange=async event=>{
@@ -356,14 +453,17 @@ $('expectedList').onchange=async event=>{
   if(!file||$('loadList').disabled)return;
   const ticket=++compareId;
   $('digest').value='';
-  if(file.size>4*1024*1024){report('Choose a checksum list up to 4 MiB.',true);return;}
+  if(file.size>4*1024*1024){report('This list is '+count(file.size)+' bytes. A checksum list can be up to 4 MiB, which is '+count(4*1024*1024)+' bytes. Split it into smaller lists and check each part.',true);return;}
   message('result','Reading the checksum list…');
+  let raw;
   try{
-    const raw=await file.arrayBuffer();
-    if(ticket!==compareId)return;
+    raw=await file.arrayBuffer();
     if(raw.byteLength!==file.size)throw Error();
-    compare(new TextDecoder('utf-8',{fatal:true}).decode(raw));
-  }catch{if(ticket===compareId)report('Could not read this list. Choose valid DNAse checksum JSON, SHA256SUMS text or a single SHA-256 digest.',true);}
+  }catch{if(ticket===compareId)report('The list file could not be read. If it changed after you chose it, choose it again.',true);return;}
+  if(ticket!==compareId)return;
+  // Say which rule the list broke: the size, the entry count, the encoding or a line's format.
+  try{compare(decodeListText(new Uint8Array(raw)),file.name);}
+  catch(error){report(explainListError(error),true);}
 };
 $('digest').oninput=()=>{++compareId;show('result',false);};
 $('compare').onclick=()=>{

@@ -5,8 +5,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>DNAse field guide · FASTA inspection and annotation</title>
-  <meta name="description" content="How to inspect a DNA FASTA, annotate closed intervals, verify the GC denominator and save a portable workspace without uploading sequence data.">
+  <title>DNAse guide · workbench, sequence tools and large files</title>
+  <meta name="description" content="How to read and annotate a DNA FASTA, analyse FASTA and FASTQ files, sample large files and compare checksums in the browser, with the limits of each tool. Files are not uploaded.">
   <link rel="icon" href="./icon.svg">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f3f1ec">
@@ -16,14 +16,14 @@
   <link rel="stylesheet" href="./portfolio.css">
   <script defer src="./navigation.js"></script>
   <link rel="stylesheet" href="./guide.css">
-  <link rel="canonical" href="https://dnase.mikhaeelatef.chatgpt.site/guide">
+  <link rel="canonical" href="https://dnase.vercel.app/guide">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="DNAse field guide · FASTA inspection and annotation">
-  <meta property="og:description" content="How to inspect a DNA FASTA, annotate closed intervals, verify the GC denominator and save a portable workspace without uploading sequence data.">
-  <meta property="og:url" content="https://dnase.mikhaeelatef.chatgpt.site/guide">
+  <meta property="og:title" content="DNAse guide · workbench, sequence tools and large files">
+  <meta property="og:description" content="How to read and annotate a DNA FASTA, analyse FASTA and FASTQ files, sample large files and compare checksums in the browser, with the limits of each tool. Files are not uploaded.">
+  <meta property="og:url" content="https://dnase.vercel.app/guide">
   <meta property="og:site_name" content="DNAse">
   <meta name="twitter:card" content="summary">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://dnase.mikhaeelatef.chatgpt.site/guide","name":"DNAse field guide · FASTA inspection and annotation","isPartOf":{"@type":"WebSite","url":"https://dnase.mikhaeelatef.chatgpt.site/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"}},"description":"How to inspect a DNA FASTA, annotate closed intervals, verify the GC denominator and save a portable workspace without uploading sequence data.","inLanguage":"en"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://dnase.vercel.app/guide","name":"DNAse guide · workbench, sequence tools and large files","isPartOf":{"@type":"WebSite","url":"https://dnase.vercel.app/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"}},"description":"How to read and annotate a DNA FASTA, analyse FASTA and FASTQ files, sample large files and compare checksums in the browser, with the limits of each tool. Files are not uploaded.","inLanguage":"en"}</script>
 </head>
 <body>
 <a class="skip" href="#guide">Skip to guide</a>
@@ -35,8 +35,11 @@
   <a href="#limits"><span class="index-num">02</span><span>Import</span></a>
   <a href="#labels"><span class="index-num">03</span><span>Annotations</span></a>
   <a href="#results"><span class="index-num">04</span><span>Results</span></a>
-  <a href="#privacy"><span class="index-num">05</span><span>Privacy</span></a>
-  <a href="#learn"><span class="index-num">06</span><span>Reference desk</span></a>
+  <a href="#tools"><span class="index-num">05</span><span>Sequence tools</span></a>
+  <a href="#large-files"><span class="index-num">06</span><span>Large files</span></a>
+  <a href="#unsupported"><span class="index-num">07</span><span>Not supported</span></a>
+  <a href="#privacy"><span class="index-num">08</span><span>Privacy</span></a>
+  <a href="#learn"><span class="index-num">09</span><span>Reference desk</span></a>
 </nav>
 <a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
 <button class="theme-switch" type="button" aria-label="Switch to dark theme">
@@ -51,26 +54,30 @@
 <button type="button" class="index-button" id="open-index" aria-label="Open section index" aria-expanded="false" aria-controls="mobile-index"><span>Index</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.4"><path d="M2 5h16M2 10h16M2 15h16"/></svg></button></div></header>
 <dialog id="mobile-index" class="mobile-index" aria-labelledby="menu-title">
 <div class="index-head"><a href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link class="mobile-brand">Mikhaeel Wahba<span>.</span></a><button class="index-button" type="button" autofocus id="close-index" aria-label="Close section index">Close <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div>
-<div class="index-page"><p class="micro" id="menu-title">Contents <span aria-hidden="true">/</span> Field guide</p>
+<div class="index-page"><p class="micro" id="menu-title">Contents <span aria-hidden="true">/</span> Guide</p>
 <nav aria-label="Mobile section index">
   <a href="#example"><span class="index-num">01</span><span>Example</span></a>
   <a href="#limits"><span class="index-num">02</span><span>Import</span></a>
   <a href="#labels"><span class="index-num">03</span><span>Annotations</span></a>
   <a href="#results"><span class="index-num">04</span><span>Results</span></a>
-  <a href="#privacy"><span class="index-num">05</span><span>Privacy</span></a>
-  <a href="#learn"><span class="index-num">06</span><span>Reference desk</span></a>
+  <a href="#tools"><span class="index-num">05</span><span>Sequence tools</span></a>
+  <a href="#large-files"><span class="index-num">06</span><span>Large files</span></a>
+  <a href="#unsupported"><span class="index-num">07</span><span>Not supported</span></a>
+  <a href="#privacy"><span class="index-num">08</span><span>Privacy</span></a>
+  <a href="#learn"><span class="index-num">09</span><span>Reference desk</span></a>
 </nav>
 <a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
-<div class="index-foot"><a href="./#workbench" data-theme-link>← DNAse workbench</a> <a data-theme-link href="./files.html">Large files</a><a href="https://github.com/mikhaeelatefrizk/dnase">Standalone edition <span aria-hidden="true">↗</span></a></div></div>
+<div class="index-foot"><a data-theme-link href="./#workbench">Sequence workbench</a><a data-theme-link href="./tools.html">Sequence tools</a><a data-theme-link href="./files.html">Large files</a><a href="#guide" aria-current="page">Guide</a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></div></div>
 </dialog>
 <main id="guide" class="shell" tabindex="-1">
-  <nav class="project-head" aria-label="Project links"><a href="./#workbench" data-theme-link>← DNAse workbench</a> <a data-theme-link href="./files.html">Large files</a><a href="https://github.com/mikhaeelatefrizk/dnase">Standalone edition <span aria-hidden="true">↗</span></a></nav>
+  <div class="project-head"><a class="project-name" data-theme-link href="./#workbench">DNAse<span>.</span></a>
+    <nav aria-label="Project links"><a data-theme-link href="./#workbench">Sequence workbench</a><a data-theme-link href="./tools.html">Sequence tools</a><a data-theme-link href="./files.html">Large files</a><a href="#guide" aria-current="page">Guide</a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></nav></div>
   <div class="guide-text">
     <header>
-      <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span>DNAse / Field guide <b>·</b> Web edition</p>
+      <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span>DNAse / Guide <b>·</b> Web edition</p>
       <h1>Read a sequence.<br>Keep the evidence.</h1>
       <div class="diamond-line" aria-hidden="true"></div>
-      <p class="lead">A short guide to the local-first DNAse research preview. The workbench reads DNA and lets you annotate it; it never changes the original sequence.</p>
+      <p class="lead">DNAse has three pages of tools. The sequence workbench opens one DNA FASTA file for reading and annotation. Sequence tools summarises, searches, converts and filters FASTA and FASTQ files of any size. Large files looks inside any file and compares checksums. All three read files on your device and upload nothing.</p>
     </header>
     <section id="example" tabindex="-1">
       <header class="chapter-heading">
@@ -79,54 +86,145 @@
       </header>
       <p>The workbench opens <a href="./examples/atlas.fasta" download>atlas.fasta</a>, three illustrative records with <a href="./examples/atlas.expected.json">known expected results</a>. On <b>atlas-01</b>, inspect the “Ambiguity window” at 171–174: the letters are NNRY. This is a synthetic fixture, not an organism or biological feature prediction.</p>
       <p>For a hand check, select <b>denominator-check</b>. ACGTNNGC contains four G or C bases among six unambiguous bases: 66.67% GC. The all-ambiguous record has no denominator and shows N/A, never zero.</p>
+      <p>Sequence tools and Large files each have their own <b>Try an example</b> button. Both load a small file from this site.</p>
     </section>
     <section id="limits" tabindex="-1">
       <header class="chapter-heading">
         <span class="micro section-marker">§ 02</span>
-        <h2 id="format">Import and navigate</h2>
+        <h2 id="format">Import and navigate in the workbench</h2>
       </header>
-      <p>Choose a local, uncompressed DNA FASTA. Multi-record and wrapped sequences are supported. Each record needs a unique ID and at least one DNA base. Accepted alphabet: <code>ACGTRYSWKMBDHVN</code>, case-insensitive. RNA U, gaps, FASTQ, compressed data and protein formats are unsupported; an all-DNA-letter protein string cannot be distinguished by alphabet alone.</p>
-      <p>The sequence workbench input ceiling is <strong>8 GiB and 10,000 records</strong>. The largest file you can open, save and recover depends on your browser, memory and free space. A container test with inert data measures file handling only. <a href="./release.json">View the release manifest</a>. A background worker adjusts individual reads from 64 KiB to 1 MiB according to recent read times. The progress bar shows how much has been read. The read size resets on each import. No device profile is collected. Keep the original file accessible during the session. If the reader stops responding for 30 seconds, choose to wait, retry or cancel. After two minutes of silence the reader stops. Progress resets the timer. Cancel a slow import without replacing the current workspace. This preview is not an alignment viewer or a whole-genome annotation platform.</p>
-      <h3>Inspect larger files</h3>
-      <p>Open <a data-theme-link href="./files.html">Large files</a> for a separate read-only view with no 8 GiB cutoff. Choose any file and select <b>Browse bytes</b> to jump to a byte position. The first byte is numbered zero. <b>Sample</b> shows the beginning of text, CSV or TSV, including gzip previews where supported. The preview can stop partway through a row.</p>
-      <p>Choose <b>Calculate checksums</b> to read every byte in 2 MiB chunks or smaller. Save a list of checksums. When you have a second set, open Large files again, check the copies and choose that list. A match includes the number of copies of each file. Filenames are excluded by default. Lists contain no file contents and cannot restore files. The browser must be able to access the full file. These checks do not extend the analysis limits above.</p>
+      <p>Choose a local, uncompressed DNA FASTA. Each record has a header line that starts with <code>&gt;</code>, followed by one or more sequence lines. Sequences may be wrapped at any width or written on one line. Accepted letters are <code>ACGTRYSWKMBDHVN</code> in upper or lower case. Line endings may be LF or CRLF, and the last line does not need one.</p>
+      <p>These are accepted and ignored, because they cannot change a count or a coordinate: blank lines anywhere in the file, lines that hold only spaces or tabs, and spaces or tabs at the end of a sequence line.</p>
+      <p>The identifier is the header text up to the first space or tab. It must be visible ASCII, at most 128 bytes, and unique in the file. The rest of the header is the description. It is read as UTF-8, so accents and non-Latin scripts are kept, and it is shown next to the identifier and written into reports.</p>
+      <p>These are refused, each with the byte offset of the problem: any other character in a sequence, including RNA U, gaps, digits and protein letters; a space or tab between bases or before the first character of a line; <code>&gt;</code> anywhere except the start of a line; a duplicate or missing identifier; a record with no sequence; a carriage return without a line feed; a UTF-8 byte-order mark; a description that is not valid UTF-8 or that holds control or text-direction characters; and comment lines that start with <code>;</code>. A protein that uses only DNA letters cannot be told apart from DNA by its letters. The full grammar is in the <a href="./core/format.md">FASTA engine notes</a>.</p>
+      <p>Gzip-compressed files, FASTQ, RNA, protein and files with more than 10,000 records are not opened by the workbench. Use <a data-theme-link href="./tools.html">Sequence tools</a> for those. Its <b>Clean up or filter FASTA</b> tool also writes a copy without a byte-order mark and with LF line endings. A gzip, ZIP, bzip2, xz or Zstandard file, or a FASTQ file, is recognised from its first bytes. The message names the format and says what to do with it.</p>
+      <p>The workbench input ceiling is <strong>8 GiB and 10,000 records</strong>. A header line can be up to 8,192 bytes. The largest file you can open, save and recover depends on your browser, memory and free space. The <a href="./release.json">release manifest</a> holds download and reopen timings for a container with inert data. They were published with an earlier build, <code>dnase-web-20261216.1</code>, in the manifest dated 2026-12-16, and have not been repeated on this build, so they are not a measurement of this release. The manifest lists them under <code>measurementsFromEarlierBuild</code>. A background worker adjusts individual reads from 64 KiB to 1 MiB according to recent read times. The progress bar shows how much has been read. No device profile is collected. Keep the original file accessible during the session. If the reader stops responding for 30 seconds, choose to wait, retry or cancel. After two minutes of silence the reader stops. Cancel a slow import without replacing the current workspace.</p>
+      <p>While indexing, the workbench keeps a SHA-256 of every 1 MiB block of the file, next to the SHA-256 of the whole file. Every later read, for a page, a search or an interval tool, compares the file size and each block it uses with those values before it uses a byte. A file that changed after it was opened is refused with “The file content differs from the indexed file” or “The file size differs from the indexed file”, nothing from a changed block is shown, and the workbench offers <b>Export notes only</b>. Some browsers refuse to read a changed file at all; the workbench then says “The original file can no longer be read” and makes the same offer. A change in a block that is not read again is not noticed by these reads. Before a workspace is written, the whole file is read again and its SHA-256 compared.</p>
       <h3>Move through a record</h3>
-      <p>Switch records with the selector. Browse pages or enter a starting and ending coordinate and apply the interval. All displayed and exported coordinates are <b>1-based, inclusive</b>: 10–10 is one base, and 10–12 is three.</p>
+      <p>Switch records with the selector. Browse pages or enter a starting and ending coordinate and apply the interval. All displayed coordinates are <b>1-based, inclusive</b>: 10–10 is one base, and 10–12 is three.</p>
+      <h3 id="find">Find a motif</h3>
+      <p>Enter up to 32 IUPAC letters and choose <b>Find</b>. Both strands of the whole record are searched in the background, in reads of at most 1 MiB, and the search can be cancelled. Overlapping hits are counted. A letter in the sequence matches a motif letter only when every base it stands for is allowed by the motif letter, so N in the sequence matches only N in the motif. A motif that equals its own reverse complement is reported once for each site.</p>
+      <p>The total counts every hit. The first 10,000 are listed. <b>Previous hit</b> and <b>Next hit</b> move the viewer to a hit and set Start and End to it. Positions are given on the forward strand for both strands. <b>Annotate this hit</b> adds an annotation named after the motif, with its strand.</p>
+      <h3 id="records">Records in this file</h3>
+      <p>A file with more than one record gets a table of its records with order, identifier, description, length and GC, 100 rows to a page. Choose a column heading to sort and a record name to show that record. The table also gives the totals, the longest and shortest record, N50 and L50. N50 is the record length at which records that long or longer hold at least half of all bases. L50 is how many records that takes.</p>
     </section>
     <section id="labels" tabindex="-1">
       <header class="chapter-heading">
         <span class="micro section-marker">§ 03</span>
-        <h2>Add and save annotations</h2>
+        <h2>Annotate, use an interval and save</h2>
       </header>
-      <p>Set a range, enter a label and choose <b>Add annotation</b>. The counter shows the 160-byte limit as you type. A label that exceeds the limit remains editable. Unfinished labels stay out of downloads. If a label is pending, you must choose whether to leave it out. Select a saved annotation to revisit it. You can rename or remove it and undo or redo changes during this session.</p>
+      <p>Set a range, enter a label and choose <b>Add annotation</b>. A label can hold up to 160 characters and 160 UTF-8 bytes and must contain at least one visible character. Spaces at the start and end of a label you type are removed. You may state a strand, + or −. A strand that is not stated is left out of saved files. Up to 1,000 annotations can be stored. Unfinished labels stay out of downloads. If a label is pending, you must choose whether to leave it out. Select a saved annotation to revisit it. You can rename or remove it.</p>
+      <p><b>Undo</b> and <b>Redo</b> work during this session. The status line names the edit that was undone. When that edit is on another record, the workbench shows that record, and it asks first if you have an unfinished label. The history holds 1,000 steps. When it is full, each new edit drops the oldest step, and the status line says that the step can no longer be undone.</p>
+      <h3 id="interval">Use this interval</h3>
+      <p>These tools read the bases between Start and End of the record shown, as written or as the reverse complement. The file is not changed.</p>
+      <p><b>Copy sequence</b> takes up to 1,000,000 bases. <b>Show sequence</b> takes up to 100,000. <b>Download FASTA</b> takes up to 20,000,000 and writes 60 letters to a line under a header that starts with <code>id:start-end</code>, 1-based inclusive on the forward strand, followed by <code>/rc</code> for a reverse complement. <b>Count bases and GC</b> has no size limit and uses the same GC definition as the record profile. <b>Translate</b> takes up to 300,000 bases, with a choice of 12 NCBI genetic codes and frame 1, 2 or 3.</p>
+      <h3 id="features">BED and GFF3</h3>
+      <p><b>Export BED</b> and <b>Export GFF3</b> write the annotations of every record, without the sequence. BED has six columns, with starts counted from 0 and ends exclusive. GFF3 is 1-based inclusive, starts with its version line and names each record and its length. BED cannot carry every label exactly: a label that is only <code>.</code> reads back as an unnamed feature, and spaces at the ends of a stored label are lost. The export status names such labels. GFF3 keeps them. Both files hold labels as they are, so a label that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> is not changed. Take care if you open one in a spreadsheet program.</p>
+      <p><b>Import BED or GFF3</b> reads a file of up to 8 MiB and checks each line against the record names and lengths of the open file. A GFF3 file must start with <code>##gff-version 3</code>. GTF and GFF2 are refused. The record, start, end, name and strand are kept. Score, phase, source and other attributes are not. Lines that cannot be used are listed with their line number and the reason. Reading stops when 10,000 lines could not be used or when the limit of 1,000 annotations is reached, and the status gives the line at which it stopped. The whole import is one Undo step.</p>
       <h3>Keep an optional draft</h3>
       <p>Sessions are temporary by default. On a trusted device, expand <b>Draft recovery</b> and choose <b>Remember this draft</b>. Wait for the saved message. Edits to this open workspace will then update the local draft. Switching files or reopening DNAse stops automatic saving.</p>
       <p>Choose <b>Resume draft</b> and select the original file or a workspace containing the same file. DNAse compares the exact bytes using the file checksum. A mismatch leaves the open workspace and saved draft unchanged. For a draft from the example, choose <b>Restore example draft</b>. The restored session starts with saving off.</p>
       <p><b>Pause draft saving</b> finishes pending writes and keeps the last saved draft. Wait for confirmation before leaving. A stored draft can remain even when automatic saving is off. <b>Remove draft</b> deletes it from this browser without clearing your open work or previous downloads. A blocked or full browser store can prevent saving. Another tab can change the stored copy. If saving pauses, keep this tab open and make a backup.</p>
       <h3>Make a portable backup</h3>
-      <p>Choose <b>Export workspace</b> and wait for the download to finish. Select <b>Verify download</b> and choose that <b>.dnase</b> file. DNAse rereads the original bytes and compares the saved filename and added notes with the current version. You can then open the checked file. Keep your original tab until verification succeeds.</p>
+      <p>Choose <b>Export workspace</b>. The workbench first reads the whole original file again in the background and compares its SHA-256 with the one from opening it. Progress is shown and <b>Cancel export</b> stops the check. If the file changed or cannot be read, no workspace is written and the status says which of the two it was. For a file of up to 256 MiB the workspace is built from the bytes that were just checked. For a larger file the browser copies the file from disk while it saves, so the file is checked before the download is requested and again after it. If the second check fails, the status says not to use that download. A change made after the second check has passed that place, and before the browser has copied it, is not caught, so leave the original unchanged until the download has finished.</p>
+      <p>Wait for the download to finish. Select <b>Verify download</b> and choose that <b>.dnase</b> file. DNAse rereads the original bytes and compares the saved filename and added notes with the current version. You can then open the checked file. Keep your original tab until verification succeeds.</p>
       <p>For a JSON report up to 32 MiB, <b>Verify download</b> checks the report and compares its saved revision with the open work. A report cannot restore your workspace. It leaves out the original file.</p>
-      <p>DNAse checks the original FASTA bytes against their saved SHA-256 fingerprint during import. The web edition adds a separate SHA-256 checksum for notes and metadata. Older 0.1.0 workspaces open with a warning about unchecked notes. Check the contents before making a new copy. A checksum checks consistency. It cannot authenticate the sender or encrypt the file. Restoring brings back the file and current annotations. Undo history stays in the original tab.</p>
+      <p>DNAse checks the original FASTA bytes against their saved SHA-256 fingerprint during import. The web edition adds a separate SHA-256 checksum for notes and metadata. Older 0.1.0 workspaces open with a warning about unchecked notes. Check the contents before making a new copy. A checksum checks consistency. It cannot authenticate the sender or encrypt the file. Restoring brings back the file and current annotations. Undo history stays in the original tab. The file layout is described in the <a href="./core/workspace-format.md">workspace format notes</a>.</p>
+      <h3 id="notes">If the original file can no longer be read</h3>
+      <p>A workspace holds the original bytes, so it cannot be written once the file has been moved, changed or deleted. The same applies when the browser can still read the file but its content is no longer what was opened: reads and the check before a workspace export compare SHA-256 values and refuse it. The workbench then offers <b>Export notes only</b>. The download is named <code>&lt;name&gt;.dnase-notes.json</code>. It holds your annotations and the name, size and SHA-256 of the file, not the sequence.</p>
+      <p>To put the notes back, open the same file again and choose the notes file with <b>Import file</b>. The notes are attached only when the SHA-256 and size equal those of the open file. Each attached note is one Undo step. A note that is already open and identical is skipped. If a note is open with another label, range or strand, the open version is kept and the status line names the note. <b>Verify download</b> also recognises a notes file, under any file name.</p>
     </section>
     <section id="results" tabindex="-1">
       <header class="chapter-heading">
         <span class="micro section-marker">§ 04</span>
         <h2>Reproduce a result</h2>
       </header>
-      <p>Length counts every accepted DNA symbol. GC% is 100 × (G+C)/(A+C+G+T), excluding every ambiguity code from the denominator. Calculations are descriptive and record-wide, not predictions or interval-specific analyses. The sequence viewer highlights your selected interval independently.</p>
-      <p>Export a JSON report for record lengths, counts, calculation rules, original input fingerprint, annotations and version. Check the input locally with <code>sha256sum filename.fasta</code>. Changing the original line endings changes the fingerprint even if the bases are identical.</p>
+      <p>Length counts every accepted DNA symbol. GC% is 100 × (G+C)/(A+C+G+T), excluding every ambiguity code from the denominator. The record profile describes the whole record. <b>Count bases and GC</b> applies the same rule to the interval between Start and End. Sequence tools counts U with T. All results are descriptive counts, estimates and conversions. They are not predictions, and they are not validated for diagnosis, treatment or any other clinical decision.</p>
+      <p>Export a JSON report for record lengths, descriptions, counts, calculation rules, original input fingerprint, annotations and version. Check the input locally with <code>sha256sum filename.fasta</code>. Changing the original line endings changes the fingerprint even if the bases are identical.</p>
+      <p>Reports and downloads from Sequence tools carry the tool name, the build, the file name and size and the options used. The <a href="./release.json">release manifest</a> gives the build and the SHA-256 and size of every file of this site.</p>
+    </section>
+    <section id="tools" tabindex="-1">
+      <header class="chapter-heading">
+        <span class="micro section-marker">§ 05</span>
+        <h2>Sequence tools</h2>
+      </header>
+      <p><a data-theme-link href="./tools.html">Sequence tools</a> reads FASTA with DNA, RNA or protein, and FASTQ. Sequences may be on one line or wrapped. Line endings may be LF, CRLF or CR, and a UTF-8 byte-order mark is accepted and reported. Files may be plain or gzip-compressed, including multi-member gzip and bgzip. Gzip is recognised by its first two bytes, not by the file name, and the CRC-32 and length of every gzip member are checked. A damaged or cut-short gzip file is refused and gives no partial result.</p>
+      <h3>Analyse a file</h3>
+      <p>The file is read in pieces of 2 MiB in the background and only running totals are kept, so the file does not have to fit in memory. The results give the number of records, total letters, the shortest, median, longest and mean length, N50 and L50, GC with its denominator, counts of each letter, lowercase letters, ambiguity codes and invalid characters, the 16 dinucleotide counts and CpG observed/expected. For an even number of records the median is the upper of the two middle lengths. Median, N50 and L50 are left out for a file with more than 5,000,000 distinct record lengths.</p>
+      <p>CpG observed/expected is the number of CG pairs × the number of A, C, G and T/U letters ÷ (C letters × G letters), from the totals of the whole file. It does not locate CpG islands. k-mers of 1 to 8 letters can be counted on the strand as written. A window with a letter other than A, C, G, T or U is skipped, and no window spans two records.</p>
+      <p>For FASTQ the results add mean quality, the share of bases at Q20 and Q30 or higher, and a table of reads by mean quality. Qualities are always read as Phred+33. Older Phred+64 files are not detected.</p>
+      <p>A motif of up to 32 IUPAC letters is searched on both strands of every record and never across two records. The total is exact. The first 2,000 matches are listed with record number, identifier, position and strand, and can be downloaded as TSV. Positions count from 1 inside each record.</p>
+      <p>In the TSV downloads of this tool, the file name, a record identifier or the first invalid character gets one <code>'</code> in front when it starts with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code> or <code>'</code>, so that a spreadsheet program shows it as text and does not run it as a formula. Remove one leading <code>'</code> to get the original text. Each TSV says so in a <code>text_guard</code> note. The JSON report holds the text unchanged.</p>
+      <p>A FASTA file is read as protein when E, F, I, L, P and Q together are more than 10% of its sequence characters. It then gets record and length statistics and amino-acid counts only. This is a rule of thumb: a protein file with fewer of those letters is read as DNA or RNA and its other letters are counted as invalid. Aligned FASTA is not supported, and gap characters are counted as invalid.</p>
+      <h3>Write a new file</h3>
+      <p><b>Convert FASTQ to FASTA</b> writes each read as a FASTA record. A read whose quality line is longer or shorter than its sequence stops the conversion, as it stops <b>Analyse a file</b>. <b>Clean up or filter FASTA</b> works on DNA, RNA or protein FASTA. It writes LF line endings and rewraps every sequence to the chosen width, 0 to 1,000 letters, where 0 means one line. It removes a byte-order mark, blank lines, spaces and tabs inside sequences, and spaces and tabs at the end of header lines. Letters are copied unchanged unless you choose uppercase. It does not check that letters are valid codes.</p>
+      <p>Records can be kept by a list of identifiers, by text that the identifier contains, and by a shortest and longest length. Identifiers are compared exactly, including upper and lower case. A record is kept when it passes every filter you fill in. A length range makes the tool read the file twice. FASTQ cannot be filtered or trimmed.</p>
+      <p>When the browser offers a save-file picker, both tools ask for an output file first and write the result to it piece by piece. During development this was run with a stand-in for the chosen file. The browser's own save dialog has not been checked by an automated test, so confirm the written file before relying on it.</p>
+      <p>Other browsers hold the whole result in memory before downloading it, and the page warns first when the input is over 256 MiB, or over 64 MiB compressed. The result is also measured as it grows, after decompression: a run stops when the new FASTA passes 256 MiB and offers to run again in memory, and a run in memory stops when it passes 2 GiB. A stopped run downloads nothing. The output is FASTA as plain text and is not compressed. The original file is never changed.</p>
+      <h3>Work with a pasted sequence</h3>
+      <p>Paste up to 2,000,000 letters of DNA or RNA, or load a text file of up to 4 MiB. These are ignored: FASTA header lines, which start with <code>&gt;</code>, comment lines, which start with <code>;</code>, digits, spaces, tabs and line breaks. Any other character that is not an IUPAC nucleotide code is refused with its position. Several records are joined into one sequence. The box reads every letter as DNA or RNA. A protein is refused when it has a letter that is not a nucleotide code, such as E, F, I, L, P or Q, and the message says that the text may be protein. A protein written only with letters that are also nucleotide codes cannot be told apart for certain: when more than half of the letters are ambiguity codes other than N, the result says “Check the input”. Result tables list at most 2,000 ORFs, 2,000 motif matches and 2,000 sites for each enzyme, and always state the total.</p>
+      <p><b>Convert</b> gives the reverse complement, DNA to RNA or RNA to DNA. <b>Composition and GC</b> counts the letters. <b>Translate</b> uses one of 12 NCBI genetic codes in frame 1, 2 or 3 or in all six frames. A codon with ambiguity codes is translated only when every possibility gives the same amino acid, or B, Z or J. Otherwise it is X.</p>
+      <p><b>Find ORFs</b> searches both strands with the chosen genetic code and a minimum length in amino acids. An ORF runs to the next stop codon, from the first ATG in its frame or after a stop codon. With the other setting it runs from the start of the frame or from the codon after a stop codon. ORFs that reach the end of the sequence without a stop codon can be included. An ORF is an open stretch of codons. It is not a gene prediction.</p>
+      <p><b>Find motif</b> searches both strands for up to 32 IUPAC letters. <b>Map restriction sites</b> uses 32 built-in enzymes and finds recognition sites only. Cut positions and methylation are not modelled.</p>
+      <p><b>GC and GC skew in windows</b> gives a table with a bar for each window, up to 100,000 windows. GC skew is (G − C) divided by (G + C). Every window starts inside the sequence. When the full windows stop before the end, one last, shorter window starts at the next step if that start is still inside the sequence. With a step larger than the window, the letters between two windows are in no window, and the result says how many.</p>
+      <p><b>Molecular weight and Tm</b> gives the weight of the sequence as one linear strand with a 5′ phosphate, from average atomic masses. Ambiguity codes are refused. The melting temperature is given for 8 to 60 letters of DNA with the nearest-neighbour values of Allawi and SantaLucia (1997). It assumes that the oligo is paired with its exact complement, 25 nM of each strand, 50 mM sodium, no magnesium, no mismatch and no overhanging end. Other buffers give other values, so treat it as an estimate. The formula is on the page next to the button.</p>
+      <p>Measured limits and timings are not yet published for this page. Each run reports its own elapsed time and throughput. A run that reports no progress for two minutes is stopped. Stop discards the run, and so does a reload.</p>
+    </section>
+    <section id="large-files" tabindex="-1">
+      <header class="chapter-heading">
+        <span class="micro section-marker">§ 06</span>
+        <h2>Large files: samples and checksums</h2>
+      </header>
+      <p>Open <a data-theme-link href="./files.html">Large files</a> for a read-only view of any file type with no 8 GiB cutoff. You can queue up to 10,000 files. Select <b>Browse bytes</b> to jump to a byte position in the original file. The first byte is numbered zero.</p>
+      <h3 id="samples">Sample</h3>
+      <p><b>Sample</b> shows the beginning of a file as UTF-8 text or as a delimited table. A gzip file, including one written by bgzip, is decompressed on this device, and the sample shows the first 32 KiB of its contents. The sample can stop partway through a row and never validates the whole file. When a gzip file does not end with a matching end marker, the sample says that the file may be cut short or damaged.</p>
+      <p>Sample recognises these formats from the first 32 KiB, plain or gzip-compressed, and summarises what it finds there:</p>
+      <ul>
+        <li><b>VCF</b>: the file format line, counts of header lines, the sample names and the first 20 records. POS is 1-based.</li>
+        <li><b>SAM header</b>: the @HD version and sort order, the counts of @SQ, @RG, @PG and @CO lines, and the reference names and lengths. Alignment lines are counted, not shown.</li>
+        <li><b>GFF3</b>: the version line, the feature types and the first feature lines. Positions are 1-based with both ends included. The file needs its <code>##gff-version 3</code> line, or a .gff3 name and a fitting first line.</li>
+        <li><b>BED</b>: the first lines with the BED column names, for files named .bed. Starts are 0-based and ends are exclusive.</li>
+        <li><b>BAM, CRAM and BCF</b>: recognised by their first bytes. Their contents are not decoded.</li>
+      </ul>
+      <p>Each summary covers the sampled part only and does not check the file against the format's specification. A header that is longer than the sample is reported as not seen in full.</p>
+      <h3 id="checksums">Checksums and lists</h3>
+      <p>Choose <b>Calculate checksums</b> to read every byte of each file in chunks of 2 MiB or smaller and compute its SHA-256. Checksums always use the original bytes, including compression. Pause keeps the current position in this tab. Stop keeps completed checksums. If a file changed, moved or was deleted after you selected it, its row says so and offers <b>Select again</b>.</p>
+      <p>Two lists can be saved. The <b>JSON list</b> records each checksum and file size, with filenames only if you choose to include them. The <b>SHA256SUMS file</b> records each checksum and filename, one per line, in the form that <code>sha256sum -c</code> checks. Lists contain no file contents and cannot restore files.</p>
+      <p>To compare a second set of files, check them and choose <b>Choose a list</b>. A list can be up to 4 MiB and 10,000 entries. These forms are read: a DNAse JSON list; lines written by <code>sha256sum</code>, in text or binary mode; lines with one space or a tab between the checksum and the name; and BSD or OpenSSL lines such as <code>SHA256 (name) = checksum</code>. A list in UTF-16 with a byte-order mark is read too. MD5 and other hash lists are refused with the reason and the line number. For one file, paste its expected SHA-256 instead. A match reports the number of copies of each file. A matching checksum is evidence of matching bytes. It cannot confirm authorship, safety or scientific accuracy.</p>
+    </section>
+    <section id="unsupported" tabindex="-1">
+      <header class="chapter-heading">
+        <span class="micro section-marker">§ 07</span>
+        <h2>What is not supported yet</h2>
+      </header>
+      <ul>
+        <li><b>Alignment.</b> No sequence alignment, no alignment viewer and no reading of aligned FASTA. There is no variant calling.</li>
+        <li><b>BAM, CRAM and BCF.</b> They are recognised by their first bytes on Large files and not decoded: no headers, alignments, coverage or variant lists from them.</li>
+        <li><b>GenBank, EMBL and 2bit files.</b> They can be shown as text or bytes on Large files, and nothing more.</li>
+        <li><b>SAM, VCF, BED and GFF3 as data.</b> Large files summarises the start of such a file. The workbench imports and exports BED and GFF3 annotations for the open FASTA. Nothing reads a whole VCF or SAM file.</li>
+        <li><b>Compression other than gzip.</b> bzip2, xz, Zstandard and ZIP are not read. The workbench does not open gzip. Sequence tools and Large files do.</li>
+        <li><b>FASTQ beyond statistics and conversion.</b> No filtering, trimming, adapter detection, per-position quality or duplicate detection.</li>
+        <li><b>Predictions.</b> No gene prediction, CpG island prediction or primer design. The restriction map gives recognition sites, not cut positions.</li>
+        <li><b>Editing.</b> The workbench never changes a sequence. It is not a whole-genome annotation platform.</li>
+      </ul>
     </section>
     <section id="privacy" tabindex="-1">
       <header class="chapter-heading">
-        <span class="micro section-marker">§ 05</span>
+        <span class="micro section-marker">§ 08</span>
         <h2>Know where your data goes</h2>
       </header>
-      <p>DNAse is free and reads your files in the browser. It requires no sign-in and has no cloud storage. Unsaved work is lost when you close or reload this tab. A local draft contains your notes, unfinished label, selection and a file checksum, up to 1 MiB total. The browser stores one draft without copying the source file. It can be lost if site data is cleared. Drafts and both downloads are unencrypted. Other users of the same browser profile can access them. Workspaces contain the original file, and reports may include identifiers and notes. Share them deliberately.</p>
+      <p>DNAse is free and reads your files in the browser. It requires no sign-in and has no cloud storage. Every page sets a content security policy that lets it load code only from this site and connect only to this site. No page sends file contents, sequences, identifiers or results anywhere. Gzip decompression, checksums and table parsing use copies of open-source code that are part of this site.</p>
+      <p>Unsaved work in the workbench is lost when you close or reload the tab. A local draft contains your notes, unfinished label, selection and a file checksum, up to 1 MiB total. The browser stores one draft without copying the source file. It can be lost if site data is cleared. Sequence tools and Large files store no file contents or results in the browser. Every page remembers the light or dark theme.</p>
+      <p>Drafts and all downloads are unencrypted. Other users of the same browser profile can access them. Workspaces contain the original file. Reports include filenames, record identifiers, header descriptions and annotation text. Share them deliberately.</p>
+      <h3 id="clinical">Not for clinical use</h3>
+      <p>Results are descriptive. They are checked against independent reference values during development, and that does not make them a substitute for a validated pipeline. Do not use them for diagnosis, treatment or any other clinical decision. DNAse is for research and education.</p>
       <h3>Optional account</h3>
-      <p>Account and feedback opens Evidarium in another tab. Signing in cannot sync or restore DNAse work. A verified sign-in can add your email and the project name to Mikhaeel Wahba’s private list. Remove that listing from your account at any time. Sharing feedback and allowing a reply are separate choices. Removing a listing leaves browser drafts and downloaded files in place.</p>
+      <p>The account page is optional and is not part of DNAse. <b>Account &amp; feedback on Evidarium</b> opens Evidarium, a separate site at its own address, in another tab. The link carries only the language, the light or dark theme and the project name. Signing in cannot sync or restore DNAse work. A verified sign-in can add your email and the project name to Mikhaeel Wahba’s private list. Remove that listing from your account at any time. Sharing feedback and allowing a reply are separate choices. Removing a listing leaves browser drafts and downloaded files in place.</p>
       <h3>Web and standalone editions</h3>
-      <p>The web edition includes optional browser drafts, adaptive reads and versioned backup checks. It opens 0.1.0 and 0.2.0 workspaces and saves in 0.2.0. The standalone GitHub release v0.1.0 needs the earlier format. Keep a compatible copy and the original file. The <a href="./release.json">web release manifest</a> identifies the exact build and file hashes.</p>
-      <p>The web host serves assets and can see ordinary visit metadata. For offline use, download the standalone repository and <a href="https://github.com/mikhaeelatefrizk/dnase#run-locally">serve its static files on localhost</a>. The hosted page is not promised to reload offline. Research and education only; no clinical interpretation.</p>
+      <p>The web edition opens 0.1.0 and 0.2.0 workspaces and saves in 0.2.0. A workspace that holds an annotation with a strand is refused by web builds before release 12. The earlier build says “Workspace metadata integrity check failed. The saved notes or file details may be damaged. Choose another backup.” The file is not damaged: it is intact and opens in this build, so do not discard it. A workspace without a stranded annotation opens in the earlier build. Notes files are new in release 12, and earlier builds do not attach them. Reports written by this build have not been checked with Verify download in an earlier build. The standalone GitHub release v0.1.0 was written for the earlier 0.1.0 format and has not been tested with files written by this build. Keep the original file next to any backup. The standalone release has the workbench only. The <a href="./release.json">web release manifest</a> identifies the exact build and file hashes.</p>
+      <p>The site is served from <code>dnase.vercel.app</code>. Like any web host, Vercel can see ordinary visit details such as the address and time of a request for a page. For offline use, download the standalone repository and <a href="https://github.com/mikhaeelatefrizk/dnase#run-locally" target="_blank" rel="noopener noreferrer">serve its static files on localhost<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>. The hosted page is not promised to reload offline.</p>
+      <h3 id="licences">Open-source components</h3>
+      <p>The site uses local copies of noble-hashes for SHA-256, Papa Parse 5.7.2 for table samples and fflate 0.8.4 for gzip, all under the MIT licence, and the Hanken Grotesk and Newsreader typefaces under the SIL Open Font License. Licence texts: <a href="./core/vendor/NOBLE-HASHES-LICENSE.txt">noble-hashes</a>, <a href="./core/vendor/PAPAPARSE-LICENSE.txt">Papa Parse</a>, <a href="./core/vendor/FFLATE-LICENSE.txt">fflate</a>, <a href="./fonts/hanken-OFL.txt">Hanken Grotesk</a>, <a href="./fonts/newsreader-OFL.txt">Newsreader</a>.</p>
     </section>
     <section id="learn" tabindex="-1">
       <header class="chapter-heading">
@@ -135,13 +233,13 @@
       </header>
       <p>A file extension is only a hint. Check the description that came with the data. For a quick look without importing it, use <a href="./files.html" data-theme-link>Large files</a>. The links below open public learning resources. DNAse sends them no file contents or search terms.</p>
       <h3>DNA and genomes</h3>
-      <p>DNA stores genetic information. A genome refers to the full genetic material of an organism. A single file can contain a small part of it. Read the National Human Genome Research Institute entries on <a href="https://www.genome.gov/genetics-glossary/Deoxyribonucleic-Acid-DNA" target="_blank" rel="noreferrer">DNA</a> and <a href="https://www.genome.gov/genetics-glossary/Genome" target="_blank" rel="noreferrer">genomes</a>.</p>
+      <p>DNA stores genetic information. A genome refers to the full genetic material of an organism. A single file can contain a small part of it. Read the National Human Genome Research Institute entries on <a href="https://www.genome.gov/genetics-glossary/Deoxyribonucleic-Acid-DNA" target="_blank" rel="noopener noreferrer">DNA<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a> and <a href="https://www.genome.gov/genetics-glossary/Genome" target="_blank" rel="noopener noreferrer">genomes<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>.</p>
       <h3>RNA</h3>
-      <p>Different kinds of RNA carry messages, form part of cellular structures or help regulate gene activity. DNAse can show an RNA file as text or bytes and check a copy. It does not interpret that file as DNA. <a href="https://www.genome.gov/genetics-glossary/Ribonucleic-Acid-RNA" target="_blank" rel="noreferrer">Read about RNA at NHGRI</a>.</p>
+      <p>Different kinds of RNA carry messages, form part of cellular structures or help regulate gene activity. Sequence tools reads RNA FASTA and converts between DNA and RNA letters. The workbench opens DNA only. <a href="https://www.genome.gov/genetics-glossary/Ribonucleic-Acid-RNA" target="_blank" rel="noopener noreferrer">Read about RNA at NHGRI<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>.</p>
       <h3>Protein structures</h3>
-      <p>A sequence describes the order of building blocks. A structure describes their positions in space. Learn what a structure record can tell you in the <a href="https://pdb101.rcsb.org/learn/guide-to-understanding-pdb-data/introduction" target="_blank" rel="noreferrer">PDB-101 illustrated guide</a>. Protein design is outside this workbench.</p>
+      <p>A sequence describes the order of building blocks. A structure describes their positions in space. Sequence tools reports lengths and amino-acid counts for a protein FASTA file and does nothing with structures. Learn what a structure record can tell you in the <a href="https://pdb101.rcsb.org/learn/guide-to-understanding-pdb-data/introduction" target="_blank" rel="noopener noreferrer">PDB-101 illustrated guide<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>. Protein design is outside DNAse.</p>
       <h3>FASTA and file limits</h3>
-      <p>FASTA is a text format. A FASTA file can represent different kinds of sequences. DNAse supports a narrower set for annotation. Check <a href="#limits">the workbench limits</a> or read the <a href="https://www.ncbi.nlm.nih.gov/genbank/fastaformat/" target="_blank" rel="noreferrer">NCBI format reference</a>.</p>
+      <p>FASTA is a text format. A FASTA file can represent different kinds of sequences. The workbench supports a narrower set for annotation. Check <a href="#limits">the workbench limits</a> or read the <a href="https://www.ncbi.nlm.nih.gov/genbank/fastaformat/" target="_blank" rel="noopener noreferrer">NCBI format reference<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>.</p>
     </section>
     <footer class="footer-inner"><a href="./#workbench" data-theme-link>Open workbench →</a><span>DNAse · Research preview</span></footer>
   </div>
