@@ -50,8 +50,11 @@ async function verify(file) {
     }
     const digest = Array.from(hash.digest(), b => b.toString(16).padStart(2, '0')).join('');
     finish('done', { digest });
-  } catch {
-    finish('error', { message: 'Could not read the entire file. Select it again and retry.' });
+  } catch (error) {
+    // A File is a snapshot. Browsers refuse to read it once the file on disk has
+    // changed, moved or been deleted, so reading the same File again cannot succeed.
+    const reason = error?.name === 'NotFoundError' ? 'missing' : error?.name === 'NotReadableError' ? 'changed' : 'failed';
+    finish('error', { reason, message: 'Could not read the entire file. Select it again.' });
   } finally {
     hash?.destroy();
   }

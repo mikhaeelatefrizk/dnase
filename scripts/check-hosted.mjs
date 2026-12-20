@@ -28,13 +28,15 @@ const read = key => {
   assert(entries.has(key), 'Missing hosted asset: ' + key);
   return readFileSync(join(root, key), 'utf8');
 };
-const required = ['index.html', 'guide.html', 'files.html', 'worker.js', 'device-draft.js',
+const required = ['index.html', 'guide.html', 'files.html', 'tools.html', 'worker.js', 'device-draft.js',
   'backup-worker.js', 'worker-channel.js', 'file-list.js', 'sample-worker.js', 'byte-worker.js',
-  'core/workspace.js', 'core/vendor/PAPAPARSE-LICENSE.txt', 'core/vendor/NOBLE-HASHES-LICENSE.txt'];
+  'tools.js', 'tools-worker.js', 'core/seqtools.js', 'core/workspace.js',
+  'core/vendor/PAPAPARSE-LICENSE.txt', 'core/vendor/NOBLE-HASHES-LICENSE.txt', 'core/vendor/FFLATE-LICENSE.txt'];
 for (const name of required) assert(entries.has(name), 'Missing hosted feature: ' + name);
-const routes = new Set(JSON.parse(read('manus-routes.json')).routes.map(r => r.path));
-for (const path of ['/', '/guide.html', '/files.html']) assert(routes.has(path), 'Missing route: ' + path);
-for (const path of routes) assert(entries.has(path === '/' ? 'index.html' : path.slice(1)), 'Missing route page: ' + path);
+// The host serves clean URLs (/guide serves guide.html). The manifest lists the public pages.
+const routes = new Set(Object.keys(JSON.parse(read('release.json')).pages || {}));
+for (const path of ['/', '/guide', '/files', '/tools']) assert(routes.has(path), 'Missing route: ' + path);
+for (const path of routes) assert(entries.has(path === '/' ? 'index.html' : path.slice(1) + '.html'), 'Missing route page: ' + path);
 function local(from, value) {
   const path = value.split(/[?#]/)[0];
   if (!path) return;
@@ -48,7 +50,7 @@ for (const key of [...entries].sort()) {
   const data = readFileSync(path);
   if (key === '.nojekyll') { assert.equal(data.toString().trim(), ''); continue; }
   assert(data.length, 'Empty asset: ' + key);
-  if (key !== 'release.json') hashes[key] = createHash('sha256').update(data).digest('hex');
+  if (key !== 'release.json') hashes[key] = {sha256: createHash('sha256').update(data).digest('hex'), bytes: data.length};
   if (key.endsWith('.json')) JSON.parse(read(key));
   if (key.endsWith('.html')) {
     const page = read(key);

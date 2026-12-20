@@ -4,6 +4,7 @@
   "records": [
     {
       "id": "atlas-01",
+      "description": "illustrative test record",
       "length": 720,
       "counts": {
         "A": 193,
@@ -24,10 +25,11 @@
       },
       "canonical": 716,
       "ambiguous": 4,
-      "gcPercent": 48.88268156424581
+      "gcPercent": 48.882681564245814
     },
     {
       "id": "ambiguity-check",
+      "description": "illustrative test record",
       "length": 11,
       "counts": {
         "A": 0,
@@ -52,6 +54,7 @@
     },
     {
       "id": "denominator-check",
+      "description": "illustrative test record",
       "length": 8,
       "counts": {
         "A": 1,
@@ -72,7 +75,7 @@
       },
       "canonical": 6,
       "ambiguous": 2,
-      "gcPercent": 66.66666666666667
+      "gcPercent": 66.66666666666666
     }
   ],
   "annotations": [

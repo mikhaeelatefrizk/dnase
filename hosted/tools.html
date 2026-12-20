@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>DNAse · Sequence tools</title>
+  <meta name="description" content="Summarise, search, clean up and filter FASTA and FASTQ files of any size, and work with DNA or RNA sequences in your browser. Files are not uploaded.">
+  <link rel="icon" href="./icon.svg">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f1ec">
+  <link rel="preload" href="./fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./portfolio.css">
+  <script defer src="./navigation.js"></script>
+  <link rel="stylesheet" href="./tools.css">
+  <link rel="canonical" href="https://dnase.vercel.app/tools">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DNAse · Sequence tools">
+  <meta property="og:description" content="Summarise, search, clean up and filter FASTA and FASTQ files of any size, and work with DNA or RNA sequences in your browser. Files are not uploaded.">
+  <meta property="og:url" content="https://dnase.vercel.app/tools">
+  <meta property="og:site_name" content="DNAse">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://dnase.vercel.app/tools","name":"DNAse · Sequence tools","isPartOf":{"@type":"WebSite","url":"https://dnase.vercel.app/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"}},"description":"Summarise, search, clean up and filter FASTA and FASTQ files of any size, and work with DNA or RNA sequences in your browser. Files are not uploaded.","inLanguage":"en"}</script>
+</head>
+<body>
+<a class="skip" href="#tools">Skip to sequence tools</a>
+<div class="read-progress" aria-hidden="true"></div>
+<aside class="spine" aria-label="DNAse navigation">
+<a class="rail-brand" href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link>Mikhaeel Wahba<span>Cairo, Egypt</span></a>
+<nav aria-label="Section index" class="rail-links">
+  <a href="#tools"><span class="index-num">01</span><span>Sequence tools</span></a>
+  <a href="#analyse"><span class="index-num">02</span><span>Analyse a file</span></a>
+  <a href="#sequence"><span class="index-num">03</span><span>Work with a sequence</span></a>
+  <a href="#privacy"><span class="index-num">04</span><span>Privacy & limits</span></a>
+</nav>
+<a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
+<button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+</aside>
+<header class="topbar">
+<a href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link class="mobile-brand">Mikhaeel Wahba<span aria-hidden="true">.</span></a>
+<div><button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+<button type="button" class="index-button" id="open-index" aria-label="Open section index" aria-expanded="false" aria-controls="mobile-index"><span>Index</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.4"><path d="M2 5h16M2 10h16M2 15h16"/></svg></button></div></header>
+<dialog id="mobile-index" class="mobile-index" aria-labelledby="menu-title">
+<div class="index-head"><a href="https://mikhaeelwahba.vercel.app/?theme=light#projects" data-theme-link class="mobile-brand">Mikhaeel Wahba<span>.</span></a><button class="index-button" type="button" autofocus id="close-index" aria-label="Close section index">Close <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div>
+<div class="index-page"><p class="micro" id="menu-title">Contents <span aria-hidden="true">/</span> Sequence tools</p>
+<nav aria-label="Mobile section index">
+  <a href="#tools"><span class="index-num">01</span><span>Sequence tools</span></a>
+  <a href="#analyse"><span class="index-num">02</span><span>Analyse a file</span></a>
+  <a href="#sequence"><span class="index-num">03</span><span>Work with a sequence</span></a>
+  <a href="#privacy"><span class="index-num">04</span><span>Privacy & limits</span></a>
+</nav>
+<a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
+<div class="index-foot"><a data-theme-link href="./#workbench">Sequence workbench</a><a href="#tools" aria-current="page">Sequence tools</a><a data-theme-link href="./files.html">Large files</a><a data-theme-link href="./guide.html">Guide</a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></div></div>
+</dialog>
+<main class="shell" id="tools" tabindex="-1">
+  <div class="project-head"><a class="project-name" data-theme-link href="./#workbench">DNAse<span>.</span></a>
+    <nav aria-label="Project links"><a data-theme-link href="./#workbench">Sequence workbench</a><a href="#tools" aria-current="page">Sequence tools</a><a data-theme-link href="./files.html">Large files</a><a data-theme-link href="./guide.html">Guide</a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></nav>
+  </div>
+  <header class="tool-intro"><div class="eyeline">Local tools</div><h1>Sequence tools</h1>
+    <p>Summarise, search, clean up or filter a FASTA or FASTQ file of any size, or work with a pasted DNA or RNA sequence. Files are read on this device and are not uploaded. No sign-in required.</p>
+  </header>
+  <noscript>This page needs JavaScript to read files on your device.</noscript>
+
+  <section id="analyse" tabindex="-1" aria-labelledby="analyseTitle">
+    <h2 id="analyseTitle">Analyse a file</h2>
+    <p>FASTA or FASTQ, plain or gzip-compressed. The file is read in pieces of 2 MiB, so it does not have to fit in memory. A protein FASTA file is recognised and reported as protein.</p>
+    <div id="dropzone">
+      <div><h3>Choose a file</h3><p>Drop one file here or use the picker.</p></div>
+      <div class="controls"><button type="button" class="solid" id="choose" disabled>Choose a file</button><button type="button" id="demo" disabled>Try an example</button></div>
+      <input type="file" id="picked" hidden aria-label="File to analyse">
+    </div>
+    <p class="notice" id="status" role="status" tabindex="-1">Loading the sequence tools…</p>
+    <p id="fileName" dir="auto">No file selected.</p>
+    <div class="fields">
+      <div><label for="kmer">k-mer size</label>
+        <select id="kmer" autocomplete="off" disabled>
+          <option value="0" selected>Off</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+          <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+        </select></div>
+      <div><label for="motif">Motif to find (optional)</label>
+        <input type="text" id="motif" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" maxlength="64" aria-describedby="motifHelp" disabled></div>
+    </div>
+    <p class="hint" id="motifHelp">A motif has up to 32 IUPAC letters, for example GAATTC or GANTC. It is searched on both strands of every record. The total is exact. The first 2,000 matches are listed with their record and position.</p>
+    <fieldset><legend>Options for writing a new file</legend>
+      <p class="hint">Convert FASTQ to FASTA and Clean up or filter FASTA write a new file. The original file is not changed.</p>
+      <div class="fields">
+        <div><label for="width">Letters on each line of the new file</label>
+          <input type="number" id="width" min="0" max="1000" step="1" value="80" inputmode="numeric" autocomplete="off" aria-describedby="widthHelp" disabled></div>
+        <div><label for="idContains">Keep records whose identifier contains (optional)</label>
+          <input type="text" id="idContains" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="200" aria-describedby="filterHelp" disabled></div>
+        <div><label for="minLength">Shortest record to keep, in letters (optional)</label>
+          <input type="number" id="minLength" min="0" step="1" inputmode="numeric" autocomplete="off" aria-describedby="filterHelp" disabled></div>
+        <div><label for="maxLength">Longest record to keep, in letters (optional)</label>
+          <input type="number" id="maxLength" min="0" step="1" inputmode="numeric" autocomplete="off" aria-describedby="filterHelp" disabled></div>
+      </div>
+      <p class="hint" id="widthHelp">Line width is 0 to 1000 letters. 0 writes each sequence on one line.</p>
+      <label for="idList">Keep only records with these identifiers (optional)</label>
+      <textarea id="idList" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" aria-describedby="filterHelp" disabled></textarea>
+      <label class="opt" for="cleanUpper"><input type="checkbox" id="cleanUpper" autocomplete="off" disabled> Change sequence letters to uppercase</label>
+      <p class="hint" id="filterHelp">The three filters apply to Clean up or filter FASTA. The identifier of a record is its header line up to the first space or tab. Identifiers are compared exactly, including upper and lower case. Separate listed identifiers with spaces or line breaks. A record is kept when it passes every filter you fill in. With no filter, every record is kept. A length range makes the tool read the file twice.</p>
+      <p class="hint">Clean up or filter FASTA works on DNA, RNA or protein FASTA. It writes LF line endings and rewraps every sequence to the line width. It removes a byte-order mark, blank lines, spaces and tabs inside sequences, and spaces and tabs at the end of header lines. Letters are copied unchanged unless you choose uppercase.</p>
+    </fieldset>
+    <div class="controls row">
+      <button type="button" id="startAnalysis" class="solid" disabled>Analyse file</button>
+      <button type="button" id="convert" disabled>Convert FASTQ to FASTA</button>
+      <button type="button" id="rewrite" disabled>Clean up or filter FASTA</button>
+      <button type="button" id="stop" hidden>Stop</button>
+      <button type="button" id="clearFile" disabled>Clear file</button>
+    </div>
+    <div id="activity" hidden><p id="activeFile" dir="auto"></p><progress id="progress" max="1" value="0" aria-label="File read progress"></progress><p id="rate" tabindex="-1"></p></div>
+    <div id="results" hidden>
+      <h3 id="resultsTitle" tabindex="-1">Results</h3>
+      <div id="warnings"></div>
+      <p id="typeNote" hidden></p>
+      <div class="scroll" id="summaryBox" role="region" aria-label="Summary table" tabindex="0"></div>
+      <div class="scroll" id="compositionBox" role="region" aria-label="Composition table" tabindex="0"></div>
+      <div id="qualityBlock" hidden>
+        <h4>FASTQ quality</h4>
+        <p>Qualities are read as Phred+33. Mean quality is the arithmetic mean of Phred scores. Each read is placed by its own mean, rounded to a whole number.</p>
+        <div id="qualityFacts"></div>
+        <div class="scroll" id="qualityBox" role="region" aria-label="Reads by mean quality table" tabindex="0"></div>
+      </div>
+      <div id="pairBlock" hidden>
+        <h4>Dinucleotides and CpG</h4>
+        <p id="pairNote"></p>
+        <div class="scroll" id="pairBox" role="region" aria-label="Dinucleotide table" tabindex="0"></div>
+      </div>
+      <div id="kmerBlock" hidden>
+        <h4>k-mers</h4>
+        <p id="kmerNote"></p>
+        <div class="scroll" id="kmerBox" role="region" aria-label="k-mer table" tabindex="0"></div>
+      </div>
+      <div id="motifBlock" hidden>
+        <h4>Motif</h4>
+        <p id="motifLine"></p>
+        <div class="scroll" id="motifBox" role="region" aria-label="Motif matches table" tabindex="0"></div>
+      </div>
+      <p id="timing"></p>
+      <div class="controls row">
+        <button type="button" id="saveJson">Download report (JSON)</button>
+        <button type="button" id="saveTsv">Download summary (TSV)</button>
+        <button type="button" id="saveKmers" hidden>Download all k-mers (TSV)</button>
+        <button type="button" id="saveMotif" hidden>Download motif matches (TSV)</button>
+      </div>
+      <p class="hint">Downloads include the tool name, the build, the file name and size, and the options used. Remove the file name before sharing if it is sensitive.</p>
+      <p class="hint">In the TSV downloads, the file name, a record identifier or the first invalid character gets one <code>'</code> in front when it starts with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code> or <code>'</code>, so that a spreadsheet program shows it as text and does not run it as a formula. Remove one leading <code>'</code> to get the original text. The JSON report holds the text unchanged.</p>
+    </div>
+  </section>
+
+  <section id="sequence" tabindex="-1" aria-labelledby="sequenceTitle">
+    <h2 id="sequenceTitle">Work with a sequence</h2>
+    <p>Paste up to 2,000,000 letters of DNA or RNA, or load a plain text file up to 4 MiB. These are ignored: FASTA header lines, which start with “&gt;”, comment lines, which start with “;”, digits, spaces, tabs and line breaks. Any other character that is not an IUPAC nucleotide code is refused with its position. If the text holds several FASTA records, their sequences are joined into one.</p>
+    <p class="hint">The box reads every letter as a DNA or RNA code. A protein sequence is refused when it has a letter that is not a nucleotide code, such as E, F, I, L, P or Q. A protein written only with letters that are also nucleotide codes cannot be told apart for certain: when more than half of the letters are ambiguity codes other than N, the result says so and asks you to check the input.</p>
+    <label for="seqInput">Sequence</label>
+    <textarea id="seqInput" rows="7" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr"></textarea>
+    <div class="controls row">
+      <button type="button" id="seqLoad" disabled>Load a text file</button>
+      <button type="button" id="seqExample" disabled>Insert an example</button>
+      <button type="button" id="seqClear" disabled>Clear sequence</button>
+      <input type="file" id="seqFile" hidden aria-label="Text file with one sequence">
+    </div>
+    <div class="pair">
+      <fieldset><legend>Convert</legend>
+        <div class="controls">
+          <button type="button" data-op="revcomp" disabled>Reverse complement</button>
+          <button type="button" data-op="rna" disabled>DNA to RNA</button>
+          <button type="button" data-op="dna" disabled>RNA to DNA</button>
+          <button type="button" data-op="composition" disabled>Composition and GC</button>
+        </div>
+      </fieldset>
+      <fieldset><legend>Translate</legend>
+        <label for="geneticCode">Genetic code (NCBI translation table)</label>
+        <select id="geneticCode" autocomplete="off"></select>
+        <label for="frame">Reading frame</label>
+        <select id="frame" autocomplete="off">
+          <option value="1" selected>Frame 1</option><option value="2">Frame 2</option><option value="3">Frame 3</option><option value="six">All six frames</option>
+        </select>
+        <div class="controls"><button type="button" data-op="translate" disabled>Translate</button></div>
+      </fieldset>
+      <fieldset><legend>Open reading frames</legend>
+        <p class="hint">Uses the genetic code chosen under Translate. Both strands are searched.</p>
+        <label for="orfMin">Minimum length in amino acids</label>
+        <input type="number" id="orfMin" min="1" step="1" value="30" inputmode="numeric" autocomplete="off">
+        <label for="orfStart">An ORF starts at</label>
+        <select id="orfStart" autocomplete="off">
+          <option value="ATG" selected>The first ATG in the frame or after a stop codon</option><option value="any">The start of the frame or the codon after a stop codon</option>
+        </select>
+        <label class="opt" for="orfPartial"><input type="checkbox" id="orfPartial" autocomplete="off"> Include ORFs that reach the end of the sequence without a stop codon</label>
+        <div class="controls"><button type="button" data-op="orfs" disabled>Find ORFs</button></div>
+      </fieldset>
+      <fieldset><legend>Motifs and restriction sites</legend>
+        <label for="seqMotif">Motif</label>
+        <input type="text" id="seqMotif" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" maxlength="64" aria-describedby="seqMotifHelp">
+        <p class="hint" id="seqMotifHelp">Up to 32 IUPAC letters, for example GAATTC or GANTC. Both strands are searched.</p>
+        <div class="controls">
+          <button type="button" data-op="motif" disabled>Find motif</button>
+          <button type="button" data-op="sites" disabled>Map restriction sites</button>
+        </div>
+        <p class="hint">The restriction map uses 32 built-in enzymes. It finds recognition sites only. Cut positions and methylation are not modelled.</p>
+      </fieldset>
+      <fieldset><legend>GC in windows</legend>
+        <label for="gcWindow">Window size in letters</label>
+        <input type="number" id="gcWindow" min="1" step="1" value="100" inputmode="numeric" autocomplete="off" aria-describedby="gcHelp">
+        <label for="gcStep">Letters from one window start to the next</label>
+        <input type="number" id="gcStep" min="1" step="1" value="100" inputmode="numeric" autocomplete="off" aria-describedby="gcHelp">
+        <div class="controls"><button type="button" data-op="windows" disabled>GC and GC skew in windows</button></div>
+        <p class="hint" id="gcHelp">Gives a table with GC, GC skew and a bar for each window, up to 100,000 windows. Every window starts inside the sequence. When the full windows stop before the end, one last, shorter window starts at the next step if that start is still inside the sequence. With a step larger than the window, the letters between two windows are in no window, and the result says how many.</p>
+      </fieldset>
+      <fieldset><legend>Oligo properties</legend>
+        <p class="hint">Molecular weight of the sequence as one strand, and an estimated melting temperature for 8 to 60 letters of DNA. Ambiguity codes are refused.</p>
+        <div class="controls"><button type="button" data-op="oligo" disabled>Molecular weight and Tm</button></div>
+        <p class="hint"><b>Molecular weight</b> is the sum of the nucleotide monophosphate weights minus one water (18.0153) for each bond, for one linear strand with a 5′ phosphate, from average atomic masses. Subtracting 79.98 gives the weight with a 5′ hydroxyl.</p>
+        <p class="hint"><b>Melting temperature</b> is Tm = 1000 × ΔH ÷ (ΔS + R × ln C) − 273.15, in °C. ΔH and ΔS are summed over every pair of neighbouring bases and both ends, with the nearest-neighbour values of Allawi and SantaLucia (1997). For salt, 0.368 × (N − 1) × ln [Na+] is added to ΔS (SantaLucia 1998), where N is the length. R is 1.987 cal/(K·mol).</p>
+        <p class="hint"><b>Assumed:</b> the oligo is paired with its exact complement, with 25 nM of each strand, so C is 12.5 nM. For an oligo that equals its own reverse complement, C is 25 nM and 1.4 is subtracted from ΔS. Sodium is 50 mM. There is no magnesium, no mismatch and no overhanging end. Buffers with magnesium or additives give other values, so treat the result as an estimate.</p>
+      </fieldset>
+    </div>
+    <p class="notice" id="seqStatus" role="status" tabindex="-1"></p>
+    <div id="seqResult" hidden>
+      <h3 id="resultTitle" tabindex="-1">Result</h3>
+      <p id="resultSummary"></p>
+      <div class="scroll" id="resultTableBox" role="region" aria-label="Result table" tabindex="0" hidden></div>
+      <button type="button" id="resultMore" hidden disabled>Show more rows</button>
+      <p class="hint" id="resultTextNote" hidden></p>
+      <div class="scroll" id="resultTextBox" role="region" aria-label="Result as text" tabindex="0"><pre id="resultText" dir="ltr"></pre></div>
+      <div class="controls row">
+        <button type="button" id="copyResult" disabled>Copy result</button>
+        <button type="button" id="saveResult" disabled>Download result</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" tabindex="-1" aria-labelledby="privacyHeading">
+    <h2 id="privacyHeading">Privacy &amp; limits</h2>
+    <details open><summary>What stays on this device?</summary>
+      <p>Your browser reads the files in this tab. They are not uploaded, and the page sends no file contents, sequences, identifiers or results anywhere. It loads its own code from this site, and it fetches the example file from this site only when you choose Try an example.</p>
+      <p>Results exist in this tab until you download them or close it. No file contents or results are stored in an account or in browser storage. Downloads and written files are ordinary files and are not encrypted. Reports include the name of the analysed file, and the motif download includes record identifiers.</p>
+    </details>
+    <details><summary>Are the results fit for clinical use?</summary>
+      <p>No. The results are descriptive counts, estimates and conversions. They are not validated for diagnosis, treatment or any other clinical decision.</p>
+      <p>File statistics, dinucleotides, CpG observed/expected, amino-acid counts, translation, open reading frames, motif search, GC windows, molecular weight, melting temperature and the output of conversion, clean-up and filtering are checked against independent reference values during development. That does not make them a substitute for a validated pipeline.</p>
+    </details>
+    <details><summary>How large can a file be?</summary>
+      <p>Measured limits and timings are not yet published for this page. Analyse a file keeps running totals, not the sequence, so its memory use does not grow with the length of the sequences. It does keep one counter for each distinct record length, up to 5,000,000 lengths. Beyond that, median, N50 and L50 are not reported. It also keeps the first 2,000 motif matches. The total number of matches is always exact.</p>
+      <p>Speed depends on the device. Each run reports its own elapsed time and throughput. Keep the tab open and the original file in place. Stop discards the run, and so does a reload. A run that reports no progress for two minutes is stopped. Progress is reported for compressed input and for decompressed output.</p>
+      <p>When the browser offers a save-file picker, FASTQ to FASTA and Clean up or filter FASTA ask for an output file first and write the result to it piece by piece. During development this was run with a stand-in for the chosen file. The browser's own save dialog has not been checked by an automated test, so confirm the written file before relying on it.</p>
+      <p>Other browsers hold the whole result in memory before downloading it. There the page warns first when the input is over 256 MiB, or over 64 MiB compressed. The result itself is also measured as it grows, after decompression: a run stops when the new FASTA passes 256 MiB and offers to run again in memory, and a run in memory stops when it passes 2 GiB. A stopped run downloads nothing.</p>
+      <p>Clean up or filter FASTA does not hold a record in memory. With a length range it reads the file twice and keeps one bit for each record between the two passes. The identifier list is held in memory. Identifiers longer than 4,096 bytes are never matched.</p>
+      <p>Pasted sequences are limited to 2,000,000 letters. Text files loaded into the sequence box are limited to 4 MiB. Result tables list at most 2,000 ORFs, 2,000 motif matches and 2,000 sites for each enzyme. The totals are always stated. GC windows are limited to 100,000 for one run. Tools on a pasted sequence run in the background when the browser can start a worker, and one that has not finished there after two minutes is stopped.</p>
+    </details>
+    <details><summary>Which formats are supported?</summary>
+      <p><b>Read:</b> FASTA with DNA, RNA or protein, and FASTQ, with sequences on one line or wrapped, with LF, CRLF or CR line endings, with or without a UTF-8 byte-order mark, plain or gzip-compressed. Multi-member gzip and bgzip files are read to the end. Gzip is recognised by its first two bytes, not by the file name, and the CRC-32 and length of every gzip member are checked.</p>
+      <p><b>Protein:</b> a FASTA file is read as protein when E, F, I, L, P and Q together are more than 10% of its sequence characters. It then gets record and length statistics and amino-acid counts. GC, CpG, dinucleotides, k-mers and motif search are for DNA and RNA only. A protein file with fewer of those letters is read as DNA or RNA and its other letters are counted as invalid. Aligned FASTA is not supported: gap characters are counted as invalid. The sequence box takes DNA and RNA only, and says when pasted text looks like protein.</p>
+      <p><b>Not read:</b> BAM, CRAM, SAM, VCF, BED, GFF, GenBank, 2bit, UTF-16 text, and bzip2, xz, Zstandard or ZIP compression. FASTQ qualities are always read as Phred+33. Older Phred+64 files are not detected.</p>
+      <p><b>Written:</b> FASTA only, as plain text with LF line endings. Clean up or filter FASTA does not check that letters are valid codes. It stops when a sequence line holds a control character or a “&gt;”. Output is not compressed.</p>
+      <p><b>Not done:</b> filtering or trimming of FASTQ, adapter detection, per-position quality, duplicate detection, CpG island prediction, primer design, alignment and variant calling. For annotating one DNA FASTA use the <a data-theme-link href="./#workbench">sequence workbench</a>. To look inside any file byte by byte or to compare checksums use <a data-theme-link href="./files.html">Large files</a>.</p>
+    </details>
+    <details><summary>How are the numbers defined?</summary>
+      <p><b>GC</b> is (G + C) divided by (A + C + G + T + U). Ambiguity codes such as N and invalid characters are left out of both parts. <b>Lengths</b> count every character on a sequence line except spaces and tabs.</p>
+      <p><b>N50</b> is the length at which records of that length or longer hold at least half of all letters. <b>L50</b> is the smallest number of the longest records that together hold at least half of all letters. For an even number of records the <b>median</b> is the upper of the two middle lengths.</p>
+      <p><b>k-mers</b> and <b>dinucleotides</b> are counted on the strand as written, with U counted as T. A window with any other letter is skipped, and no window spans two records. <b>CpG observed/expected</b> is the number of CG pairs × the number of A, C, G and T/U letters ÷ (C letters × G letters), from the totals of the whole file. It describes the file as a whole and does not locate CpG islands.</p>
+      <p><b>Motifs</b> are counted on both strands and never across two records. A motif that equals its own reverse complement is counted once per site. Positions are counted from 1 inside each record, on the strand as written, and a match on the other strand is given by the same start and end.</p>
+      <p><b>Translation</b> uses the 12 NCBI tables listed in the menu. A codon with ambiguity codes is translated only when every possibility gives the same amino acid, or B, Z or J. Otherwise it is X. An <b>ORF</b> runs to the next stop codon from the first ATG read in its frame, counted from the start of the frame or from the last stop codon. With the other setting it runs from the start of the frame or from the codon after a stop codon.</p>
+      <p><b>GC windows:</b> GC is defined as above inside each window, and GC skew is (G − C) divided by (G + C). <b>Molecular weight</b> and <b>melting temperature</b> are defined, with their assumptions, next to the Molecular weight and Tm button.</p>
+    </details>
+    <details><summary>Open-source components</summary>
+      <p>Gzip decompression uses a local copy of <a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener noreferrer">fflate 0.8.4<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a> under the MIT licence. Files are never sent to that project.</p>
+      <p class="controls"><a href="./core/vendor/FFLATE-LICENSE.txt">Gzip licence</a><a href="./release.json">Release manifest</a></p>
+    </details>
+  </section>
+</main>
+<script type="module" src="./tools.js"></script>
+</body></html>

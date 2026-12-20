@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://dnase.mikhaeelatef.chatgpt.site/sitemap.xml
+Sitemap: https://dnase.vercel.app/sitemap.xml

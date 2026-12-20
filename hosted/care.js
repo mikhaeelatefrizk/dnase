@@ -1,4 +1,4 @@
-import {BUILD, VERSION, workspaceRevision} from './core/workspace.js';
+import {BUILD, VERSION, workspaceRevision, hasVisibleText} from './core/workspace.js';
 import {workerChannel} from './worker-channel.js';
 
 const $ = id => document.getElementById(id);
@@ -11,12 +11,22 @@ const jump = id => {
 };
 const length = text => new TextEncoder().encode(text).length;
 const unfinished = () => $('labelInput').value.length > 0;
+// The field's maxlength. The stored limit is 160 UTF-8 bytes, which can be fewer characters.
+export const LABEL_CHARACTERS = 160;
 
 export function labelError(value) {
-  if (!value.trim()) return 'Enter a label with visible text.';
+  if (!hasVisibleText(value)) return 'Enter a label with visible text. Spaces and invisible characters do not count.';
   if (/[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(value)) return 'Remove control characters or line breaks.';
   const excess = length(value)-160;
   return excess > 0 ? 'Shorten this label by '+excess+' UTF-8 byte'+(excess===1?'':'s')+'.' : '';
+}
+
+// True for a DNAse notes file under any name. Only small non-workspace files are read.
+export async function isNotesFile(file) {
+  if (/\.dnase$/i.test(file.name) || file.size > 2 * 1024 * 1024) return false;
+  try {
+    return JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()))?.kind === 'dnase-notes';
+  } catch { return false; }
 }
 
 export function mountCare({current, opening, reopen}) {
@@ -86,11 +96,20 @@ export function mountCare({current, opening, reopen}) {
       case 4: stopPractice(); break;
     }
   };
-  function label() {
+  let clipped=false;
+  // maxlength cuts a long paste without saying so. Say so.
+  $('labelInput').addEventListener('paste',event=>{
+    const field=event.target, pasted=event.clipboardData?.getData('text') ?? '';
+    const room=LABEL_CHARACTERS-field.value.length+(field.selectionEnd-field.selectionStart);
+    clipped=pasted.length>room;
+  });
+  function label(event) {
     const value=$('labelInput').value, n=length(value), error=labelError(value);
     const a=current();
+    const cut=clipped && event?.type==='input';
+    clipped=false;
     say('labelBytes',n+' of 160 UTF-8 bytes');
-    say('labelProblem',value?error:'');
+    say('labelProblem',value?(error || (cut?'The pasted text was longer than '+LABEL_CHARACTERS+' characters and was cut to fit. Check the label.':'')):'');
     $('labelInput').setAttribute('aria-invalid',String(!!value && !!error));
     $('addBtn').disabled = opening() || !a || a.reader.closed || !!error;
     const count=a?.history.items.length ?? 0;
@@ -150,9 +169,21 @@ export function mountCare({current, opening, reopen}) {
     event.target.value='';
     if (file) void check(file);
   };
+  function notesChosen() {
+    result('This is a notes file, not a backup.','It holds annotations without the original file. Open the original file, then use Import file to attach these notes.',true);
+    show('retryCheck',true);
+    focusResult();
+  }
   async function check(file) {
     if (opening() || task) return;
     resetCheck();
+    // The file name can be changed after download. The content decides.
+    if (/\.dnase-notes\.json$/i.test(file.name) || await isNotesFile(file)) {
+      if (opening() || task) return;
+      notesChosen();
+      return;
+    }
+    if (opening() || task) return;
     if (!/\.(?:json|dnase)$/i.test(file.name) || (/\.json$/i.test(file.name) && file.size>32*1024*1024)) {
       result('Choose a workspace or report.', 'Verification accepts a .dnase file or a JSON report up to 32 MiB.',true);
       show('retryCheck',true);
@@ -180,6 +211,7 @@ export function mountCare({current, opening, reopen}) {
       progress();
       const answer=await t.reader.call('verify',{file});
       if(task!==t || revision!==chosen)return;
+      if (answer.kind==='notes') { checkedFile=null; notesChosen(); return; }
       const a=current();
       const isReport=answer.kind==='report';
       const legacy=answer.state!=='verified';

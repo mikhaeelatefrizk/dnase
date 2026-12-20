@@ -6,6 +6,8 @@ async function checkFile(blob) {
   if (/\.json$/i.test(blob.name)) {
     if (blob.size > 32 * 1024 * 1024) throw Error('Report exceeds the 32 MiB verification limit.');
     const report = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await blob.arrayBuffer()));
+    // A notes file is recognised by its content, so a renamed one is still named correctly.
+    if (report?.kind === 'dnase-notes') return { kind:'notes' };
     const state = verifyReportIntegrity(report);
     return { kind:'report', state, revision:report.revision, sha256:report.sha256,
       createdUTC:report.createdUTC, build:report.build, count:report.annotations?.length };

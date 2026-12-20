@@ -19,11 +19,11 @@
   <title>DNAse · local sequence workbench</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="canonical" href="https://dnase.mikhaeelatef.chatgpt.site/">
-  <meta property="og:url" content="https://dnase.mikhaeelatef.chatgpt.site/">
+  <link rel="canonical" href="https://dnase.vercel.app/">
+  <meta property="og:url" content="https://dnase.vercel.app/">
   <meta property="og:site_name" content="DNAse">
   <meta name="twitter:card" content="summary">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","url":"https://dnase.mikhaeelatef.chatgpt.site/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"},"description":"DNAse is a local-first research workbench for inspecting DNA FASTA files and annotating sequence intervals.","inLanguage":"en"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","url":"https://dnase.vercel.app/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"},"description":"DNAse is a local-first research workbench for inspecting DNA FASTA files and annotating sequence intervals.","inLanguage":"en"}</script>
 </head>
 <body>
 <a class="skip" href="#workbench">Skip to workbench</a>
@@ -33,8 +33,11 @@
 <nav aria-label="Section index" class="rail-links">
   <a href="#workbench"><span class="index-num">01</span><span>Workbench</span></a>
   <a href="#viewer"><span class="index-num">02</span><span>Sequence</span></a>
+  <a href="#findForm"><span class="index-num">02a</span><span>Find a motif</span></a>
   <a href="#annotations"><span class="index-num">03</span><span>Annotations</span></a>
+  <a href="#intervalTools"><span class="index-num">03a</span><span>Use this interval</span></a>
   <a href="#profile"><span class="index-num">04</span><span>Sequence profile</span></a>
+  <a href="#records"><span class="index-num">04a</span><span>Records in this file</span></a>
   <a href="#export"><span class="index-num">05</span><span>Export</span></a>
 </nav>
 <a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
@@ -54,13 +57,15 @@
 <nav aria-label="Mobile section index">
   <a href="#workbench"><span class="index-num">01</span><span>Workbench</span></a>
   <a href="#viewer"><span class="index-num">02</span><span>Sequence</span></a>
+  <a href="#findForm"><span class="index-num">02a</span><span>Find a motif</span></a>
   <a href="#annotations"><span class="index-num">03</span><span>Annotations</span></a>
+  <a href="#intervalTools"><span class="index-num">03a</span><span>Use this interval</span></a>
   <a href="#profile"><span class="index-num">04</span><span>Sequence profile</span></a>
+  <a href="#records"><span class="index-num">04a</span><span>Records in this file</span></a>
   <a href="#export"><span class="index-num">05</span><span>Export</span></a>
 </nav>
 <a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
-<div class="index-foot"><a data-theme-link href="./files.html" target="_blank" rel="noreferrer">Large files <span aria-hidden="true">↗</span></a><a data-theme-link href="./guide.html" target="_blank" rel="noreferrer">Guide <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Standalone source <span aria-hidden="true">↗</span></a></div></div>
+<div class="index-foot"><a href="#workbench" aria-current="page">Sequence workbench</a><a data-theme-link href="./tools.html" target="_blank" rel="noopener noreferrer">Sequence tools<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a><a data-theme-link href="./files.html" target="_blank" rel="noopener noreferrer">Large files<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a><a data-theme-link href="./guide.html" target="_blank" rel="noopener noreferrer">Guide<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></div></div>
 </dialog>
 <main>
 <section class="mw-plate" data-edition="dnase" aria-labelledby="project-title">
@@ -77,11 +82,10 @@
   <div class="folio-caption" aria-hidden="true"><span>Fig. 04</span><i></i>Double helix study</div>
 </section>
 <div id="workbench" class="shell" tabindex="-1">
-    <noscript>JavaScript is required for local FASTA analysis. No documents will be uploaded. Read the <a data-theme-link href="./guide.html">field guide</a> or run the open-source workbench locally.</noscript>
+    <noscript>JavaScript is required for local FASTA analysis. No documents will be uploaded. Read the <a data-theme-link href="./guide.html">guide</a> or run the open-source workbench locally.</noscript>
     <div class="project-head">
       <a class="project-name" href="#project-title">DNAse<span aria-hidden="true">.</span></a>
-      <nav aria-label="Project links"><a data-theme-link href="./files.html" target="_blank" rel="noreferrer">Large files <span aria-hidden="true">↗</span></a><a data-theme-link href="./guide.html" target="_blank" rel="noreferrer">Guide <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Standalone source <span aria-hidden="true">↗</span></a></nav>
+      <nav aria-label="Project links"><a href="#workbench" aria-current="page">Sequence workbench</a><a data-theme-link href="./tools.html" target="_blank" rel="noopener noreferrer">Sequence tools<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a><a data-theme-link href="./files.html" target="_blank" rel="noopener noreferrer">Large files<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a><a data-theme-link href="./guide.html" target="_blank" rel="noopener noreferrer">Guide<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></nav>
     </div>
     <section class="workbench-heading" aria-labelledby="page-title">
       <div>
@@ -124,15 +128,16 @@
           </select>
         </div>
         <p class="context-meta" id="sampleMeta">Import a file or open the example to begin.</p>
+        <p class="context-meta" id="recordDescription" hidden></p>
       </div>
-      <div class="file-actions" aria-label="File actions">
+      <div class="file-actions" role="group" aria-label="File actions">
         <button class="button button-quiet" type="button" id="sampleBtn" disabled>
           <span class="button-icon" aria-hidden="true">↺</span> Reset example
         </button>
         <button class="button button-primary" type="button" id="importBtn" aria-describedby="session-note" disabled>
           <span class="button-icon" aria-hidden="true">＋</span> Import file
         </button>
-        <input id="fileInput" hidden type="file" accept=".fasta,.fa,.fna,.dnase,text/plain,application/octet-stream" aria-label="Choose a FASTA or DNAse workspace file">
+        <input id="fileInput" hidden type="file" accept=".fasta,.fa,.fna,.dnase,.json,.bed,.gff,.gff3,text/plain,application/octet-stream,application/json" aria-label="Choose a FASTA, a DNAse workspace, a DNAse notes file, or a BED or GFF3 file for the open FASTA">
       </div>
     </section>
 
@@ -140,9 +145,10 @@
       <div class="notice-icon" aria-hidden="true">i</div>
       <div class="notice-copy">
         <strong>Before you import</strong>
-        <span>Plain DNA FASTA up to <b>8 GiB</b> and <b>10,000 records</b>. A <b>.dnase</b> workspace restores the FASTA and annotations. For larger files, <a class="text-link file-route" data-theme-link href="./files.html" target="_blank" rel="noreferrer">browse bytes and check copies</a>.</span>
+        <span>Plain DNA FASTA up to <b>8 GiB</b> and <b>10,000 records</b>, with IUPAC DNA letters only. Blank lines and spaces at line ends are ignored. Record names must be unique. A <b>.dnase</b> workspace restores the FASTA and annotations. For larger files, <a class="text-link file-route" data-theme-link href="./files.html" target="_blank" rel="noopener noreferrer">browse bytes and check copies<span class="sr-only"> (opens in a new tab)</span></a>.</span>
+        <span class="tools-route" id="toolsRoute">Gzip-compressed files, FASTQ, RNA, protein and files with more than 10,000 records are not opened here. Use <a class="text-link file-route" data-theme-link href="./tools.html" target="_blank" rel="noopener noreferrer">Sequence tools<span class="sr-only"> (opens in a new tab)</span></a> for those.</span>
       </div>
-      <a class="text-link" data-theme-link href="./guide.html#limits" target="_blank" rel="noreferrer">See limits <span aria-hidden="true">↗</span></a>
+      <a class="text-link" data-theme-link href="./guide.html#limits" target="_blank" rel="noopener noreferrer">See limits<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
     </aside>
 
     <div class="progress-region">
@@ -185,7 +191,7 @@
           <div class="viewer-meta"><span class="live-indicator" aria-hidden="true"></span> <span id="viewStatus">No record</span></div>
         </div>
         <div class="sequence-toolbar">
-          <div class="legend" aria-label="Nucleotide color legend">
+          <div class="legend" role="group" aria-label="Nucleotide color legend">
             <span class="legend-title">Legend</span>
             <span class="legend-item"><i class="legend-swatch nt-a" aria-hidden="true">A</i> adenine</span>
             <span class="legend-item"><i class="legend-swatch nt-c" aria-hidden="true">C</i> cytosine</span>
@@ -195,6 +201,21 @@
           </div>
           <div class="viewer-key">Select coordinates at right <span aria-hidden="true">↗</span></div>
         </div>
+        <form class="find-form" id="findForm" role="search" aria-label="Find a motif in this record" tabindex="-1" autocomplete="off" novalidate>
+          <div class="field find-field">
+            <label for="findInput">Find a motif</label>
+            <input id="findInput" type="text" maxlength="64" spellcheck="false" autocorrect="off" autocapitalize="characters" placeholder="e.g. GAATTC or GANTC" autocomplete="off" aria-describedby="findHint" disabled>
+            <small id="findHint">Up to 32 IUPAC letters. Both strands of the whole record are searched, and overlapping hits are counted. N in the sequence matches only N in the motif.</small>
+          </div>
+          <div class="tool-actions">
+            <button class="button button-dark" id="findBtn" type="submit" disabled>Find</button>
+            <button class="button button-quiet" id="findCancel" type="button" hidden>Cancel search</button>
+            <button class="button button-quiet" id="prevHit" type="button" disabled>Previous hit</button>
+            <button class="button button-quiet" id="nextHit" type="button" disabled>Next hit</button>
+            <button class="button button-quiet" id="annotateHit" type="button" disabled>Annotate this hit</button>
+          </div>
+          <p class="tool-status" id="findStatus" role="status">No search yet.</p>
+        </form>
         <div class="sequence-wrap" tabindex="0" role="region" aria-label="DNA sequence viewer">
           <div class="sequence-ruler" aria-hidden="true"><span>position</span><span>1-based inclusive</span></div>
           <div id="sequence" class="sequence-code"></div>
@@ -205,12 +226,12 @@
           </div>
         </div>
         <div class="sequence-footer">
-          <div class="pagination" aria-label="Sequence pages">
+          <div class="pagination" role="group" aria-label="Sequence pages">
             <button class="icon-button" type="button" id="prevPage" aria-label="Previous sequence page" title="Previous page">←</button>
             <span id="pageLabel" role="status">No page loaded</span>
             <button class="icon-button" type="button" id="nextPage" aria-label="Next sequence page" title="Next page">→</button>
           </div>
-          <span class="sequence-footnote">Underline: selected · tint: annotated</span>
+          <span class="sequence-footnote">Line below: selected · line above with end marks: annotated · dashed box and bold: current search hit</span>
         </div>
       </section>
 
@@ -238,10 +259,18 @@
           <p class="selection-readout" id="selectionLabel" role="status">No interval selected</p>
           <div class="field field-label">
             <label for="labelInput">Annotation label</label>
-            <input id="labelInput" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="e.g. Review window" autocomplete="off" aria-describedby="labelHint labelBytes labelProblem">
-            <small id="labelHint">Add your label before exporting. Some letters use more than one byte.</small>
+            <input id="labelInput" type="text" maxlength="160" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="e.g. Review window" autocomplete="off" aria-describedby="labelHint labelBytes labelProblem">
+            <small id="labelHint">Add your label before exporting. At most 160 characters and 160 UTF-8 bytes. Some letters use more than one byte.</small>
             <small id="labelBytes">0 of 160 UTF-8 bytes</small>
             <span id="labelProblem" role="status" class="care-error"></span>
+          </div>
+          <div class="field field-label">
+            <label for="annotationStrand">Strand of the annotation</label>
+            <select id="annotationStrand" disabled>
+              <option value="">Not stated</option>
+              <option value="+">+ (forward)</option>
+              <option value="-">− (reverse)</option>
+            </select>
           </div>
           <div class="interval-actions">
             <button class="button button-dark" id="applyIntervalBtn" type="submit">Apply interval <span aria-hidden="true">↗</span></button>
@@ -253,6 +282,47 @@
           <p id="tipText" role="status"></p>
           <button type="button" class="button button-quiet" id="nextPractice" hidden>Continue to export</button>
         </div>
+        <div class="interval-tools" id="intervalTools" role="group" aria-labelledby="tools-title" tabindex="-1">
+          <h3 id="tools-title">Use this interval</h3>
+          <p class="panel-copy">These read the bases between Start and End of the record shown. The file is not changed.</p>
+          <div class="field">
+            <label for="strandSelect">Strand to read</label>
+            <select id="strandSelect" disabled>
+              <option value="forward">Forward, as shown</option>
+              <option value="reverse">Reverse complement</option>
+            </select>
+          </div>
+          <div class="tool-actions">
+            <button class="button button-quiet" id="copySeqBtn" type="button" disabled>Copy sequence</button>
+            <button class="button button-quiet" id="showSeqBtn" type="button" disabled>Show sequence</button>
+            <button class="button button-quiet" id="downloadSeqBtn" type="button" disabled>Download FASTA</button>
+            <button class="button button-quiet" id="compositionBtn" type="button" disabled>Count bases and GC</button>
+          </div>
+          <div class="input-row tool-row">
+            <div class="field">
+              <label for="codeSelect">Genetic code</label>
+              <select id="codeSelect" disabled></select>
+            </div>
+            <div class="field field-narrow">
+              <label for="frameSelect">Frame</label>
+              <select id="frameSelect" disabled>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+              </select>
+            </div>
+          </div>
+          <div class="tool-actions">
+            <button class="button button-quiet" id="translateBtn" type="button" disabled>Translate</button>
+            <button class="button button-quiet" id="toolCancel" type="button" hidden>Cancel reading</button>
+          </div>
+          <p class="tool-status" id="toolStatus" role="status">Limits in bases: copy 1,000,000, show 100,000, FASTA 20,000,000, translate 300,000. Counting has no limit.</p>
+          <div class="field tool-result" id="toolResult" hidden>
+            <label for="toolOutput" id="toolOutputLabel">Result</label>
+            <textarea id="toolOutput" readonly rows="5" spellcheck="false"></textarea>
+            <button class="button button-quiet" id="copyResultBtn" type="button">Copy result</button>
+          </div>
+        </div>
         <div class="annotation-list-wrap">
           <div class="subsection-heading">
             <h3>Annotations</h3>
@@ -260,6 +330,18 @@
           </div>
           <div id="annotationList" class="annotation-list">
             <div class="empty-list"><span class="empty-list-mark" aria-hidden="true">＋</span><span>Your marked intervals will appear here.</span></div>
+          </div>
+          <div class="feature-files" role="group" aria-labelledby="features-title">
+            <h3 id="features-title">Annotation files</h3>
+            <p class="panel-copy">BED and GFF3 carry the annotations of every record in the open file, without the sequence. BED starts are written 0-based with exclusive ends. GFF3 is 1-based inclusive, like this page. Import checks each line against the record names and lengths of the open file.</p>
+            <div class="tool-actions">
+              <button class="button button-quiet" id="exportBedBtn" type="button" disabled>Export BED</button>
+              <button class="button button-quiet" id="exportGffBtn" type="button" disabled>Export GFF3</button>
+              <button class="button button-quiet" id="importFeaturesBtn" type="button" disabled>Import BED or GFF3</button>
+              <input id="featureInput" type="file" hidden accept=".bed,.gff,.gff3,text/plain" aria-label="Choose a BED or GFF3 file for the open FASTA">
+            </div>
+            <p class="tool-status" id="featureStatus" role="status"></p>
+            <ul id="featureSkipped" class="history-list" aria-label="Lines that were skipped, by reason" hidden></ul>
           </div>
         </div>
 
@@ -309,17 +391,48 @@
 
     </div>
 
+    <section class="records-panel" id="records" tabindex="-1" aria-labelledby="records-title" hidden>
+      <div class="panel-heading">
+        <div>
+          <p class="micro eyebrow"><span>All records</span> Whole file</p>
+          <h2 id="records-title">Records in this file</h2>
+        </div>
+      </div>
+      <p class="panel-copy" id="recordsTotals"></p>
+      <p class="panel-copy">N50 is the record length at which records that long or longer hold at least half of all bases. L50 is how many records that takes. GC uses A, C, G and T only. Choose a column heading to sort. Choose a record name to show that record above.</p>
+      <div class="records-scroll" tabindex="0" role="region" aria-label="Table of records">
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th scope="col" id="thOrder" class="num"><button type="button" class="sort-button" id="sortOrder">Order</button></th>
+              <th scope="col" id="thId"><button type="button" class="sort-button" id="sortId">ID</button></th>
+              <th scope="col">Description</th>
+              <th scope="col" id="thLength" class="num"><button type="button" class="sort-button" id="sortLength">Length</button></th>
+              <th scope="col" id="thGc" class="num"><button type="button" class="sort-button" id="sortGc">GC %</button></th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination records-pager">
+        <button class="button button-quiet" type="button" id="recordsPrev" disabled>Previous rows</button>
+        <span id="recordsStatus" role="status"></span>
+        <button class="button button-quiet" type="button" id="recordsNext" disabled>Next rows</button>
+      </div>
+    </section>
+
     <section class="export-panel" id="export" tabindex="-1" aria-labelledby="export-title">
       <div class="export-copy">
         <p class="micro eyebrow"><span>§ 05</span> Take it with you</p>
         <h2 id="export-title">Keep a copy or share a report</h2>
         <p>Choose a <b>workspace</b> to reopen your file and notes. A <b>report</b> shares a summary without the original file and cannot restore your work.</p>
         <p id="exportSummary">Only added annotations are included. Draft labels and undo history stay out of downloads.</p>
-        <p>Use <b>Verify download</b> to compare a saved copy with this tab. Your open work stays in place.</p>
-        <p class="export-warning"><span aria-hidden="true">!</span> Both downloads are unencrypted. Workspaces contain the full input. Reports include filenames, record IDs and annotation text.</p>
+        <p>Before a workspace is written, the original file is read again and its SHA-256 is compared with the one from opening it. A file that changed is not exported. Use <b>Verify download</b> to compare a saved copy with this tab. Your open work stays in place.</p>
+        <p class="export-warning"><span aria-hidden="true">!</span> Both downloads are unencrypted. Workspaces contain the full input. Reports include filenames, record IDs, header descriptions and annotation text.</p>
       </div>
       <div class="export-actions">
         <button class="button button-primary" id="exportWorkspaceBtn" type="button" disabled><span aria-hidden="true">↓</span> Export workspace <small>.dnase</small></button>
+        <button class="button button-quiet" id="exportCancel" type="button" hidden>Cancel export</button>
         <button class="button button-outline" id="exportReportBtn" type="button" disabled><span aria-hidden="true">↓</span> Export report <small>.json</small></button>
         <button class="button button-quiet" type="button" id="verifyBtn" disabled>Verify download</button>
         <input type="file" id="verifyInput" hidden accept=".dnase,.json" aria-label="Choose a downloaded workspace or report">
@@ -327,6 +440,10 @@
       </div>
     </section>
 
+    <div id="sourceLost" class="care-note" hidden>
+      <p id="sourceLostText" role="status"></p>
+      <button type="button" class="button button-dark" id="exportNotesBtn" disabled><span aria-hidden="true">↓</span> Export notes only <small>.json</small></button>
+    </div>
     <div id="copyPanel" class="care-note" tabindex="-1" hidden>
       <p role="status" aria-atomic="true" id="copyStatus"></p>
       <p id="copyDetail"></p>
@@ -348,7 +465,7 @@
         <p>Web edition <b id="webBuild"></b> · Format <span id="fileVersion"></span> · <a href="./release.json">Release manifest</a></p>
         <p>Current file and notes revision <code id="noteRevision">Open a file first</code></p>
         <p>The optional account opens Evidarium. It cannot sync or recover DNAse files or drafts. A verified sign-in can list your email and this project privately with Mikhaeel Wahba. You can remove your listing in the account. Feedback and permission to reply are separate choices.</p>
-        <p><a data-theme-link href="./guide.html#privacy" target="_blank" rel="noreferrer">Storage and privacy guide ↗</a></p>
+        <p><a data-theme-link href="./guide.html#privacy" target="_blank" rel="noopener noreferrer">Storage and privacy guide<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></p>
       </div>
     </details>
 
@@ -358,7 +475,7 @@
   <footer class="shell site-footer">
     <div class="footer-inner">
       <span>DNAse · free research preview</span>
-      <span><a data-theme-link href="./guide.html#format" target="_blank" rel="noreferrer">Format notes</a> <span aria-hidden="true">·</span> <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noreferrer">Standalone source</a></span>
+      <span><a data-theme-link href="./guide.html#format" target="_blank" rel="noopener noreferrer">Format notes<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a> <span aria-hidden="true">·</span> <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></span>
     </div>
   </footer>
 

@@ -1,0 +1,69 @@
+[hidden]{display:none!important}
+#tools{color:var(--body);font-size:1rem;line-height:1.55;padding-bottom:3rem}
+#tools .project-head a{font-size:.95rem}
+#tools .project-head .project-name{font-size:1.8rem}
+.tool-intro{padding:clamp(1.8rem,5vh,3.8rem) 0 1.75rem}
+.eyeline{display:flex;align-items:center;gap:.9em;color:var(--gold);text-transform:uppercase;letter-spacing:.14em;font-size:.82rem;font-weight:600}
+.eyeline:before{content:"";height:1px;background:currentColor;width:2em}
+#tools :is(h1,h2,h3,h4,legend,caption){color:var(--ink)}
+#tools h1{margin:.75rem 0;font:400 clamp(3.1rem,6.3vw,5.6rem)/1 var(--serif);letter-spacing:-.056em}
+#tools h2{font:400 clamp(1.8rem,1.4rem + .8vw,2.4rem)/1.1 var(--serif);letter-spacing:-.04em}
+#tools h3{font:500 1.45rem/1.18 var(--serif);letter-spacing:-.026em}
+#tools h4{font:600 1.05rem/1.3 var(--sans);margin-top:1.6rem}
+#tools p{max-width:68ch;margin:.6rem 0}
+#tools .tool-intro p{font-size:1.15rem;max-width:54ch}
+#tools section{padding:2rem 0;border-top:1px solid var(--line)}
+#dropzone,#tools .controls{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:1rem}
+#tools .controls{justify-content:flex-start;gap:.55rem}
+#tools .row{margin-block:1rem}
+#dropzone{padding:clamp(1rem,3vw,2rem);background:var(--base);border:1px dashed var(--dim);margin-top:1.2rem}
+#dropzone.dragging{outline:3px solid var(--gold);background:var(--raise)}
+#dropzone div:first-child{max-width:40ch}
+#dropzone p{margin-bottom:0}
+#tools :is(button,input[type=text],input[type=number],select,textarea){border:1px solid var(--dim);border-radius:2px;font:600 .97rem/1.3 var(--sans);min-height:46px;padding:.72rem 1rem;max-width:100%;color:var(--ink)}
+#tools button.solid{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#tools button:not(:disabled):hover{background:var(--raise);color:var(--ink);border-color:var(--gold)}
+#tools :is(button,input,select,textarea):disabled{color:var(--dim);border-color:var(--line);background:transparent;cursor:default}
+#tools :is(input[type=text],input[type=number],select,textarea){display:block;width:100%;margin:0 0 .65rem;background:var(--paper);font-weight:400;font-size:1rem}
+#tools :is(input,select,textarea):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#tools :is(#seqInput,#idList){font-family:monospace;line-height:1.45;resize:vertical;overflow-wrap:anywhere}
+#tools #seqInput{min-height:9rem}
+#tools #idList{min-height:5.5rem}
+#tools #analyse fieldset{margin-top:1.4rem}
+#tools label{display:block;color:var(--ink);font-weight:600;margin:1rem 0 .5rem}
+#tools .opt{display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;font-weight:400}
+#tools .opt input{flex:none;width:1.2rem;height:1.2rem;margin:.2rem 0 0;accent-color:var(--gold)}
+#tools .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:0 1.5rem;align-items:end;margin-top:.6rem}
+#tools .fields>div{min-width:0}
+#tools .hint{color:var(--dim);font-size:.93rem;margin:.3rem 0}
+#tools .notice{margin:.9rem 0;min-height:1.55rem}
+#tools #fileName{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+#tools :is(#activity,#results,#seqResult){background:var(--base);padding:1.2rem;margin-top:1rem;border-inline-start:3px solid var(--gold)}
+#tools [data-error=yes]{color:var(--ink);font-weight:600;border-inline-start:3px solid var(--gold);padding-inline-start:.8rem}
+#tools :is(#rate,#timing){font-variant-numeric:tabular-nums;color:var(--dim);font-size:.93rem}
+#tools #activity p{margin:.15rem 0;overflow-wrap:anywhere}
+#tools progress{width:100%;height:.8rem;accent-color:var(--gold)}
+#tools .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1.75rem;margin:1.6rem 0}
+#tools fieldset{border:0;margin:0;padding:0;min-width:0;overflow-x:clip}
+/* WebKit sizes a select's scroll width from its longest option; let the text wrap. */
+#tools select{white-space:normal;max-width:100%}
+#tools legend{display:block;width:100%;border-top:1px solid var(--line);font:500 1.45rem/1.18 var(--serif);letter-spacing:-.026em;padding:1.2rem 0 0}
+#tools fieldset .controls{margin-top:.6rem}
+#tools .scroll{max-height:26rem;overflow:auto;background:var(--paper);border:1px solid var(--line);margin:1rem 0}
+#tools .scroll:empty{display:none}
+#tools :is(#summaryBox,#compositionBox,#pairBox){max-height:none}
+#tools .scroll pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:1rem;font:400 .93rem/1.5 monospace;color:var(--ink)}
+#tools .scroll table{min-width:100%;width:max-content;border-collapse:collapse;text-align:start;font-variant-numeric:tabular-nums}
+#tools caption{caption-side:top;text-align:start;font-weight:600;padding:.6rem .8rem}
+#tools .scroll :is(td,th){border:1px solid var(--line);padding:.4rem .8rem;text-align:start;vertical-align:top;white-space:nowrap}
+#tools .scroll .wide{white-space:normal;overflow-wrap:break-word;min-width:12rem;max-width:min(26rem,70vw)}
+#tools .scroll th{background:var(--base);color:var(--ink);font-weight:600}
+#tools .scroll td progress{min-width:6rem;display:block;margin-top:.35rem}
+#tools .scroll td button{font-size:.9rem;padding:.4rem .75rem;min-height:44px;white-space:nowrap}
+#tools details{border-top:1px solid var(--line);padding:.75rem 0}
+#tools details:first-of-type{margin-top:1.4rem}
+#tools summary{color:var(--ink);cursor:pointer;font-weight:600;padding:.45rem 0}
+#tools p a{text-decoration:underline;text-underline-offset:.18rem;color:var(--gold)}
+#tools :is(#status,#seqStatus,#resultsTitle,#resultTitle,#rate,#stop){scroll-margin-top:1rem}
+@media(max-width:38rem){#tools .tool-intro{padding:1.5rem 0 1rem}#tools .tool-intro p{font-size:1.04rem}#tools .project-head{padding:.7rem 0;gap:.2rem 1rem}#tools .project-head nav{gap:.25rem .9rem}#tools #dropzone .controls{flex:1 1 100%}#tools #dropzone button{flex:1 1 auto}#tools :is(#activity,#results,#seqResult){padding:.85rem}}
+@media print{#tools button,#tools input[type=file],.spine,.topbar,.mobile-index,.mw-end,#dropzone{display:none!important}#tools .scroll{max-height:none;overflow:visible}}

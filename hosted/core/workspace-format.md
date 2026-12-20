@@ -1,6 +1,6 @@
 # DNAse portable workspace and report format
 
-This guide applies to hosted build `dnase-web-20261216.1`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
+This guide applies to hosted build `dnase-web-20261219.1`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
 
 **Keep private copies private.** These downloads are unencrypted. Checksums can detect accidental changes. Someone able to rewrite a file can also regenerate its checksums. A passing check cannot establish authorship, independent validation, scientific accuracy or a trusted timestamp.
 
@@ -31,7 +31,7 @@ The framing remains unchanged. New metadata uses the following key order. Placeh
 ```json
 {
   "version": "0.2.0",
-  "build": "dnase-web-20261216.1",
+  "build": "dnase-web-20261219.1",
   "createdUTC": "2026-12-16T01:23:45.000Z",
   "filename": "example.txt",
   "sha256": "<64 lowercase hexadecimal characters>",
@@ -48,7 +48,44 @@ The framing remains unchanged. New metadata uses the following key order. Placeh
 
 The actual binary header uses compact `JSON.stringify` output with no indentation, padding or byte-order mark. The new reader rejects duplicate fields, unexpected fields and alternate encodings of checked metadata. The example above has extra whitespace for readability.
 
-Basenames are limited to 512 UTF-8 bytes, identifiers to 128 and labels to 160. Up to 1,000 annotations may be stored. Each annotation has a unique ID, a record ID, an ordered 1-based inclusive range and a label. The range must fit its record. Record membership is checked during restoration. Filenames cannot contain path separators or a drive prefix. The text fields support ordinary Unicode including Arabic.
+Basenames are limited to 512 UTF-8 bytes, identifiers to 128 and labels to 160. Up to 1,000 annotations may be stored. Each annotation has a unique ID, a record ID, an ordered 1-based inclusive range and a label. It may also have `"strand": "+"` or `"strand": "-"` as its last key. The key is left out when the strand is not stated, so a file without strands is byte-for-byte what earlier 0.2.0 builds wrote. A workspace, notes file or report that does contain a strand is refused by builds older than the one that added it, with an integrity message, because they compare the metadata with their own encoding. A new or renamed label must contain at least one visible character; spaces, zero-width characters and filler characters alone are refused. The Arabic, Syriac and Kaithi number and abbreviation signs (U+0600 to U+0605, U+06DD, U+070F, U+0890, U+0891, U+08E2, U+110BD, U+110CD) are format characters that draw a glyph, and count as visible. Labels already stored in a file stay readable. The range must fit its record. Record membership is checked during restoration. Filenames cannot contain path separators or a drive prefix. The text fields support ordinary Unicode including Arabic.
+
+## Notes file
+
+When the original file can no longer be read, a workspace cannot be written, because a workspace embeds the original bytes. `packNotes({ filename, sha256, sourceBytes, annotations, createdUTC })` returns a JSON object with the annotations and the file identity only. The workbench saves it as `<name>.dnase-notes.json`.
+
+```json
+{
+  "kind": "dnase-notes",
+  "version": "0.2.0",
+  "build": "<producer build>",
+  "createdUTC": "2026-12-16T01:23:45.000Z",
+  "filename": "example.txt",
+  "sha256": "<64 lowercase hexadecimal characters>",
+  "sourceBytes": 8,
+  "annotations": [
+    { "id": "mark-1", "recordId": "row-1", "start": 1, "end": 2, "label": "Read later" }
+  ],
+  "integrity": { "algorithm": "SHA-256", "digest": "<64 lowercase hexadecimal characters>" }
+}
+```
+
+The digest uses the scope `dnase.notesfile.v1` over the object with `integrity` omitted. `readNotes(parsed)` requires exactly these keys in this order and a matching digest. `attachNotes(history, notes, indexResult, sourceBytes)` adds the annotations to an open `History` only when the SHA-256 and byte length equal those of the open file and every annotation fits its record. An annotation whose `id` is already open is never added. When its record, range, strand and label equal the open one it is counted in `skipped`. When they differ it is returned in `different` with both versions, the open one is kept, and the workbench says so and names both. Each added annotation is an ordinary undoable edit. A notes file cannot be opened on its own and is not a backup of the sequence.
+
+## BED and GFF3
+
+Annotations can leave and enter as plain feature files. These hold no sequence and no checksum, and they are not backups.
+
+| | BED | GFF3 |
+| --- | --- | --- |
+| Coordinates | 0-based start, end not included | 1-based, end included |
+| Annotation 1–10 is written as | `0` and `10` | `1` and `10` |
+| Columns written | record, start, end, label, `0`, strand | record, `DNAse`, `sequence_feature`, start, end, `.`, strand, `.`, `ID=…;Name=…` |
+| Strand not stated | `.` | `.` |
+
+`toBed(annotations)` writes one tab-separated line per annotation and no header. Labels are written as they are. A label can contain spaces, which a tool that splits BED on any whitespace will misread. `toGff3(annotations, records)` starts with `##gff-version 3` and one `##sequence-region` line per record that has an annotation. In column 1 every character outside `a-zA-Z0-9.:^*$@!+_?-|` is percent-encoded. In column 9 the tab, line ends, other control characters and `%`, `;`, `=`, `&` and `,` are percent-encoded. Other characters, including spaces and non-ASCII text, are written as UTF-8.
+
+`parseFeatures(text, { format, records, existing })` reads up to 8 MiB of BED or GFF3 text and returns `annotations` to add, `skipped` (line number and reason for every line that was read and not used), `features` (the number of feature lines read) and `stopped`. It changes nothing itself. Reading stops when 10,000 lines could not be used or when 1,000 annotations are reached. `stopped` is then `{ line, reason }` with reason `skipped` or `limit`: that line and the lines after it were not read and are not listed in `skipped`. Otherwise `stopped` is `null`. Blank lines and lines starting with `#` are ignored, as are BED `track` and `browser` lines. GFF3 must start with `##gff-version 3`, and reading stops at `##FASTA`. A line is skipped when its record is not in the open file, when its end is past the last base of the record, when the range is empty or not numeric, when the strand column is not valid, when the name cannot be a label, or when the same record, range, strand and label is already present. BED uses column 4 as the label, or `BED line N` when it is missing. GFF3 uses `Name`, then `ID`, then the type in column 3. Strands `+` and `-` are kept; `.` and `?` become not stated. Score, phase, source and every other attribute are not kept. Each line that is kept gets a new ID. `bedInexact(annotations)` returns the annotations whose label BED cannot carry exactly: a label that is only `.`, which reads back as an unnamed feature, and a label with spaces at its ends, which reads back trimmed.
 
 ## Three distinct checks
 
@@ -63,13 +100,14 @@ For each metadata, report or revision digest, respectively, encode `JSON.stringi
 - `packWorkspace(blob, { filename, sha256, annotations, createdUTC })` returns a Blob. The optional timestamp defaults to the current UTC instant with millisecond precision. A fixed value supports repeatable tests.
 - `await unpackWorkspace(blob)` checks framing, metadata and stored length. It returns `sourceBlob`, `filename`, `sha256`, `annotations`, `sourceBytes`, `version`, `build`, `createdUTC`, `revision` and `metadataIntegrity`.
 - `metadataIntegrity` is `verified` for intact checked metadata or `legacy-unchecked` for a readable older envelope. An invalid new digest causes an error. The reader never falls back to an older schema after a failed checksum.
+- `packCheckedWorkspace(sourceBlob, check, options)` is the only way the workbench writes a workspace. `check` is the result of `sourceSnapshot()` in `fasta.js` for the same Blob. Without a matching check nothing is written. When the check kept the bytes it hashed, the workspace is built from that copy.
 - `validateRestore(unpacked, indexResult)` checks the independently computed fingerprint, optional source length and record boundaries. It returns a new `History`. Keep the open work unchanged until all checks pass.
 - `workspaceRevision({ filename, sha256, sourceBytes, annotations })` computes the current digest synchronously. Only compare it to the unloaded copy's `revision` after verifying the original bytes. Distinguish a valid different revision from damaged metadata.
-- `History` exposes snapshots through `items` and `entries`. The current session supports `add`, `rename`, `remove`, `undo` and `redo`. A subsequent import does not recreate command history.
+- `History` exposes snapshots through `items` and `entries`. The current session supports `add`, `addAll`, `rename`, `remove`, `undo` and `redo`. `add` and `rename` remove spaces at the start and end of the label. `addAll(annotations, source)` adds every annotation of one import as a single step, with labels as given. The history holds 1,000 steps, and `dropped` counts the oldest steps that were dropped to make room and can no longer be undone. `undoTarget` and `redoTarget` describe the edit that the next `undo` or `redo` would act on, including its record. A subsequent import does not recreate command history.
 
 ## JSON reports
 
-`makeReport(input, annotations)` preserves the existing summary fields and adds `build`, `createdUTC`, `sourceBytes`, `revision` and `integrity`. Pass `input.sourceBytes` for a comparable revision. Both length and revision are `null` if omitted. A test may pass `input.createdUTC`.
+`makeReport(input, annotations)` preserves the existing summary fields and adds `build`, `createdUTC`, `sourceBytes`, `revision` and `integrity`. Each entry in `records` carries `description`, the FASTA header text after the identifier, when the index supplied one. Reports written before this field existed still verify. Pass `input.sourceBytes` for a comparable revision. Both length and revision are `null` if omitted. A test may pass `input.createdUTC`.
 
 `verifyReportIntegrity(parsedReport)` accepts an already parsed JSON object. It returns `verified` or `legacy-unchecked` and throws on an invalid check. It verifies the envelope and checksum. It cannot verify the original bytes or recompute the report's conclusions. It does not restore a workspace.
 

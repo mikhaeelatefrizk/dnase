@@ -2,7 +2,7 @@
 
 **A local-first DNA FASTA workbench.** Browse records, annotate intervals without changing sequence letters, and export descriptive results that another person can check. The GitHub release is **v0.1.0**. Use DNAse for research and education only. Do not use it for clinical decisions.
 
-**[Download the release](https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0) · [Open hosted workbench](https://dnase.mikhaeelatef.chatgpt.site) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
+**[Download the release](https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0) · [Open hosted workbench](https://dnase.vercel.app) · [Sequence tools](https://dnase.vercel.app/tools) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
 
 The public workbench and guide use the [portfolio](https://mikhaeelwahba.vercel.app/#projects) navigation. Choose **All projects** to return in the same theme. [Run the local app](#run-locally) from this checkout to use the code in `docs/` without an account.
 
@@ -10,11 +10,13 @@ The public workbench and guide use the [portfolio](https://mikhaeelwahba.vercel.
 
 ## Choose your edition
 
-Both workbenches are free and work without sign-in. The [hosted field guide](https://dnase.mikhaeelatef.chatgpt.site/guide) describes the web edition. Its [release manifest](https://dnase.mikhaeelatef.chatgpt.site/release.json) lists file hashes, measured download sizes and test limits.
+Both workbenches are free and work without sign-in. The hosted web edition is at [dnase.vercel.app](https://dnase.vercel.app) and its source is kept in [`hosted/`](hosted). The [hosted guide](https://dnase.vercel.app/guide) describes it. Its [release manifest](https://dnase.vercel.app/release.json) lists the SHA-256 and size of every published file.
+
+Release 12 of the web edition adds a **Sequence tools** page (FASTA and FASTQ statistics for files of any size, plain or gzip; motif positions; k-mers; FASTQ quality; FASTQ to FASTA; FASTA clean-up and filtering; and, for a pasted sequence, reverse complement, translation in 12 genetic codes, open reading frames, restriction sites, GC skew, molecular weight and melting temperature). The workbench gains motif search on both strands, interval tools, BED and GFF3 export and import, and a record table. Results are descriptive and not for clinical use.
 
 | Feature | Hosted web edition | GitHub release |
 | --- | --- | --- |
-| Version | Build `dnase-web-20261216.1` | Standalone v0.1.0 |
+| Version | Release 12, build `dnase-web-20261219.1` | Standalone v0.1.0 |
 | Workspace and report schema | `0.2.0` | `0.1.0` |
 | Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
 | Opening a workspace | Reads both schemas | Use `0.1.0` files |
@@ -23,13 +25,13 @@ Keep the original file and an older backup if you rely on the standalone release
 
 ## Check large files in the browser
 
-The hosted [Large files](https://dnase.mikhaeelatef.chatgpt.site/files) page accepts any file type your browser can read. Browse a small byte range or preview the start of UTF-8 text, CSV and TSV. Gzip previews depend on browser support. A sample can stop mid-row.
+The hosted [Large files](https://dnase.vercel.app/files) page accepts any file type your browser can read. Browse a small byte range or preview the start of UTF-8 text, CSV and TSV. Gzip and bgzip are decompressed on the device. VCF, SAM headers, BED and GFF3 samples are summarised; BAM, CRAM and BCF are recognised but not decoded. A sample can stop mid-row.
 
-Choose **Calculate checksums** to read every original byte in chunks of up to 2 MiB. Save the list, select the copies, calculate their checksums and compare against the saved list. Names are excluded by default. The comparison counts duplicate files and accepts renamed copies. Keep the original files. A checksum list cannot restore them.
+Choose **Calculate checksums** to read every original byte in chunks of up to 2 MiB. Save the list as JSON or as a SHA256SUMS file that `sha256sum -c` accepts, select the copies, calculate their checksums and compare against the saved list. Names are excluded by default. The comparison counts duplicate files and accepts renamed copies. Keep the original files. A checksum list cannot restore them.
 
 The queue is local to this tab. Pause keeps the current position. Stop keeps completed checksums and restarts the unfinished file on the next run. Browser and device limits apply.
 
-On Windows, the hosted file tools were tested locally with a 9 GiB + 113 byte punctuation file in Chromium, WebKit and Firefox. All three SHA-256 results matched an independent disk read. This measures file handling. Sequence analysis retains the 8 GiB and 10,000-record limits.
+On Windows, an earlier build of the hosted file tools was tested locally with a 9 GiB + 113 byte punctuation file in Chromium, WebKit and Firefox. All three SHA-256 results matched an independent disk read. This measures file handling. Sequence analysis retains the 8 GiB and 10,000-record limits.
 
 ## Try it in one minute
 
