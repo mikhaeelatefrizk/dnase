@@ -1,0 +1,4 @@
+chr1	5000
+chr2	3000
+chrM	1200
+chrUn	400

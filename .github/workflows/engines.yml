@@ -1,0 +1,78 @@
+name: Engines
+# The WebAssembly engines in hosted/engines must give the same results as the native tools at the
+# same versions. Runs every case in tests/engines/cases.json natively (bioconda) and in Chromium,
+# Firefox and WebKit through hosted/engine-runner.js, then compares the outputs.
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [release-13, engines-ci]
+permissions:
+  contents: read
+concurrency:
+  group: engines-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engines:
+    name: Engines match native tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+      - name: Check engine files against engines.json
+        run: node scripts/fetch-engines.mjs --verify
+      - name: Unit tests
+        run: node --test "tests/engines/*.test.mjs"
+      - name: Install the native tools from bioconda
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-name: native-engines
+          condarc: |
+            channels:
+              - conda-forge
+              - bioconda
+            channel_priority: strict
+          create-args: >-
+            samtools=1.25
+            bcftools=1.25
+            htslib=1.25
+            bedtools=2.31.0
+            minimap2=2.31
+            seqkit=2.14.0
+            gffread=0.12.7
+          init-shell: bash
+          post-cleanup: none
+      - name: Run the cases with the native tools
+        run: |
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /in /out
+          bash tests/engines/run-native.sh "$RUNNER_TEMP/engines-results"
+      - name: Install Playwright and its browsers
+        run: |
+          python -m pip install -r scripts/browser-requirements.txt
+          python -m playwright install --with-deps chromium firefox webkit
+      - name: Run the cases in Chromium, Firefox and WebKit
+        run: python tests/engines/run-web.py --out "$RUNNER_TEMP/engines-results"
+      - name: Compare browser and native outputs
+        run: python tests/engines/compare.py "$RUNNER_TEMP/engines-results"
+      - name: Check the Content-Security-Policy the engine worker needs
+        run: python tests/engines/csp-check.py --out "$RUNNER_TEMP/engines-results"
+      - name: Upload outputs and differences
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engines-results
+          path: ${{ runner.temp }}/engines-results
+          retention-days: 14
+          if-no-files-found: warn

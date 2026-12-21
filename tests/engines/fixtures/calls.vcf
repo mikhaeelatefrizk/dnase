@@ -1,0 +1,33 @@
+##fileformat=VCFv4.2
+##FILTER=<ID=PASS,Description="All filters passed">
+##FILTER=<ID=LowQual,Description="QUAL below 20">
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Read depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele frequency in the sample">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read depth">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype quality">
+##contig=<ID=chr1,length=5000>
+##contig=<ID=chr2,length=3000>
+##contig=<ID=chrM,length=1200>
+##contig=<ID=chrUn,length=400>
+##reference=ref.fa
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	sample1
+chr1	150	.	G	C	83	PASS	DP=16;AF=0.50	GT:DP:GQ	0/1:16:15
+chr1	420	.	A	G	49	PASS	DP=31;AF=1.00	GT:DP:GQ	1/1:31:76
+chr1	866	rsDNASE3	G	A	58	PASS	DP=25;AF=0.50	GT:DP:GQ	0/1:25:70
+chr1	1250	.	T	C	66	PASS	DP=28;AF=1.00	GT:DP:GQ	1/1:28:22
+chr1	2007	.	AA	A	26	PASS	DP=19;AF=1.00	GT:DP:GQ	1/1:19:64
+chr1	2500	rsDNASE6	T	A	19	LowQual	DP=7;AF=0.50	GT:DP:GQ	0/1:7:83
+chr1	2750	.	CGTCAA	C	42	PASS	DP=17;AF=0.50	GT:DP:GQ	0/1:17:16
+chr1	3150	.	G	GT	37	PASS	DP=20;AF=1.00	GT:DP:GQ	1/1:20:81
+chr1	3300	rsDNASE9	C	T	69	PASS	DP=19;AF=0.50	GT:DP:GQ	0/1:19:54
+chr1	3800	.	G	T,C	29	PASS	DP=11;AF=0.50,0.50	GT:DP:GQ	1/2:11:93
+chr1	4600	.	G	T	64	PASS	DP=14;AF=1.00	GT:DP:GQ	1/1:14:54
+chr2	300	rsDNASE12	A	G	68	PASS	DP=18;AF=0.50	GT:DP:GQ	0/1:18:85
+chr2	850	.	G	C	57	PASS	DP=28;AF=1.00	GT:DP:GQ	1/1:28:98
+chr2	1611	.	C	CAC	50	PASS	DP=21;AF=0.50	GT:DP:GQ	0/1:21:12
+chr2	2700	rsDNASE15	A	C	15	LowQual	DP=31;AF=0.50	GT:DP:GQ	0/1:31:43
+chr2	2850	.	C	CGGA	55	PASS	DP=6;AF=0.50	GT:DP:GQ	0/1:6:98
+chrM	200	.	T	C	89	PASS	DP=34;AF=1.00	GT:DP:GQ	1/1:34:43
+chrM	600	rsDNASE18	ATAC	A	64	PASS	DP=31;AF=1.00	GT:DP:GQ	1/1:31:86
+chrM	900	.	C	T	18	LowQual	DP=39;AF=0.50	GT:DP:GQ	0/1:39:52

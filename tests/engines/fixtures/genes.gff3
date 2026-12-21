@@ -1,0 +1,26 @@
+##gff-version 3
+##sequence-region chr1 1 5000
+##sequence-region chr2 1 3000
+##sequence-region chrM 1 1200
+##sequence-region chrUn 1 400
+chr1	dnase	gene	801	1400	.	+	.	ID=gene1;Name=ALPHA1;biotype=protein_coding
+chr1	dnase	mRNA	801	1400	.	+	.	ID=tx1;Parent=gene1;Name=ALPHA1-201
+chr1	dnase	exon	801	950	.	+	.	ID=tx1.exon1;Parent=tx1
+chr1	dnase	exon	1151	1400	.	+	.	ID=tx1.exon2;Parent=tx1
+chr1	dnase	CDS	821	950	.	+	0	ID=tx1.cds;Parent=tx1
+chr1	dnase	CDS	1151	1320	.	+	2	ID=tx1.cds;Parent=tx1
+chr2	dnase	gene	501	1300	.	-	.	ID=gene2;Name=BETA2;biotype=protein_coding
+chr2	dnase	mRNA	501	1300	.	-	.	ID=tx2;Parent=gene2;Name=BETA2-201
+chr2	dnase	exon	501	620	.	-	.	ID=tx2.exon1;Parent=tx2
+chr2	dnase	exon	801	900	.	-	.	ID=tx2.exon2;Parent=tx2
+chr2	dnase	exon	1101	1300	.	-	.	ID=tx2.exon3;Parent=tx2
+chr2	dnase	CDS	1101	1270	.	-	0	ID=tx2.cds;Parent=tx2
+chr2	dnase	CDS	801	900	.	-	1	ID=tx2.cds;Parent=tx2
+chr2	dnase	CDS	531	620	.	-	0	ID=tx2.cds;Parent=tx2
+chr1	dnase	gene	3001	3600	.	+	.	ID=gene3;Name=GAMMA3;biotype=protein_coding
+chr1	dnase	mRNA	3001	3600	.	+	.	ID=tx3;Parent=gene3;Name=GAMMA3-201
+chr1	dnase	exon	3001	3600	.	+	.	ID=tx3.exon1;Parent=tx3
+chr1	dnase	CDS	3022	3531	.	+	0	ID=tx3.cds;Parent=tx3
+chrM	dnase	ncRNA_gene	101	400	.	+	.	ID=gene4;Name=DELTA4;biotype=lncRNA
+chrM	dnase	lnc_RNA	101	400	.	+	.	ID=tx4;Parent=gene4;Name=DELTA4-201
+chrM	dnase	exon	101	400	.	+	.	ID=tx4.exon1;Parent=tx4
