@@ -157,25 +157,26 @@ def summarise_index(name, data):
     raise ValueError(f'no index reader for {name}')
 
 
-def comparable(name, data):
-    """Turn an output file into (kind, bytes or structure, lines normalised)."""
+def comparable(name, data, normalise=True):
+    """Turn an output file into (kind, bytes to compare, lines normalised)."""
     lower = name.lower()
+    text_of = (lambda b: normalise_text(b)) if normalise else (lambda b: (b, 0))
     if lower.endswith('.bam'):
         text, rest = split_header(bgzf_decompress(data), b'BAM\x01', 'i')
-        norm, changed = normalise_text(text)
+        norm, changed = text_of(text)
         return 'bam', norm + b'\n--records--\n' + rest, changed
     if lower.endswith('.bcf'):
         text, rest = split_header(bgzf_decompress(data), b'BCF\x02\x02', 'I')
-        norm, changed = normalise_text(text)
+        norm, changed = text_of(text)
         return 'bcf', norm + b'\n--records--\n' + rest, changed
     if lower.endswith(('.bai', '.csi', '.tbi', '.gzi')):
         return 'index', json.dumps(summarise_index(name, data), indent=1, sort_keys=True).encode(), 0
     if lower.endswith('.gz'):
-        norm, changed = normalise_text(bgzf_decompress(data))
+        norm, changed = text_of(bgzf_decompress(data))
         return 'bgzf-text', norm, changed
     if b'\0' in data[:65536]:
         return 'binary', data, 0
-    norm, changed = normalise_text(data)
+    norm, changed = text_of(data)
     return 'text', norm, changed
 
 
@@ -237,6 +238,8 @@ def compare_case(spec, native_dir, web_dir):
             problems.append((f'files/{name}', unified(a, b, f'files/{name} ({kind})')))
         elif a_raw == b_raw:
             notes.append(f'{name}: byte-identical')
+        elif comparable(name, a_raw, normalise=False)[1] == comparable(name, b_raw, normalise=False)[1]:
+            notes.append(f'{name}: identical as {kind}')
         else:
             notes.append(f'{name}: identical as {kind}' + (f' after normalising {max(ca, cb)} line(s)' if max(ca, cb) else ''))
     return problems, notes

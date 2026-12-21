@@ -406,13 +406,14 @@
     post({id: request.id, type: 'progress', stage: 'running', program, loadedBytes, totalBytes});
     const runStarted = performance.now();
     let exitCode = null;
-    let thrown = null;
+    let failed = false;
+    let thrown;
     try {
       const result = mod.callMain([...request.args]);
       exitCode = typeof result === 'number' ? result : quitStatus ?? 0;
     } catch (error) {
       if (error && error.name === 'ExitStatus') exitCode = error.status;
-      else thrown = error;
+      else { failed = true; thrown = error; }
     }
     if (typeof exitCode === 'number') exitCode = ((exitCode % 256) + 256) % 256;
     const runMs = performance.now() - runStarted;
@@ -423,7 +424,7 @@
       stdout: text(stdoutBytes), stderr: text(stderr.bytes()), stdoutBlob: new Blob([stdoutBytes]),
       truncated: {stdout: stdout.truncated, stderr: stderr.truncated, files: false},
     };
-    if (thrown !== null) {
+    if (failed) {
       const code = errorCode(thrown, abortReason);
       return {...common, type: 'error', code, error: MESSAGES[code] + (code === 'internal' ? ` (${thrown?.message || thrown})` : ''), ms: performance.now() - started};
     }

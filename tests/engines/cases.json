@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "about": "Commands run by run-web.py (through hosted/engine-runner.js) and run-native.sh (native binaries), then compared by compare.py. Inputs are fixture names, or {from, file|stdout, name} for an output of an earlier case. Paths: inputs at /in/<name>, working directory /out (which also links <name> to /in/<name>). compare: stdout text|first-line|bgzf-text|none (default text), stderr ignore|text (default ignore); output files are compared by extension. subset marks the cases also run in Firefox and WebKit (with what they depend on).",
+  "about": "Commands run by run-web.py (through hosted/engine-runner.js) and run-native.sh (native binaries), then compared by compare.py. minimap2 -t 1 and seqkit -j 1 keep the native runs single-threaded like the browser builds. Inputs are fixture names, or {from, file|stdout, name} for an output of an earlier case. Paths: inputs at /in/<name>, working directory /out (which also links <name> to /in/<name>). compare: stdout text|first-line|bgzf-text|none (default text), stderr ignore|text (default ignore); output files are compared by extension. subset marks the cases also run in Firefox and WebKit (with what they depend on).",
   "cases": [
     {"id": "samtools-version", "tool": "samtools", "version": "1.25", "program": "samtools", "args": ["--version"], "compare": {"stdout": "first-line"}, "subset": true},
     {"id": "samtools-view-header", "tool": "samtools", "version": "1.25", "program": "samtools", "args": ["view", "-H", "/in/aln.sam"], "inputs": ["aln.sam"], "subset": true},
@@ -79,7 +79,7 @@
     {"id": "seqkit-stats-protein", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["stats", "-T", "-t", "protein", "-j", "1", "/in/proteins.fa"], "inputs": ["proteins.fa"]},
     {"id": "seqkit-grep-names", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["grep", "-r", "-p", "^r0001[0-9]$", "-j", "1", "/in/reads_1.fq"], "inputs": ["reads_1.fq"]},
     {"id": "seqkit-grep-sequence", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["grep", "-s", "-i", "-p", "GAATTC", "-j", "1", "/in/ref.fa"], "inputs": ["ref.fa"]},
-    {"id": "seqkit-locate", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["locate", "-i", "-p", "GGATCC", "-j", "1", "/in/ref.fa"], "inputs": ["ref.fa"], "subset": true},
+    {"id": "seqkit-locate", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["locate", "-i", "-p", "GGATCC", "-j", "1", "/in/ref.fa"], "inputs": ["ref.fa"], "subset": true, "note": "One pattern only: with several, seqkit prints matches in Go map order, which changes from run to run."},
     {"id": "seqkit-seq-reverse-complement", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["seq", "-r", "-p", "-t", "dna", "-j", "1", "/in/cds.fa"], "inputs": ["cds.fa"]},
     {"id": "seqkit-rmdup", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["rmdup", "-s", "-j", "1", "-o", "dedup.fq", "/in/reads_1.fq"], "inputs": ["reads_1.fq"], "compare": {"stderr": "text"}},
     {"id": "seqkit-fx2tab", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["fx2tab", "-n", "-l", "-g", "-i", "-j", "1", "/in/ref.fa"], "inputs": ["ref.fa"]},
