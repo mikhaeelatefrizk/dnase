@@ -84,7 +84,7 @@
     {"id": "seqkit-rmdup", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["rmdup", "-s", "-j", "1", "-o", "dedup.fq", "/in/reads_1.fq"], "inputs": ["reads_1.fq"], "compare": {"stderr": "text"}},
     {"id": "seqkit-fx2tab", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["fx2tab", "-n", "-l", "-g", "-i", "-j", "1", "/in/ref.fa"], "inputs": ["ref.fa"]},
     {"id": "seqkit-translate", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["translate", "-f", "1", "-j", "1", "/in/cds.fa"], "inputs": ["cds.fa"]},
-    {"id": "seqkit-subseq-bed", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["subseq", "--bed", "/in/targets.bed", "-j", "1", "ref.fa"], "inputs": ["targets.bed", "ref.fa"]},
+    {"id": "seqkit-subseq-bed", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["subseq", "--bed", "/in/targets.bed", "--chr", "chr2", "-j", "1", "ref.fa"], "inputs": ["targets.bed", "ref.fa"], "note": "One chromosome only: with several, seqkit prints them in Go map order, which changes from run to run."},
     {"id": "seqkit-subseq-region", "tool": "seqkit", "version": "2.14.0", "program": "seqkit", "args": ["subseq", "-r", "1:60", "-j", "1", "cds.fa"], "inputs": ["cds.fa"]},
 
     {"id": "gffread-version", "tool": "gffread", "version": "0.12.7", "program": "gffread", "args": ["--version"], "compare": {"stdout": "first-line"}, "subset": true},
