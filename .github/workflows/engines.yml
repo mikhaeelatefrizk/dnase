@@ -48,15 +48,21 @@ jobs:
             samtools=1.25
             bcftools=1.25
             htslib=1.25
-            bedtools=2.31.0
             minimap2=2.31
             seqkit=2.14.0
             gffread=0.12.7
           init-shell: bash
           post-cleanup: none
+      # Every bioconda build of bedtools 2.31.0 needs zlib older than 1.3, and htslib 1.25 needs 1.3.2.
+      - name: Install bedtools from bioconda in its own environment
+        run: >-
+          micromamba create --yes --name native-bedtools --override-channels
+          --channel conda-forge --channel bioconda
+          bedtools=2.31.0
       - name: Run the cases with the native tools
         run: |
           sudo install -d -o "$(id -u)" -g "$(id -g)" /in /out
+          export PATH="$PATH:$(micromamba run -n native-bedtools bash -c 'dirname "$(command -v bedtools)"')"
           bash tests/engines/run-native.sh "$RUNNER_TEMP/engines-results"
       - name: Install Playwright and its browsers
         run: |

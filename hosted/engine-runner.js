@@ -16,7 +16,8 @@
 //     link <name> -> /in/<name> for every input, so a tool that writes next to its input (tabix,
 //     samtools faidx or index without -o) can be given the bare name. Links are not returned.
 //   - Standard input is empty. Standard output is captured as bytes; to the tool it is not a
-//     terminal, but text is flushed line by line, so output must end with a newline.
+//     terminal. C programs flush it line by line (the runtime never runs exit handlers), so a
+//     last line without a newline can be lost: write such output to a file instead.
 //   - limits are byte caps (defaults 16 MiB, 1 MiB, 512 MiB). Output beyond a cap is dropped and
 //     flagged in truncated; output files that would pass outputBytes are left out and listed.
 // Responses (worker -> page), all carrying the request id:
@@ -25,9 +26,8 @@
 //    truncated: {stdout, stderr, files}, files: [{name, blob, bytes}], omittedFiles: [{name, bytes}],
 //    outOfMemory, ms, loadMs, runMs}
 //     exitCode is the tool's status as a shell reports it (0-255); non-zero means the tool reported
-//     a failure. stdout and
-//     stderr are UTF-8 text; stdoutBlob holds the exact stdout bytes. files are every regular file
-//     under /out after the run (name is the path inside /out), in path order.
+//     a failure. stdout and stderr are UTF-8 text; stdoutBlob holds the exact stdout bytes. files
+//     are every regular file under /out after the run (name is the path inside /out), in path order.
 //   {id, type: 'error', code, error, program, exitCode, stdout, stderr, stdoutBlob, truncated, ms}
 //     code is one of: invalid-request, not-allowed, load-failed, blocked (the browser's security
 //     policy refused the engine), out-of-memory, aborted, crashed, internal. error is a sentence
@@ -60,9 +60,11 @@
 
   let manifestPromise = null;
   let simdSupported = null;
-  const verifiedBytes = new Map();   // url -> Promise<Uint8Array> checked against engines.json
+  // Loaded once per worker, each by URL: glue scripts become module factories, .wasm files compiled
+  // modules, .data packages checked bytes. A failed load is forgotten so that a later run retries.
+  const factories = new Map();       // url -> Promise<Emscripten module factory>
   const compiled = new Map();        // url -> Promise<WebAssembly.Module>
-  const factories = new Map();       // url -> Emscripten module factory from the glue script
+  const packages = new Map();        // url -> Promise<Uint8Array>
   const tagged = new WeakMap();      // placeholder Response -> compiled module, for the Go shim
 
   // The engines' own loaders must not reach the network or load code: everything they need is
@@ -119,35 +121,42 @@
     return Array.from(new Uint8Array(buffer), b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  const engineUrl = (engine, name) => new URL(`engines/${engine.tool}/${engine.version}/${name}`, runnerUrl).href;
+
   // Fetch one engine file and check its size and SHA-256 against engines.json.
-  function engineBytes(engine, name, progress) {
+  async function verifiedFetch(engine, name) {
     const record = engine.files?.[name];
     if (!record || !/^[0-9a-f]{64}$/.test(record.sha256)) throw new RunnerError('not-allowed', `${name} is not listed for ${engine.tool} ${engine.version}.`);
-    const url = new URL(`engines/${engine.tool}/${engine.version}/${name}`, runnerUrl).href;
-    if (!verifiedBytes.has(url)) {
-      const job = (async () => {
-        const response = await nativeFetch(url, {credentials: 'same-origin'});
-        if (!response.ok) throw new RunnerError('load-failed', `Could not download ${name} (HTTP ${response.status}).`);
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        if (bytes.length !== record.bytes || hex(await crypto.subtle.digest('SHA-256', bytes)) !== record.sha256) {
-          throw new RunnerError('load-failed', `${name} does not match engines.json; it may be damaged or out of date.`);
-        }
-        return bytes;
-      })();
-      verifiedBytes.set(url, job);
-      job.catch(() => verifiedBytes.delete(url));
+    const response = await nativeFetch(engineUrl(engine, name), {credentials: 'same-origin'});
+    if (!response.ok) throw new RunnerError('load-failed', `Could not download ${name} (HTTP ${response.status}).`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length !== record.bytes || hex(await crypto.subtle.digest('SHA-256', bytes)) !== record.sha256) {
+      throw new RunnerError('load-failed', `${name} does not match engines.json; it may be damaged or out of date.`);
     }
-    return verifiedBytes.get(url).then(bytes => { progress(record.bytes); return {url, bytes}; });
+    return bytes;
   }
 
-  function compiledModule(url, bytes) {
-    if (!compiled.has(url)) {
-      const job = WebAssembly.compile(bytes);
-      compiled.set(url, job);
-      job.catch(() => compiled.delete(url));
+  function once(cache, url, load) {
+    if (!cache.has(url)) {
+      const job = load();
+      cache.set(url, job);
+      job.catch(() => cache.delete(url));
     }
-    return compiled.get(url);
+    return cache.get(url);
   }
+
+  // The glue is checked, then imported from the same URL (the browser serves it from its cache).
+  const loadGlue = (engine, name) => once(factories, engineUrl(engine, name), async () => {
+    await verifiedFetch(engine, name);
+    scope.Module = undefined;
+    nativeImportScripts(engineUrl(engine, name));
+    const factory = scope.Module;
+    scope.Module = undefined;
+    if (typeof factory !== 'function') throw new RunnerError('load-failed', `${name} did not define an engine.`);
+    return factory;
+  });
+  const loadModule = (engine, name) => once(compiled, engineUrl(engine, name), async () => WebAssembly.compile(await verifiedFetch(engine, name)));
+  const loadData = (engine, name) => once(packages, engineUrl(engine, name), () => verifiedFetch(engine, name));
 
   function resolveProgram(manifest, request) {
     const engine = manifest.engines.find(e => e.tool === request.tool && e.version === request.version);
@@ -297,26 +306,23 @@
     const names = [info.js, info.wasm, ...(info.data ? [info.data] : [])];
     const totalBytes = names.reduce((n, name) => n + (engine.files?.[name]?.bytes || 0), 0);
     let loadedBytes = 0;
-    const progress = bytes => {
-      loadedBytes += bytes;
+    const loaded = name => value => {
+      loadedBytes += engine.files?.[name]?.bytes || 0;
       post({id: request.id, type: 'progress', stage: 'loading', program, loadedBytes, totalBytes});
+      return value;
     };
     post({id: request.id, type: 'progress', stage: 'loading', program, loadedBytes, totalBytes});
-    let glue, wasm, data, module;
+    let factory, module, data;
     try {
-      [glue, wasm, data] = await Promise.all(names.map(name => engineBytes(engine, name, progress)));
-      module = await compiledModule(wasm.url, wasm.bytes);
-      if (!factories.has(glue.url)) {
-        scope.Module = undefined;
-        nativeImportScripts(glue.url);
-        if (typeof scope.Module !== 'function') throw new RunnerError('load-failed', `${info.js} did not define an engine.`);
-        factories.set(glue.url, scope.Module);
-        scope.Module = undefined;
-      }
+      [factory, module, data] = await Promise.all([
+        loadGlue(engine, info.js).then(loaded(info.js)),
+        loadModule(engine, info.wasm).then(loaded(info.wasm)),
+        info.data ? loadData(engine, info.data).then(loaded(info.data)) : null,
+      ]);
     } catch (error) {
       throw loadFailure(error, program);
     }
-    const factory = factories.get(glue.url);
+    const dataUrl = info.data ? engineUrl(engine, info.data) : null;
     const loadMs = performance.now() - started;
 
     // A fresh instance and file system for this run only.
@@ -343,8 +349,8 @@
         throw toThrow;
       },
       getPreloadedPackage: (name, size) => {
-        if (!data || name !== data.url || size !== data.bytes.length) return null;
-        return new Uint8Array(data.bytes).buffer;
+        if (!data || name !== dataUrl || size !== data.length) return null;
+        return new Uint8Array(data).buffer;
       },
     };
     if (info.loader === 'emscripten') {
@@ -383,7 +389,6 @@
       clearTimeout(timer);
     }
     FS = mod.FS;
-    if (info.loader === 'go-wasip1') memory = null;
 
     FS.mkdir('/in');
     FS.mount(mod.WORKERFS, {blobs: inputs.map(input => ({name: input.name, data: input.data}))}, '/in');
