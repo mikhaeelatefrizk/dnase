@@ -94,16 +94,49 @@
   function closeMenu() { menu.close(); syncMenu(); }
   close.addEventListener('click', closeMenu);
   menu.addEventListener('close', syncMenu);
+
+  // Safari may reveal its toolbar while following a fragment in landscape.
+  // Leave the native link and history intact. Check the actual overlap after
+  // scrolling settles. Never re-position after the reader takes control.
+  let correction, jump;
+  function cancelJump() {
+    clearTimeout(correction);
+    jump = null;
+  }
+  function checkJump() {
+    if (!jump || menu.open || location.hash !== '#' + jump.id) return;
+    const bar = document.querySelector('.topbar');
+    if (!bar || !bar.getClientRects().length || !jump.getClientRects().length) return;
+    const edge = bar.getBoundingClientRect().bottom;
+    const offset = jump.getBoundingClientRect().top;
+    if (offset < edge && scrollY > 0) {
+      const padding = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+      window.scrollBy({top: offset - Math.max(edge + 6, padding), behavior: 'instant'});
+    }
+  }
+  for (const name of ['pointerdown', 'touchmove', 'wheel', 'keydown', 'pagehide']) {
+    window.addEventListener(name, cancelJump, { passive: true });
+  }
+  window.addEventListener('scrollend', checkJump, { passive: true });
+  function followSection(link) {
+    cancelJump();
+    jump = document.getElementById(link.hash.slice(1));
+    if (!jump) return;
+    const target = jump;
+    requestAnimationFrame(() => {
+      if (jump === target && !menu.open) target.focus({ preventScroll: true });
+    });
+    // Allow for smooth scrolling and browsers without a scrollend event.
+    correction = setTimeout(() => {
+      checkJump();
+      correction = setTimeout(() => { checkJump(); cancelJump(); }, 480);
+    }, 520);
+  }
   menu.addEventListener('click', event => {
     const link = event.target.closest('a');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     closeMenu();
-    if (link.getAttribute('href').startsWith('#')) {
-      requestAnimationFrame(() => {
-        const target = document.getElementById(link.hash.slice(1));
-        if (target) target.focus({ preventScroll: true });
-      });
-    }
+    if (link.getAttribute('href').startsWith('#')) followSection(link);
   });
   menu.addEventListener('keydown', event => {
     if (event.key !== 'Tab') return;

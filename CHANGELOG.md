@@ -2,6 +2,7 @@
 
 ## Hosted web release 13 · 2026-12-22
 
+- The third build keeps mobile section headings visible after navigating in landscape Safari. A new tap, scroll or key cancels the adjustment.
 - The second build removes the fixed 8 GiB source cutoff for the web workbench and workspace files. Exact byte offsets and available resources still constrain file size. The standalone edition is unchanged.
 - Space file offsets according to source size and store full block checksums compactly. Reject incomplete workspace reads and writes.
 

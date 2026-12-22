@@ -2,7 +2,7 @@
   "name": "DNAse",
   "edition": "Hosted web",
   "siteVersion": 13,
-  "build": "dnase-web-20261222.2",
+  "build": "dnase-web-20261222.3",
   "date": "2026-12-22",
   "site": "https://dnase.vercel.app/",
   "guide": "https://dnase.vercel.app/guide",
@@ -31,7 +31,7 @@
     "fromBuild": "dnase-web-20261216.1",
     "fromManifestDated": "2026-12-16",
     "repeatedOnThisBuild": false,
-    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.2, whose file reading and workspace export code is different. They are not a measurement of this release.",
+    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.3, whose file reading and workspace export code is different. They are not a measurement of this release.",
     "figures": {
       "scope": "Local Windows Chromium 148. Browser download, disk check, then browser reopen and full-file hash of a container with inert bytes and two fictional notes. Excludes domain processing, hosted UI and physical mobile devices.",
       "timingsInSeconds": [
@@ -154,11 +154,11 @@
       "bytes": 10529
     },
     "core/workspace-format.md": {
-      "sha256": "bc74fa7a8e940811e3a8b1b866cd55b98ed841f34a680b04183f22c339997fc4",
+      "sha256": "1183da53f7e3dd60a9e854c418d29c4d0bc3d3118852ae126c642df7e495d2c5",
       "bytes": 12623
     },
     "core/workspace.js": {
-      "sha256": "7a77f21440b8f195a4efd252bcb31ce2f710b1e1a7d9ab0de2c6708cae30e8eb",
+      "sha256": "ef2929e12f168da1eac1424245489114b125d4b08336cfa338b274d334136f48",
       "bytes": 42375
     },
     "device-draft.js": {
@@ -238,8 +238,8 @@
       "bytes": 8828
     },
     "navigation.js": {
-      "sha256": "4cf5c9415b6cf527aa85b19fea857701fde940872c4bc48318c16304f9307936",
-      "bytes": 13820
+      "sha256": "cd46b79a5aa3635a104261c179c6bd6e2c6fd5622d482cd48dc358fc0950219f",
+      "bytes": 15271
     },
     "peek.css": {
       "sha256": "75a6f40952ee929b21ed7f3e794f4d6df13448bcca7115af4d9833272c305e9f",
