@@ -22,12 +22,12 @@ Release 12 of the web edition added a **Sequence tools** page (streaming statist
 
 | Feature | Hosted web edition | GitHub release |
 | --- | --- | --- |
-| Version | Release 13, build `dnase-web-20261222.11` | Standalone v0.1.2 |
+| Version | Release 13, build `dnase-web-20261222.12` | Standalone v0.1.2 |
 | Workspace and report schema | `0.2.0` | `0.1.0` |
 | Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
 | Opening a workspace | Reads both schemas | Use `0.1.0` files |
 
-Keep the original file and an older backup if you rely on the standalone release. A new web export uses schema `0.2.0` even after you open an older file. The web edition can check the saved notes and file details in new exports. Older copies have no saved metadata checksum. Standalone v0.1.2 rejects repeated JSON field names in the same workspace object, including inside a note. If an import fails, keep your current work open and try a fresh export.
+Keep the original file and an older backup if you rely on the standalone release. A new web export uses schema `0.2.0` even after you open an older file. The web edition can check the saved notes and file details in new exports. Schema `0.1.0` stores a checksum for the original file only. Review its notes after opening. Standalone v0.1.2 rejects repeated JSON field names in the same workspace object, including inside a note. If an import fails, keep your current work open and try a fresh export.
 
 ## Check large files in the browser
 

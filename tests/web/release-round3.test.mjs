@@ -12,7 +12,7 @@ import { distDir, repoDir, siteText } from './site.mjs';
 
 const dist = distDir;
 const script = path.join(repoDir, 'scripts', 'make-release.mjs');
-const BUILD = 'dnase-web-20261222.11';
+const BUILD = 'dnase-web-20261222.12';
 const EARLIER = 'dnase-web-20261216.1';
 const KEY = 'measurementsFromEarlierBuild';
 // Stand-ins for a build this release knows nothing about. Written in two parts, as the tests may name only real builds.
@@ -184,10 +184,13 @@ test('guide: Sequence tools text follows tools.html after round 3', () => {
 
 test('guide: compatibility says how the refusal looks and claims nothing untested; the address and Evidarium are stated', () => {
   assert.doesNotMatch(guide, /is refused by earlier web builds and by the standalone GitHub release v0\.1\.0/);
-  assert.match(guide, /refused by web builds before release 12\. The earlier build says “Workspace metadata integrity check failed\. The saved notes or file details may be damaged\. Choose another backup\.” The file is not damaged: it is intact and opens in this build/);
+  assert.match(guide, /Web builds before release 12 can misread strand annotations\..*Workspace metadata integrity check failed\. The saved notes or file details may be damaged\. Choose another backup\./);
+  assert.match(guide, /warning alone cannot tell you whether the file is damaged or the reader is incompatible/);
+  assert.doesNotMatch(guide, /The file is not damaged|opens in the earlier build|Undo history stays in the original tab/);
   assert.match(guide, /Standalone v0\.1\.2 uses workspace format 0\.1\.0\. Open newer 0\.2\.0 workspaces in the web edition/);
   // The workbench says the same when it writes such a file.
-  assert.match(read('app.js'), /Web builds before release 12 refuse such a file and call it damaged, although it is intact/);
+  assert.match(read('app.js'), /Web builds before release 12 can report an integrity error for this format/);
+  assert.doesNotMatch(read('app.js'), /although it is intact/);
   assert.match(guide, /The site is served from dnase\.vercel\.app\./);
   assert.match(guide, /The account page is optional and is not part of DNAse\. Account & feedback on Evidarium opens Evidarium, a separate site at its own address, in another tab\. The link carries only the language, the light or dark theme and the project name\./);
   // True of the link the pages add.
@@ -274,4 +277,12 @@ test('final review: plain read-refusal text, pinned section, record-table focus 
   assert.match(read('tools.css'), /#tools select\{white-space:normal;max-width:100%\}/);
   assert.match(read('tools.css'), /#tools fieldset\{[^}]*overflow-x:clip\}/);
   assert.ok(!read('guide.html').includes('FASTQ does is named'));
+});
+
+test('guide separates historical collection limits, verification and restoration', () => {
+  assert.match(guide, /removed the fixed 8 GiB source limit in build 2 and the fixed record count of 10,000 in build 4/);
+  assert.match(guide, /Standalone v0\.1\.0 had both limits\. Standalone v0\.1\.1 removed both/);
+  assert.match(guide, /only when a verified workspace matches the open work/);
+  assert.match(guide, /full import checks and replaces the undo history in this tab/);
+  assert.match(guide, /describes the first three conflicts and counts any others/);
 });
