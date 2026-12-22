@@ -82,10 +82,48 @@ test('metadata-only problems refer to row numbers without retaining the source i
   assert.deepEqual(result.records, []);
   assert.deepEqual(result.problems.map(p => [p.record, p.id]), [[1,null],[2,null],[3,null],[4,null]]);
 });
-test('only metadata-only mode can exceed the record collection limit, and annotation limits still apply', async () => {
-  const metadata = 'LOCUS       ITEM 0 bp\nORIGIN\n//\n';
-  const reader = createGenBankReader({ keepRecords:false, keepSequence:false, onRecord() {} });
-  assert.throws(() => reader.push(metadata.repeat(10001)),/10,000/);
+const blank = i => 'LOCUS       ITEM 0 bp\nACCESSION   ID' + i + '\nORIGIN\n//\n';
+test('collection, streamed rows and discard mode preserve counts beyond 10,000', () => {
+  for (const mode of ['collect','callback','discard']) {
+    let seen = 0;
+    const reader = createGenBankReader({
+      keepSequence:false, keepRecords:mode==='collect',
+      maxCollectionBytes:mode==='collect' ? 256 * 1024 ** 2 : 1,
+      onRecord:mode==='callback' ? item => {
+        assert.equal(item.index, ++seen);
+        assert.equal(item.id, 'ID'+seen);
+        assert.equal(item.sequence,null);
+      } : null
+    });
+    for (let i=1;i<=10026;i++) reader.push(blank(i));
+    const {records,problems}=reader.finish();
+    assert.equal(reader.progress().records,10026);
+    assert.equal(seen,mode==='callback'?10026:0);
+    assert.equal(records.length,mode==='collect'?10026:0);
+    assert.equal(problems.length,0);
+    records.forEach((r,i)=>assert.equal(r.id,'ID'+(i+1)));
+  }
+});
+test('retained data has a byte budget and failure cannot publish a partial collection', () => {
+  for (const limit of [0,-1,0.5,NaN,'8',Infinity,256*1024**2+1]) {
+    assert.throws(()=>createGenBankReader({maxCollectionBytes:limit}),/maxCollectionBytes/);
+  }
+  const rows=[];
+  const reader=createGenBankReader({keepRecords:true,keepSequence:false,
+    maxCollectionBytes:4096,onRecord:row=>rows.push(row.id)});
+  reader.push(blank(1));
+  assert.throws(()=>reader.push(blank('z'.repeat(3000))),error=>
+    /4,096-byte budget/.test(error.message) && error.record===2 && error.line===5);
+  assert.deepEqual(rows,['ID1']);
+  assert.equal(reader.progress().records,1);
+  assert.throws(()=>reader.finish(),/finished/);
+  assert.throws(()=>reader.push(blank(2)),/finished/);
+  const cumulative=createGenBankReader({keepSequence:false,maxCollectionBytes:8192});
+  assert.throws(()=>cumulative.push(blank(1).repeat(20)), /8,192-byte budget/);
+  assert.ok(cumulative.progress().records>1);
+  assert.throws(()=>cumulative.finish(),/finished/);
+});
+test('metadata-only mode still excludes collection and enforces per-record budgets', async () => {
   for (const bad of [{keepSequence:true},{keepRecords:true},{onRecord(){}},{onMetadata:1}]) {
     assert.throws(() => createGenBankReader({ keepSequence:false, keepRecords:false, onMetadata() {}, ...bad }),/Metadata-only/);
   }

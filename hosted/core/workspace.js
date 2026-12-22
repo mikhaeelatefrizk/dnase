@@ -2,7 +2,7 @@ import { sha256 as hash256 } from './vendor/sha256.js';
 
 // The schema revision and the producer build have independent lifecycles.
 export const VERSION = '0.2.0';
-export const BUILD = 'dnase-web-20261222.5';
+export const BUILD = 'dnase-web-20261222.6';
 const LEGACY_VERSION = '0.1.0';
 
 const MAX_ANNOTATIONS = 1000;
@@ -552,8 +552,45 @@ export function parseExportPart(raw) {
   return value;
 }
 
+// Standalone 0.1.0 reports are unsealed. Recognize only that envelope and
+// check its cross-references without retaining the row summaries. Mirror the
+// standalone writer's 256 MiB index estimate when tracking IDs and lengths.
+function legacyReportRows(header) {
+  const fields = ['version','filename','sha256','rawFingerprint','coordinates','rules','identifiers','counts','records'];
+  if (fields.some(key => !Object.hasOwn(header, key)) ||
+      Object.keys(header).some(key => key !== 'annotations' && !fields.includes(key)) ||
+      typeof header.coordinates !== 'string' || !isObject(header.rules) ||
+      !Array.isArray(header.identifiers?.records) || !Array.isArray(header.identifiers.annotations) ||
+      header.counts?.records !== header.identifiers.records.length || !header.counts.records ||
+      header.counts.annotations !== header.identifiers.annotations.length ||
+      header.counts.annotations > MAX_ANNOTATIONS) integrityFailure('report');
+  const rowFields = new Set(['id','length','counts','symbolCounts','gc']);
+  const lengths = new Map();
+  let estimated = 0, total = 0;
+  return {
+    add(row) {
+      if (!isObject(row) || row.id !== header.identifiers.records[lengths.size] ||
+          lengths.has(row.id) || !isObject(row.counts) || !isObject(row.gc) ||
+          Object.keys(row).some(key => !rowFields.has(key)) ||
+          (Object.hasOwn(row, 'symbolCounts') && !isObject(row.symbolCounts))) integrityFailure('report');
+      const id = identifier(row.id, 'record id');
+      const length = integer(row.length, 'record length', MAX_COORDINATE);
+      estimated += 2048 + 2 * utf8Length(id);
+      if (estimated > 256 * 1024 ** 2) integrityFailure('report');
+      total = integer(total + length, 'total length');
+      lengths.set(id, {length});
+    },
+    finish(notes) {
+      if (lengths.size !== header.counts.records || total !== header.counts.length ||
+          !Array.isArray(notes) || notes.length !== header.counts.annotations ||
+          notes.some((note, i) => note?.id !== header.identifiers.annotations[i])) integrityFailure('report');
+      normalizeAnnotations(notes, lengths);
+    },
+  };
+}
+
 /**
- * Check a large, original web download in its worker. Only keep the header,
+ * Check a large, original download in its worker. Keep the bounded index,
  * one row, a checksum batch and the trailer. The scanner locates boundaries
  * outside strings. JSON.parse handles each complete piece, including the
  * nested identifier array. No row data or user labels are posted to the UI.
@@ -562,7 +599,7 @@ export async function verifyLargeReport(blob, progress = () => {}) {
   if (!Number.isSafeInteger(blob.size) || blob.size <= 0 || blob.size > REPORT_BYTES) integrityFailure('report');
   const hash = hash256.create();
   const decoder = new TextDecoder('utf-8', { fatal: true });
-  let buffer = '', batch = '', count = 0, header;
+  let buffer = '', batch = '', count = 0, header, legacyRows;
   let depth = 0, quoted = false, escaped = false, state = 'head';
   const flush = () => { hash.update(textEncoder.encode(batch)); batch = ''; };
   for (let offset = 0; offset < blob.size;) {
@@ -581,14 +618,18 @@ export async function verifyLargeReport(blob, progress = () => {}) {
       }
       if (c === '"') { quoted = true; continue; }
       if (state === 'head' && depth === 1 && c === '[') {
-        // In a web report the first top-level array is records.
+        // In both supported formats the first top-level array is records.
         const raw = buffer + chunk.slice(start, i + 1) + ']}';
         header = parseExportPart(raw);
         if (Object.keys(header).at(-1) !== 'records' || !Array.isArray(header.identifiers?.records) ||
             !Number.isSafeInteger(header.counts?.records) || header.counts.records !== header.identifiers.records.length ||
             Object.hasOwn(header, 'annotations') || Object.hasOwn(header, 'integrity')) integrityFailure('report');
-        batch = '["' + REPORT_SCOPE + '",' + JSON.stringify(header).slice(0, -2);
-        flush();
+        if (header.version === LEGACY_VERSION) {
+          legacyRows = legacyReportRows(header);
+        } else {
+          batch = '["' + REPORT_SCOPE + '",' + JSON.stringify(header).slice(0, -2);
+          flush();
+        }
         buffer = '';
         start = i + 1;
         state = 'rows';
@@ -598,8 +639,11 @@ export async function verifyLargeReport(blob, progress = () => {}) {
         const row = parseExportPart(raw);
         if (!isObject(row) || typeof row.id !== 'string' ||
             row.id !== header.identifiers.records[count]) integrityFailure('report');
-        batch += (count ? ',' : '') + JSON.stringify(row);
-        if (batch.length >= REPORT_BLOCK) flush();
+        if (legacyRows) legacyRows.add(row);
+        else {
+          batch += (count ? ',' : '') + JSON.stringify(row);
+          if (batch.length >= REPORT_BLOCK) flush();
+        }
         count++;
         buffer = '';
         start = i + 1;
@@ -617,8 +661,14 @@ export async function verifyLargeReport(blob, progress = () => {}) {
   }
   if (state !== 'tail' || depth || quoted || !count || count !== header.counts.records) integrityFailure('report');
   const tail = parseExportPart('{"records":[]' + buffer);
-  if (Object.keys(tail).join(',') !== 'records,annotations,integrity' || !Array.isArray(tail.annotations) ||
+  const expected = legacyRows ? 'records,annotations' : 'records,annotations,integrity';
+  if (Object.keys(tail).join(',') !== expected || !Array.isArray(tail.annotations) ||
       tail.annotations.length !== header.counts.annotations) integrityFailure('report');
+  if (legacyRows) {
+    const report = { ...header, annotations: tail.annotations };
+    const state = verifyReportFields(report, unchecked(report, 'report'), legacyRows);
+    return { kind:'report', state, sha256:report.sha256, count:report.annotations.length };
+  }
   const report = { ...header, annotations: tail.annotations, integrity: tail.integrity };
   batch += '],"annotations":' + JSON.stringify(tail.annotations) + '}]';
   flush();
@@ -638,7 +688,7 @@ export function verifyReportIntegrity(report) {
   return verifyReportFields(report, legacy);
 }
 
-function verifyReportFields(report, legacy) {
+function verifyReportFields(report, legacy, streamedRows) {
   if (!Array.isArray(report.records) || !isObject(report.rawFingerprint) ||
       report.rawFingerprint.algorithm !== 'SHA-256' || report.rawFingerprint.filename !== report.filename ||
       report.rawFingerprint.sha256 !== report.sha256) integrityFailure('report');
@@ -648,7 +698,11 @@ function verifyReportFields(report, legacy) {
   }
   validateFilename(report.filename);
   digest(report.sha256);
-  normalizeAnnotations(report.annotations, undefined);
+  if (legacy) {
+    const rows = streamedRows ?? legacyReportRows(report);
+    if (!streamedRows) for (const row of report.records) rows.add(row);
+    rows.finish(report.annotations);
+  } else normalizeAnnotations(report.annotations, undefined);
   return legacy ? 'legacy-unchecked' : 'verified';
 }
 

@@ -1,6 +1,6 @@
 # DNAse portable workspace and report format
 
-This guide applies to hosted build `dnase-web-20261222.5`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
+This guide applies to hosted build `dnase-web-20261222.6`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
 
 **Keep private copies private.** These downloads are unencrypted. Checksums can detect accidental changes. Someone able to rewrite a file can also regenerate its checksums. A passing check cannot establish authorship, independent validation, scientific accuracy or a trusted timestamp.
 
@@ -31,7 +31,7 @@ The framing remains unchanged. New metadata uses the following key order. Placeh
 ```json
 {
   "version": "0.2.0",
-  "build": "dnase-web-20261222.5",
+  "build": "dnase-web-20261222.6",
   "createdUTC": "2026-12-16T01:23:45.000Z",
   "filename": "example.txt",
   "sha256": "<64 lowercase hexadecimal characters>",
@@ -111,7 +111,9 @@ For each metadata, report or revision digest, respectively, encode `JSON.stringi
 
 `verifyReportIntegrity(parsedReport)` accepts an already parsed JSON object. It returns `verified` or `legacy-unchecked` and throws on an invalid check. It verifies the envelope and checksum. It cannot verify the original bytes or recompute the report's conclusions. It does not restore a workspace.
 
-Workbench reports can be up to 320 MiB. The checker reads original web exports over 32 MiB in 256 KiB chunks and checks their saved revision and checksum. All exports must keep the field order and representation used by DNAse. Duplicate fields are rejected. Formatting a copy in another application can make verification fail. Keep the original download.
+Workbench reports can be up to 320 MiB. The checker reads original exports over 32 MiB in 256 KiB chunks. For web reports it checks the saved revision and checksum. All exports must keep the field order and representation used by DNAse. Duplicate fields are rejected. Formatting a copy in another application can make verification fail. Keep the original download.
+
+Standalone reports in schema `0.1.0` have no saved report checksum. At every file size, the reader checks the older envelope, record and annotation IDs, lengths and note references within the standalone 256 MiB index budget. It labels a readable copy `legacy-unchecked`. Missing or damaged integrity fields in a `0.2.0` report cause verification to fail. Keep the original file and inspect the notes before relying on an older copy.
 
 ## Older copies
 

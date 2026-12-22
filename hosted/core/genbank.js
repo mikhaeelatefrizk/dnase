@@ -13,6 +13,9 @@
 //   onMetadata receives only a small summary for each record. This mode
 //   requires both collection options to be false and excludes onRecord.
 //   maxSequenceBases lowers the 256 Mi letters one record may hold in memory.
+//   maxCollectionBytes can lower the estimated 256 MiB metadata budget.
+//   The retained text is bounded separately. Streaming callbacks own any
+//   data they choose to keep. There is no record-count cutoff.
 //
 // Records
 //   Each record has: index (1-based place in the file), line (of LOCUS), name,
@@ -70,7 +73,7 @@
 //   formatProblem(problem) gives one plain sentence with record and line.
 //
 export const GENBANK_LIMITS = Object.freeze({
-  records: 10_000,
+  collectionBytes: 256 * 1024 ** 2,
   lineChars: 1_048_576,
   featuresPerRecord: 1_000_000,
   locationChars: 1_048_576,
@@ -300,12 +303,28 @@ function notGenBank(line, lineNumber) {
   return `Line ${number(lineNumber)} should start a GenBank record with "LOCUS". This does not look like a GenBank flat file.`;
 }
 
+// Estimate retained strings, containers and fields without serializing them.
+// Reader output contains only shallow, acyclic objects. The budget estimates
+// storage, and actual heap use varies between browsers.
+function retainedCost(value) {
+  if (typeof value === 'string') return 32 + 2 * value.length;
+  if (!value || typeof value !== 'object') return 0;
+  let bytes = 64;
+  if (Array.isArray(value)) {
+    for (const item of value) bytes += 16 + retainedCost(item);
+  } else {
+    for (const key of Object.keys(value)) bytes += 32 + retainedCost(value[key]);
+  }
+  return bytes;
+}
+
 /**
  * Streaming GenBank reader. push(chunk) takes a string or Uint8Array, cut
  * anywhere. finish() returns { records, problems, problemsDropped, lines }.
  * progress() returns { lines, characters, records }.
  */
-export function createGenBankReader({ keepSequence = true, onRecord = null, onMetadata = null, keepRecords = onRecord === null, maxSequenceBases = GENBANK_LIMITS.sequenceBases } = {}) {
+export function createGenBankReader({ keepSequence = true, onRecord = null, onMetadata = null, keepRecords = onRecord === null, maxSequenceBases = GENBANK_LIMITS.sequenceBases,
+  maxCollectionBytes = GENBANK_LIMITS.collectionBytes } = {}) {
   if (onRecord !== null && typeof onRecord !== 'function') throw new TypeError('onRecord must be a function');
   if (onMetadata !== null && (typeof onMetadata !== 'function' || onRecord !== null || keepRecords !== false || keepSequence !== false)) {
     throw new TypeError('Metadata-only inspection requires a callback, no record collection and no sequence collection.');
@@ -313,6 +332,10 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, onMe
   if (!Number.isSafeInteger(maxSequenceBases) || maxSequenceBases < 1 || maxSequenceBases > GENBANK_LIMITS.sequenceBases) {
     throw new TypeError(`maxSequenceBases must be a whole number from 1 to ${number(GENBANK_LIMITS.sequenceBases)}`);
   }
+  if (!Number.isSafeInteger(maxCollectionBytes) || maxCollectionBytes < 1 || maxCollectionBytes > GENBANK_LIMITS.collectionBytes) {
+    throw new TypeError('maxCollectionBytes must be a positive whole number up to ' + number(GENBANK_LIMITS.collectionBytes));
+  }
+  let metadataRoom = maxCollectionBytes, textRoom = GENBANK_LIMITS.sequenceBases;
   let decoder = null, carry = '', afterCR = false, finished = false;
   let lineNumber = 0, characters = 0, recordCount = 0, emitted = 0;
   let state = BETWEEN, rec = null, header = null, feature = null, qual = null;
@@ -327,7 +350,7 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, onMe
       message: message.length > 512 ? message.slice(0, 512) + '…' : message };
     if (problems.length >= GENBANK_LIMITS.problems) { problemsDropped += 1; return item; }
     // Detached diagnostic text cannot pin a much larger source string.
-    if (onMetadata) item.message = [...item.message].join('');
+    if (!keepRecords) item.message = [...item.message].join('');
     problems.push(item);
     if (record) record.problems.push(item);
     return item;
@@ -335,9 +358,6 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, onMe
 
   function newRecord(line) {
     recordCount += 1;
-    if (onMetadata === null && recordCount > GENBANK_LIMITS.records) {
-      fail(`The file has more than ${number(GENBANK_LIMITS.records)} records. Split it into smaller files.`, { line });
-    }
     return {
       index: recordCount, line, name: '', locusLength: null, unit: null, moleculeType: null, topology: null,
       division: null, date: null, definition: '', accessions: [], version: null, id: null, keywords: [],
@@ -639,6 +659,13 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, onMe
       if (rec.length > maxSequenceBases) {
         fail(`Record ${rec.index} has more than ${number(maxSequenceBases)} letters, too many to hold in memory. Read it with keepSequence: false.`, { line: lineNumber, record: rec.index });
       }
+      if (keepRecords && rec.length > textRoom) {
+        const record = rec.index;
+        finished = true;
+        records.length = pieces.length = 0;
+        rec = null;
+        fail('Collected text exceeds the storage budget. Read without collecting records.', { line: lineNumber, record });
+      }
       pieces.push(body.toUpperCase());
     }
   }
@@ -689,11 +716,26 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, onMe
     if (length !== null) checkBounds(record, length);
     // The inspector identifies issues by row. A sliced identifier on every
     // diagnostic could retain entire input chunks until the scan finishes.
-    if (!onMetadata) {
-      const displayId = (record.id || '').slice(0, 256);
+    if (!onMetadata && record.problems.length) {
+      const displayId = [...(record.id || '').slice(0, 256)].join('');
       for (const item of record.problems) item.id = displayId;
     }
     for (const key of ['_numbering', '_letters', '_unnumbered', '_replacement']) delete record[key];
+    if (keepRecords) {
+      const { sequence, ...metadata } = record;
+      const bytes = 64 + retainedCost(metadata);
+      if (bytes > metadataRoom) {
+        // A failed collection must never return a partial result on finish().
+        finished = true;
+        records.length = 0;
+        rec = null;
+        fail('Collected metadata exceeds the estimated ' + number(maxCollectionBytes) +
+          '-byte budget. Read without collecting records.', { line: record.line, record: record.index });
+      }
+      metadataRoom -= bytes;
+      textRoom -= sequence?.length ?? 0;
+      records.push(record);
+    }
     rec = null;
     header = null;
     state = BETWEEN;
@@ -703,7 +745,6 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, onMe
       record: record.index, id: record.id, declared: record.locusLength, read: record.length,
       unit: record.unit, features: record.features.length, complete: record.complete
     });
-    if (keepRecords) records.push(record);
     if (onRecord) onRecord(record);
   }
 
