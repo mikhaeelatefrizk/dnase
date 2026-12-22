@@ -316,7 +316,7 @@ $('clear').onclick=()=>{
 
 function endRun(note,error=false){
   const restore=[$('pause'),$('stop')].includes(document.activeElement);
-  release();run?.worker?.terminate();run=null;render();
+  release();clearTimeout(run?.paintTimer);run?.worker?.terminate();run=null;render();
   message('rate',note,error);
   show('activity',true);show('progress',false);
   $('activeFile').textContent='';
@@ -358,12 +358,28 @@ function runFile(){
   const active={entry,id:run.index,paused:false,bytes:0,t0:performance.now(),pauseMs:0};
   job=active;
   const current=run;
-  $('activeFile').textContent='File '+count(number)+' of '+count(entries.length)+' · '+readable(entry.file.name);
-  $('rate').textContent='Starting…';
-  $('pause').textContent='Pause';$('pause').disabled=false;
-  show('progress',true);$('progress').value=0;
-  if(current.index===1||performance.now()-current.last>500){
-    current.last=performance.now();
+  // For a burst of small files, repaint the progress controls at most ten
+  // times per second. Updating the native progress bar for every empty
+  // file can force WebKit to wait a frame before delivering the next result.
+  function paintFile(){
+    current.lastPaint=performance.now();
+    active.visible=true;
+    $('activeFile').textContent='File '+count(number)+' of '+count(entries.length)+' · '+readable(entry.file.name);
+    $('rate').textContent='Starting…';
+    $('pause').textContent='Pause';$('pause').disabled=false;
+    show('progress',true);$('progress').value=0;
+  }
+  active.paint=paintFile;
+  if(current.items.length<=perPage||active.t0-current.lastPaint>=100||entry.file.size>=2*1024*1024)paintFile();
+  else if(current.paintTimer==null){
+    // If a small read stalls, identify the file even without a progress event.
+    current.paintTimer=setTimeout(()=>{
+      current.paintTimer=null;
+      if(run===current&&job&&!job.visible)job.paint();
+    },100);
+  }
+  if(current.index===1||active.t0-current.last>500){
+    current.last=active.t0;
     if(current.index===1||!$('list').contains(document.activeElement))render();
     else update();
   }
@@ -406,6 +422,10 @@ function runFile(){
         endRun('The file checker sent an unexpected response. Reload this page and retry.',true);return;
       }
       const now=performance.now();
+      if(!active.visible){
+        if(type==='progress'&&now-current.lastPaint<100)return;
+        paintFile();
+      }
       if(type==='paused'){
         active.waiting=false;
         active.paused=true;active.hold=now;
@@ -439,7 +459,7 @@ $('start').onclick=()=>{
   if(!items.length)return;
   invalidate();
   $('progress').value=0;
-  run={items,index:0,errors:0,last:0,hold:false,worker:null};
+  run={items,index:0,errors:0,last:0,lastPaint:-Infinity,hold:false,worker:null};
   status('Reading locally. Leave this tab open.');
   runFile();
   if(run)focus($('pause'));
@@ -448,11 +468,12 @@ $('pause').onclick=()=>{
   if(!run||job?.waiting)return;
   if(!job){
     if(!run.hold)return;
-    run.hold=false;run.last=-Infinity;
+    run.hold=false;run.last=run.lastPaint=-Infinity;
     status('Reading locally. Leave this tab open.');
     runFile();
     return;
   }
+  if(!job.visible)job.paint();
   run.hold=!job.paused;
   job.waiting=true;
   tick(job);

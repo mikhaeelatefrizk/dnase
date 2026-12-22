@@ -717,6 +717,21 @@ test('file queue: jump to unreadable entries across pages, wrap and update after
   assert.equal($('saveList').disabled,false);
 });
 
+test('file queue: the throttled status identifies a slow small file and never overwrites Stop', async t => {
+  const page = await filesPage(t), { $ } = page;
+  page.pick(Array.from({length:30},(_,i)=>fileOf('', 'small'+(i+1))));
+  $('start').click();
+  for(let i=1;i<9;i++)page.answer({type:'done',digest:A});
+  page.tick(200);
+  assert.match($('activeFile').textContent,/File 9 of 30 .*small9/);
+  page.answer({type:'done',digest:A});
+  $('stop').click();
+  page.tick(300);
+  assert.equal($('activeFile').textContent,'');
+  assert.match($('rate').textContent,/Stopped/);
+  assert.match($('summary').textContent,/9 of 30 checked/);
+});
+
 test('file checker reuses a worker without carrying over bytes or stale controls', async () => {
   const out=[];
   let closed=false;
