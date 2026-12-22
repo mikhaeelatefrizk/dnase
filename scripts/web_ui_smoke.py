@@ -318,6 +318,31 @@ def exercise(browser, base, path, drafts=False):
         expect(page.locator(target)).to_be_focused()
         expect(page.locator('#open-index')).to_have_attribute('aria-expanded','false')
         shape(page, 'mobile anchor')
+        if path == '/files':
+            page.locator('#open-index').click()
+            page.set_viewport_size({'width':852,'height':393})
+            expect(page.locator('#mobile-index')).to_be_visible()
+            page.locator('#mobile-index a[href="#copies"]').click()
+            expect(page.locator('#copies')).to_be_focused()
+            # Reproduce a late Safari toolbar movement by putting the target
+            # under the bar after the native fragment navigation has completed.
+            page.evaluate('''() => {
+                const top = document.querySelector('#copies').getBoundingClientRect().top;
+                window.scrollBy({top:top - 12, behavior:'instant'});
+            }''')
+            visible = '''() => document.querySelector('#copyTitle').getBoundingClientRect().top >=
+                document.querySelector('.topbar').getBoundingClientRect().bottom - 1'''
+            page.wait_for_function(visible,timeout=3000)
+            check(page.evaluate("() => document.querySelector('#copyTitle').getBoundingClientRect().bottom < innerHeight"),
+                  'Landscape destination is below the viewport')
+            # A wheel gesture must immediately release the destination.
+            page.evaluate('''() => {
+                window.dispatchEvent(new WheelEvent('wheel',{deltaY:80}));
+                const top = document.querySelector('#copies').getBoundingClientRect().top;
+                window.scrollBy({top:top-8, behavior:'instant'});
+                window.dispatchEvent(new Event('scrollend'));
+            }''')
+            check(not page.evaluate(visible), 'User scroll was overridden')
         if drafts:
             state=page.locator('#draftState')
             expect_draft(state,'Session only')

@@ -22,7 +22,7 @@ Release 12 of the web edition added a **Sequence tools** page (FASTA and FASTQ s
 
 | Feature | Hosted web edition | GitHub release |
 | --- | --- | --- |
-| Version | Release 13, build `dnase-web-20261222.2` | Standalone v0.1.0 |
+| Version | Release 13, build `dnase-web-20261222.3` | Standalone v0.1.0 |
 | Workspace and report schema | `0.2.0` | `0.1.0` |
 | Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
 | Opening a workspace | Reads both schemas | Use `0.1.0` files |
