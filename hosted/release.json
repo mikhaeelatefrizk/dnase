@@ -2,7 +2,7 @@
   "name": "DNAse",
   "edition": "Hosted web",
   "siteVersion": 13,
-  "build": "dnase-web-20261222.5",
+  "build": "dnase-web-20261222.6",
   "date": "2026-12-22",
   "site": "https://dnase.vercel.app/",
   "guide": "https://dnase.vercel.app/guide",
@@ -32,7 +32,7 @@
     "fromBuild": "dnase-web-20261216.1",
     "fromManifestDated": "2026-12-16",
     "repeatedOnThisBuild": false,
-    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.5, whose file reading and workspace export code is different. They are not a measurement of this release.",
+    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.6, whose file reading and workspace export code is different. They are not a measurement of this release.",
     "figures": {
       "scope": "Local Windows Chromium 148. Browser download, disk check, then browser reopen and full-file hash of a container with inert bytes and two fictional notes. Excludes domain processing, hosted UI and physical mobile devices.",
       "timingsInSeconds": [
@@ -99,8 +99,8 @@
       "bytes": 11025
     },
     "core/genbank.js": {
-      "sha256": "a34a7730083139c83b339f2314756c4680517467623b92e5bc9e3d153e2b8cbf",
-      "bytes": 41121
+      "sha256": "611b01fc7081f38ebfd59a172590f74c3a9778ebed8920a4723f1bc3f8542bc5",
+      "bytes": 43055
     },
     "core/matrices.js": {
       "sha256": "df94b177ef93e8bd3176837832aff4ea5f2b1b610c6061ea45f642a54c9985f5",
@@ -155,12 +155,12 @@
       "bytes": 10529
     },
     "core/workspace-format.md": {
-      "sha256": "f3282f3fe1dfeb62dd0b67cc62166256c73213fb2a0695d6a9fbc9115d9b2b99",
-      "bytes": 12979
+      "sha256": "1fcca395a3bfba362ead08b64fff50d6dc59cfe40daaa3f701b0670aba2d2ca9",
+      "bytes": 13423
     },
     "core/workspace.js": {
-      "sha256": "3ead828be734a3224f77e1a26570a20b7635a117c0ddc49db1e10af03c25013b",
-      "bytes": 48931
+      "sha256": "7d753d8813b7b0b8e67d3333e15c91b60c25b7ce9173deb3e851fdeb30585a84",
+      "bytes": 51841
     },
     "device-draft.js": {
       "sha256": "d09d1eacbb958a333c29e1d66984e4bbbbc719419a917060b421270a2b6f5562",
@@ -211,8 +211,8 @@
       "bytes": 4867
     },
     "guide.html": {
-      "sha256": "1163f70d2f1bb2a6e321223aa0501fdc3905b3849028b4ceaf195fc49d627557",
-      "bytes": 47395
+      "sha256": "91d30448b9f96fd3f638f1c5e96b6ed24f7280d40049d7acf3f5b4eb66dfef3c",
+      "bytes": 47710
     },
     "helix.webp": {
       "sha256": "0075787e5e4892c8fb8e6f7449f50068f6749fcef9c217326b4754cb460f46fb",
@@ -227,16 +227,16 @@
       "bytes": 37362
     },
     "inspect-worker.js": {
-      "sha256": "54c1301f022af89d841fa3d927c15f78ccd12802bbf68343b79e98fdd022db0a",
-      "bytes": 7189
+      "sha256": "857574ef0516c325604bb5d8bfbc7ab769926a9799b84ba4136850380947ab90",
+      "bytes": 8764
     },
     "inspect.css": {
       "sha256": "28826d7d223666f4bfd59dd86a35b9c38bebd34b1498336cfafc53510cec7abc",
       "bytes": 1950
     },
     "inspect.js": {
-      "sha256": "f2d353d0d653fc82e65c81bc61cd4439c2773bd9185bf31fbe5889ba6be5c2ec",
-      "bytes": 12178
+      "sha256": "bf6c40c4c1f084be0fd281d795890f8856aef441614fd2d7e4550161bbacc592",
+      "bytes": 13386
     },
     "navigation.js": {
       "sha256": "cd46b79a5aa3635a104261c179c6bd6e2c6fd5622d482cd48dc358fc0950219f",

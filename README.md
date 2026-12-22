@@ -22,7 +22,7 @@ Release 12 of the web edition added a **Sequence tools** page (FASTA and FASTQ s
 
 | Feature | Hosted web edition | GitHub release |
 | --- | --- | --- |
-| Version | Release 13, build `dnase-web-20261222.5` | Standalone v0.1.1 |
+| Version | Release 13, build `dnase-web-20261222.6` | Standalone v0.1.1 |
 | Workspace and report schema | `0.2.0` | `0.1.0` |
 | Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
 | Opening a workspace | Reads both schemas | Use `0.1.0` files |
@@ -72,7 +72,7 @@ Not supported: FASTQ, BAM/CRAM, VCF, GenBank, GFF/BED import, compressed files, 
 
 ## Data handling
 
-**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. Both editions use a 256 MiB estimated index budget. Longer headers take more space. The web edition verifies original workbench reports up to 320 MiB and accepts checksum lists up to 32 MiB. The separate read-only inspector accepts metadata reports up to 128 MiB. Browser and device resources may constrain both tools earlier. The older standalone v0.1.0 cannot reopen files above 8 GiB or 10,000 records. Keep your original file and export notes separately.
+**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. Both editions use a 256 MiB estimated index budget. Longer headers take more space. The web edition verifies original workbench reports up to 320 MiB and accepts checksum lists up to 32 MiB. The read-only inspector accepts metadata reports up to 128 MiB. It preserves full parsed identifiers in downloads and marks shortened previews. A standalone report lacks a report checksum. Its structure can be checked, but its contents remain unverified. Browser and device resources may constrain both tools earlier. The older standalone v0.1.0 cannot reopen files above 8 GiB or 10,000 records. Keep your original file and export notes separately.
 
 **On the hosted site**, select **Remember this draft** on a trusted device to keep one unencrypted draft of up to 1 MiB in this browser profile. It stores saved notes, the unfinished label, selection and file checksum. Keep the matching original file. Pausing leaves the stored copy in place. **Remove draft** clears that copy and leaves your open work and downloads intact. Clearing site data can erase the draft.
 

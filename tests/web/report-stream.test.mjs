@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { distURL } from './site.mjs';
+import { makeReport as standaloneReport } from '../../docs/core/workspace.js';
 const W = await import(new URL('core/workspace.js', distURL));
 const row = { id:'first', length:1, counts:{A:0,C:0,G:0,T:0,ambiguity:1} };
 const options = { filename:'شاشة 🔎.txt', sha256:'a'.repeat(64), sourceBytes:77 };
@@ -50,12 +51,14 @@ test('large-file reader also checks formatted exports and fails on incomplete or
   assert.equal(W.verifyReportIntegrity(JSON.parse(raw)),'verified');
 });
 
-test('the backup worker rejects repeated fields without echoing the contents on either side of 32 MiB', async t => {
+async function backupChecks(t) {
   const posts = [];
   const previous = globalThis.self;
   t.after(() => { if (previous === undefined) delete globalThis.self; else globalThis.self = previous; });
   globalThis.self = {postMessage: value => posts.push(value)};
-  await import(new URL('backup-worker.js', distURL));
+  const url = new URL('backup-worker.js', distURL);
+  url.searchParams.set('case', t.name);
+  await import(url);
   const check = async (...parts) => {
     posts.length = 0;
     const file = new File(parts, 'copy.json');
@@ -64,6 +67,11 @@ test('the backup worker rejects repeated fields without echoing the contents on 
     assert.equal(answer.request, 42);
     return answer;
   };
+  return {check, posts};
+}
+
+test('the backup worker rejects repeated fields without echoing the contents on either side of 32 MiB', async t => {
+  const {check, posts} = await backupChecks(t);
   const make = records => JSON.stringify(W.makeReport({...options,records},notes));
   const alter = raw => raw.replace('"id":"first"', '"id":"secret-label","id":"first"');
   const original = make([row]);
@@ -89,4 +97,50 @@ test('the backup worker rejects repeated fields without echoing the contents on 
     await reject(changed,pad(changed));
   }
   assert.equal((await check('{"kind":"dnase-notes"}')).result.kind,'notes');
+});
+
+test('standalone exports stay unchecked across the 32 MiB worker boundary', async t => {
+  const {check,posts} = await backupChecks(t);
+  const write = records => JSON.stringify(standaloneReport({...options,records},notes))+'\n';
+  const small = await check(write([row]));
+  assert.equal(small.result.state,'legacy-unchecked');
+  // Use the actual standalone serializer and inert labels, with no file bodies.
+  const records = Array.from({length:100000},(_,i)=>i ? {...row,id:String(i).padStart(128,'x')} : row);
+  const blob = new Blob([write(records)]);
+  assert.ok(blob.size > 32*1024**2);
+  t.diagnostic(records.length+' standalone labels, '+blob.size+' bytes');
+  const answer = await check(blob);
+  assert.equal(answer.type,'ready');
+  assert.deepEqual(answer.result, {kind:'report',state:'legacy-unchecked',sha256:options.sha256,count:1});
+  assert.equal(posts.filter(m=>m.type==='progress').length, Math.ceil(blob.size/262144));
+  assert.doesNotMatch(JSON.stringify(posts),/tag \{text\}/);
+});
+
+test('legacy checks reject inconsistent summaries, mixed versions and partial web envelopes', async()=>{
+  const legacy = standaloneReport({...options,records:[row,{...row,id:'other'}]},notes);
+  const modern = W.makeReport({...options,records:[row]},notes);
+  const copy = report => new Blob([JSON.stringify(report)]);
+  for(const change of [
+    r=>{r.version='0.2.0';}, r=>{r.sourceBytes=0;}, r=>{r.build=W.BUILD;},
+    r=>{r.createdUTC=modern.createdUTC;}, r=>{r.revision=null;}, r=>{r.integrity=null;},
+    r=>{r.counts.records++;}, r=>{r.counts.length++;}, r=>{r.records.pop();},
+    r=>{r.identifiers.records.reverse();}, r=>{r.records[1].id=r.identifiers.records[1]='first';},
+    r=>{r.identifiers.annotations[0]='missing';}, r=>{r.annotations[0].recordId='missing';},
+    r=>{r.annotations[0].end++;}, r=>{r.records[0].description='web-only';},
+    r=>{delete r.rawFingerprint;}, r=>{delete r.annotations;}
+  ]) {
+    const bad = structuredClone(legacy);
+    change(bad);
+    assert.throws(()=>W.verifyReportIntegrity(bad),String(change));
+    await assert.rejects(W.verifyLargeReport(copy(bad)),String(change));
+  }
+  delete modern.integrity;
+  for (const version of ['0.2.0','0.1.0']) {
+    modern.version=version;
+    assert.throws(()=>W.verifyReportIntegrity(modern));
+    await assert.rejects(W.verifyLargeReport(copy(modern)));
+  }
+  const ambiguous = JSON.stringify(legacy).replace('"id":"first"', '"id":"alternate","id":"first"');
+  await assert.rejects(W.verifyLargeReport(new Blob([ambiguous])));
+  await assert.rejects(W.verifyLargeReport(copy(legacy).slice(0,-1)));
 });

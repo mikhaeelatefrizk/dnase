@@ -80,6 +80,23 @@ function task(kind, start, finish, dispose) {
   return { run, clear };
 }
 
+const segments = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+function identifierLabel({ id, record }) {
+  if (typeof id !== 'string') return id;
+  const points = id.length > 256 ? Array.from(id.slice(0, 2 * 257)) : null;
+  const clipped = points && points.length > 256;
+  let prefix = id;
+  if (clipped) {
+    const end = points.slice(0, 256).join('').length;
+    // If the cut falls within a grapheme, omit that whole cluster. Browsers
+    // without Segmenter still stop at a complete Unicode code point.
+    const cluster = segments?.segment(id).containing?.(end);
+    prefix = id.slice(0, cluster?.index ?? end);
+  }
+  const safe = prefix.replace(/[\p{Cc}\p{Bidi_Control}]/gu, '�');
+  if (!clipped && safe === id) return id;
+  return safe + (clipped ? '…' : '') + ' [record ' + count(record) + ' preview]';
+}
 let detachInspector;
 function showRecords(report) {
   const { records, features, issues, problemsDropped, reportFile, pageOffsets } = report;
@@ -94,7 +111,8 @@ function showRecords(report) {
   $('inspectSummary').textContent = count(length) + (length === 1 ? ' record' : ' records') +
     ' · ' + count(features) + ' features · ' + (total === 0 ? 'No structural issues found' :
     count(total) + (total === 1 ? ' issue' : ' issues') + (total > 20 ? ' (first 20 shown)' : '')) +
-    (problemsDropped ? '. ' + count(problemsDropped) + ' additional issues omitted from the download.' : '');
+    (problemsDropped ? '. ' + count(problemsDropped) + ' additional issues omitted from the download.' : '') +
+    (report.idPreviews ? ' · Marked IDs are previews. Download the JSON for the full identifiers.' : '');
   const table = $('inspectTable'), range = $('inspectRange'), field = $('inspectPage');
   const prev = $('inspectPrev'), next = $('inspectNext'), first = $('inspectFirst'), last = $('inspectLast');
   const go = $('inspectGo');
@@ -112,7 +130,7 @@ function showRecords(report) {
         items.some((item, i) => item.record !== begin + i + 1)) throw new Error('Missing page rows.');
     const rows = items.map(item => {
       const row = document.createElement('tr');
-      for (const value of [item.record, item.id, item.declared, item.read, item.unit, item.features, item.complete ? 'Present' : 'Missing']) {
+      for (const value of [item.record, identifierLabel(item), item.declared, item.read, item.unit, item.features, item.complete ? 'Present' : 'Missing']) {
         const cell = document.createElement('td');
         cell.textContent = typeof value === 'number' ? count(value) : value ?? 'Unknown';
         row.append(cell);
@@ -150,10 +168,13 @@ function showRecords(report) {
       return;
     }
     const start = pageOffsets[index * 2], end = pageOffsets[index * 2 + 1];
-    if (end <= start || end > reportFile.size || end - start > 128 * 1024) { failed(); return; }
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+        start < 0 || end <= start || end > reportFile.size) { failed(); return; }
     table.setAttribute('aria-busy', 'true');
     range.textContent = 'Loading page ' + count(index + 1) + '…';
     try {
+      const source = end - start > 128 * 1024 ? report.previewPages?.[index] : reportFile.slice(start, end);
+      if (!(source instanceof Blob) || !source.size || source.size > 128 * 1024) { failed(); return; }
       const reader = pending = new FileReader();
       reader.onload = () => {
         if (pending !== reader) return;
@@ -165,7 +186,7 @@ function showRecords(report) {
       };
       reader.onerror = reader.onabort = () => { if (pending === reader) failed(); };
       timer = setTimeout(failed, 30000);
-      reader.readAsText(reportFile.slice(start, end), 'utf-8');
+      reader.readAsText(source, 'utf-8');
     } catch { failed(); }
   }
   first.onclick = () => visit(0, first);

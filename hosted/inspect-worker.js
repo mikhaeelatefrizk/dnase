@@ -32,16 +32,21 @@ export async function comparePair({ a, b, alphabet, mode }, progress = () => {})
   return { alphabet, mode, startA, startB, endA, endB, alignedA, alignedB, markup, identities, gaps, score, length };
 }
 
-// Only the first page and the first 20 issues cross to the UI as objects.
-// UTF-8 byte ranges index the other pages in the actual JSON download. One
-// page holds at most 25 small objects. Combine pages into larger Blob parts
-// to avoid retaining thousands of individual Blobs on phones.
-const PAGE_ROWS = 25;
+// Ordinary pages are UTF-8 ranges in the exact download. An unusually long
+// identifier can make a page too large for a UI read. Only those pages need
+// an extra preview Blob (fewer than 1,024 for a 128 MiB report).
+const PAGE_ROWS = 25, PAGE_BYTES = 128 * 1024, ID_POINTS = 256;
+function boundedRow(row) {
+  if (row.id.length <= ID_POINTS) return row;
+  // Keep a complete extra code point so the renderer can detect clipping.
+  const prefix = Array.from(row.id.slice(0, 2 * (ID_POINTS + 1))).slice(0, ID_POINTS + 1);
+  return { ...row, id: prefix.join('') };
+}
 export const MAX_REPORT_BYTES = 128 * 1024 * 1024;
 function reportWriter(limit) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_REPORT_BYTES) fail('Invalid report budget.');
-  const encoder = new TextEncoder(), blocks = [], offsets = [];
-  let pending = [], pendingBytes = 0, bytes = 0, page = [], first;
+  const encoder = new TextEncoder(), blocks = [], offsets = [], previewPages = {};
+  let pending = [], pendingBytes = 0, bytes = 0, page = [], first, pageStart, batch = [], idPreviews = 0;
   function flush() {
     if (!pending.length) return;
     blocks.push(new Blob(pending));
@@ -57,21 +62,49 @@ function reportWriter(limit) {
     bytes += data.length;
     if (pendingBytes >= CHUNK) flush();
   }
+  function writeBatch() {
+    if (!batch.length) return;
+    if (bytes !== pageStart) append(',');
+    append(JSON.stringify(batch).slice(1, -1));
+    batch = [];
+  }
   function writePage() {
     if (!page.length) return;
-    if (offsets.length) append(',');
-    const text = JSON.stringify(page);
-    // Break any reference from a short identifier to the large input chunk.
-    if (!first) first = JSON.parse(text);
-    offsets.push(bytes);
-    append(text.slice(1, -1));
-    offsets.push(bytes);
+    writeBatch();
+    // Detach the first page from the input chunks. Subsequent previews use
+    // the same comma-separated row format as a slice of the JSON report.
+    if (!first) first = JSON.parse(JSON.stringify(page));
+    else if (bytes - pageStart > PAGE_BYTES) {
+      previewPages[offsets.length / 2] = new Blob([JSON.stringify(page).slice(1, -1)]);
+    }
+    offsets.push(pageStart, bytes);
     page = [];
   }
   append('{"build":' + JSON.stringify(BUILD) + ',"records":[');
   return {
     add(row) {
-      page.push(row);
+      if (!page.length) {
+        if (offsets.length) append(',');
+        pageStart = bytes;
+      }
+      // Never retain a whole page of large source identifiers or stringify
+      // them together. Write long strings in surrogate-safe JSON fragments.
+      if (row.id.length > 4096) {
+        writeBatch();
+        if (bytes !== pageStart) append(',');
+        const { id, ...rest } = row;
+        append(JSON.stringify(rest).slice(0, -1) + ',"id":"');
+        for (let from = 0, end; from < id.length; from = end) {
+          end = Math.min(from + 4096, id.length);
+          if (end < id.length && /[\uD800-\uDBFF]/.test(id[end - 1])) end--;
+          append(JSON.stringify(id.slice(from, end)).slice(1, -1));
+        }
+        append('"}');
+      } else batch.push(row);
+      const preview = boundedRow(row);
+      if ((preview.id.length > ID_POINTS && Array.from(preview.id).length > ID_POINTS) ||
+          /[\p{Cc}\p{Bidi_Control}]/u.test(preview.id)) idPreviews++;
+      page.push(preview);
       if (page.length === PAGE_ROWS) writePage();
     },
     finish(totals, problems) {
@@ -90,7 +123,7 @@ function reportWriter(limit) {
       const reportFile = new Blob(blocks, { type: 'application/json' });
       if (reportFile.size !== bytes) fail('Unable to prepare the full report. Try a smaller input.');
       return { ...totals, records: first, issues, issueCount: problems.length,
-        pageOffsets: Uint32Array.from(offsets), reportFile };
+        pageOffsets: Uint32Array.from(offsets), previewPages, idPreviews, reportFile };
     }
   };
 }
@@ -103,7 +136,6 @@ export async function inspectFile(file, progress = () => {}, maxReportBytes = MA
     keepSequence: false, keepRecords: false,
     onMetadata(row) {
       features += row.features;
-      row.id = display(row.id, 256);
       writer.add(row);
     }
   });

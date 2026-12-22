@@ -4,6 +4,10 @@ Version 0.1.1 keeps workspace format 0.1.0. The new synthetic collection tests c
 
 Run `npm run verify` and `python -B scripts/standalone_records.py --root docs` from this checkout with Playwright and Chromium installed. Use `--engine firefox` or `--engine webkit` for those browsers. The opt-in benchmark below has its own fixture size limit.
 
+## Web file reader
+
+In build dnase-web-20261222.6 the low-level reader uses storage limits in place of a fixed record count. The web inspector streams metadata into a report of up to 128 MiB. Its pages contain at most 25 previews. The full JSON retains parsed identifiers. For other callers, retaining records has a separate estimated 256 MiB metadata budget and up to 268,435,456 characters of retained sequence text in total. The metadata estimate counts objects, fields, array entries and string lengths. It cannot guarantee browser heap usage. The per-record safeguards still apply. Callers retaining streamed objects themselves must account for their own storage.
+
 ## Historical results for v0.1.0
 
 The acceptance criteria are intentionally observable: the bundled example must match independent expected counts; public exports must use the same scientific units as the screen; a rejected restore must leave the open workspace intact. A passing suite is not proof of absence of defects, a security certification or clinical validation.

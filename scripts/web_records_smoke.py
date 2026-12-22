@@ -169,6 +169,28 @@ def exercise(browser, base, root, total, wide):
         assert details['build'] == build and len(details['records']) == total
         assert all(row['id'] == f'ID{i}' and row['record'] == i
                    for i, row in enumerate(details['records'], 1))
+        # Shared long prefixes, an astral symbol at the display boundary,
+        # and a page whose full JSON is bigger than the bounded page read.
+        shared = 'x'*255 + '\U0001f9ed'
+        names = [shared + '-' + str(i) + ('y'*6000 if 26 <= i <= 50 else '')
+                 for i in range(1,52)]
+        labels = ''.join(f'LOCUS       ITEM 0 bp\nACCESSION   {value}\nORIGIN\n//\n'
+                         for value in names)
+        loc('#inspectFile').set_input_files(dict(name='labels.gb',mimeType='text/plain',
+                                                  buffer=labels.encode('utf8')))
+        expect(loc('#inspectSummary')).to_contain_text('51 records')
+        expect(loc('#inspectSummary')).to_contain_text('full identifiers')
+        for number in (1,26,51,26,1):
+            loc('#inspectPage').fill(str((number-1)//25+1))
+            loc('#inspectGo').click()
+            cell = loc('#inspectRows tr').first.locator('td').nth(1)
+            expect(cell).to_have_text(f'{shared}… [record {number} preview]')
+            assert_fit()
+        checked = json.loads(save('#inspectSave'))
+        assert [r['id'] for r in checked['records']] == names
+        print(json.dumps(dict(stage='long identifiers',engine=browser.browser_type.name,
+                              build=build,rows=51,exact=True,public=base.startswith('https:'),
+                              passed=True)),flush=True)
         loc('#inspectFile').set_input_files(dict(name='invalid.gb', mimeType='text/plain',
                                                   buffer=b'\xff\xfe\xff\xfe'))
         expect(loc('#inspectStatus')).to_have_attribute('data-error', 'yes')
