@@ -164,6 +164,17 @@ function unsupported(text, line) {
  */
 export function decodeList(text) {
   boundText(text);
+  return parseList(text);
+}
+
+// The file limit counts input bytes, including any BOM. decodeListText
+// enforces it before decoding. Re-encoding a valid UTF-16 file as UTF-8
+// could both exceed that size and allocate another copy unnecessarily.
+export function decodeListBytes(bytes) {
+  return parseList(decodeListText(bytes));
+}
+
+function parseList(text) {
   const body = text.replace(/^\uFEFF/, '');
   if (body.trimStart().startsWith('{')) {
     try { return decodeJSON(body); }
@@ -301,8 +312,8 @@ export function matchQueue(expected) {
       const start = page * 12;
       if (group === 'extra') return extra.slice(start, start + 12);
       return missing.slice(start, start + 12).map(index => {
-        const {name,line,digest} = expected[index];
-        return {index, line, digest, name: name?.slice(0, 243)};
+        const {name,line,digest,size} = expected[index];
+        return {index, line, digest, size, name: name?.slice(0, 243)};
       });
     },
   };
@@ -319,7 +330,7 @@ export function listSession(send) {
       if (data.type === 'start') {
         mode = data.mode;
         if (mode === 'check') {
-          job = matchQueue(decodeList(decodeListText(data.bytes)));
+          job = matchQueue(decodeListBytes(data.bytes));
         } else {
           names = mode === 'sums' ? new Set() : null;
           job = listWriter(mode === 'sums', data.names);

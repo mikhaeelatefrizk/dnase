@@ -11,6 +11,10 @@
 
 ## Hosted web release 13 · 2026-12-22
 
+- Build nine includes every detected issue in a successful inspection report and shows the first 20 on screen. The 128 MiB report limit includes issue details. If the report is too large, the inspector offers no partial download.
+- Annotation imports continue past 10,000 skipped lines. The summary counts all skipped lines and groups reasons from the first 10,000. The 8 MiB file limit and 1,000 annotation capacity still apply.
+- The 32 MiB checksum list limit applies to the original bytes on import and the encoded bytes on export. This keeps UTF-16 lists within the import limit even when the same text would be larger in UTF-8.
+
 - Build eight makes **Export notes only** available while the original file is open. It rejects duplicate JSON fields in notes and workspace metadata. It keeps the checksum queue paused between files if the current file finishes first. Choose **Show unreadable file** to find an entry that needs attention.
 
 - Build five verifies original workbench reports up to 320 MiB and checks large downloads in chunks. The limit for checksum lists is now 32 MiB. The record selector fits long IDs on narrow WebKit screens.

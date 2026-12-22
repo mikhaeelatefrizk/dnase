@@ -68,7 +68,9 @@
 //   without its closing quote, and a record with no sequence. Warnings: lines
 //   that were not understood and were ignored, a join that goes back across
 //   the start of a linear sequence, and similar. At most 10,000 problems are
-//   kept; problemsDropped counts the rest. A file that is not GenBank at all,
+//   retained by default, with the remainder counted in problemsDropped.
+//   Metadata-only callers may stream all diagnostics to onProblem instead.
+//   A file that is not GenBank at all,
 //   or breaks a limit in GENBANK_LIMITS, throws GenBankError with the line.
 //   formatProblem(problem) gives one plain sentence with record and line.
 //
@@ -323,11 +325,14 @@ function retainedCost(value) {
  * anywhere. finish() returns { records, problems, problemsDropped, lines }.
  * progress() returns { lines, characters, records }.
  */
-export function createGenBankReader({ keepSequence = true, onRecord = null, onMetadata = null, keepRecords = onRecord === null, maxSequenceBases = GENBANK_LIMITS.sequenceBases,
+export function createGenBankReader({ keepSequence = true, onRecord = null, onMetadata = null, onProblem = null, keepRecords = onRecord === null, maxSequenceBases = GENBANK_LIMITS.sequenceBases,
   maxCollectionBytes = GENBANK_LIMITS.collectionBytes } = {}) {
   if (onRecord !== null && typeof onRecord !== 'function') throw new TypeError('onRecord must be a function');
   if (onMetadata !== null && (typeof onMetadata !== 'function' || onRecord !== null || keepRecords !== false || keepSequence !== false)) {
     throw new TypeError('Metadata-only inspection requires a callback, no record collection and no sequence collection.');
+  }
+  if (onProblem !== null && (!onMetadata || typeof onProblem !== 'function')) {
+    throw new TypeError('Streaming problems requires a metadata-only reader and a callback.');
   }
   if (!Number.isSafeInteger(maxSequenceBases) || maxSequenceBases < 1 || maxSequenceBases > GENBANK_LIMITS.sequenceBases) {
     throw new TypeError(`maxSequenceBases must be a whole number from 1 to ${number(GENBANK_LIMITS.sequenceBases)}`);
@@ -348,6 +353,10 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, onMe
   function problem(record, line, message, severity = 'error') {
     const item = { severity, record: record ? record.index : null, id: null, line,
       message: message.length > 512 ? message.slice(0, 512) + '…' : message };
+    if (onProblem) {
+      onProblem(item);
+      return item;
+    }
     if (problems.length >= GENBANK_LIMITS.problems) { problemsDropped += 1; return item; }
     // Detached diagnostic text cannot pin a much larger source string.
     if (!keepRecords) item.message = [...item.message].join('');

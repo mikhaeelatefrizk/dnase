@@ -1,6 +1,6 @@
 import { History, packCheckedWorkspace, unpackWorkspace, validateFilename, validateRestore, makeReport, reportDownload,
   historyMessage, pageMarks, packNotes, attachNotes, hasVisibleText,
-  toBed, toGff3, parseFeatures, describeSkipped, bedInexact } from './core/workspace.js';
+  toBed, toGff3, parseFeaturesAsync, describeSkipped, bedInexact } from './core/workspace.js';
 import { FASTA_LIMITS, summarizeRecords, intervalHeader, sourceChanged, unsupportedInput } from './core/fasta.js';
 import { parseMotif, translate, GENETIC_CODES } from './core/seqtools.js';
 import { mountRecovery, recoverNotes } from './device-draft.js';
@@ -277,6 +277,7 @@ async function openInput(file = null, draft = null) {
     (active.lost ? ' and use Export notes only.' : ', add any draft label and export the workspace.'))) return;
   const initiator = document.activeElement;
   const restoreFocus = ['sampleBtn','importBtn','practiceAction','reopenCopy','readerRetry'].includes(initiator?.id);
+  cancelFeatureImport();
   care.beforeOpen(); dismissReader();
   const token = { controller: new AbortController(), reader: null, file, draft }; pending = token;
   $('progress').value = 0; busy(true); status('Opening local input…');
@@ -537,7 +538,7 @@ function act(fn, text) {
   try {
     // A full history drops its oldest step to take a new one. Say so, as that step can no longer be undone.
     const history = active.history, before = history.dropped;
-    fn(); renderAnnotations(); void draw();
+    fn(); cancelFeatureImport(); renderAnnotations(); void draw();
     const dropped = history.dropped - before;
     status((typeof text === 'function' ? text() : text) + (dropped
       ? ` The history holds 1,000 steps, so ${dropped === 1 ? 'its oldest step was' : `its ${fmt(dropped)} oldest steps were`} dropped and can no longer be undone.` : ''));
@@ -963,34 +964,53 @@ $('exportBedBtn').onclick = () => exportFeatures(true);
 $('exportGffBtn').onclick = () => exportFeatures(false);
 $('importFeaturesBtn').onclick = () => $('featureInput').click();
 $('featureInput').onchange = e => { const [file] = e.target.files; e.target.value = ''; if (file) void importFeatures(file); };
+// Never commit an asynchronous preview against a replaced file or a changed history.
+let featureRead = null;
+function cancelFeatureImport() {
+  if (!featureRead) return;
+  featureRead = null;
+  featureSay('The workspace changed during the import. No labels from that file were added. Select it again to retry.', true);
+}
 async function importFeatures(file) {
-  const a = active;
+  const a = active, token = {};
+  featureRead = token;
+  const superseded = () => featureRead !== token || active !== a;
+  const cancelled = () => superseded() || !!pending || a.reader.closed;
   try {
     if (!a) throw Error('Open the FASTA that these features belong to first.');
     if (pending || a.reader.closed) throw Error('Wait for the open file to be readable, then try again.');
     if (/\.gtf$/i.test(file.name)) throw Error('GTF is not read. Use BED or GFF3.');
     if (file.size > 8 * 1024 * 1024) throw Error('A BED or GFF3 file is at most 8 MiB here.');
+    featureSay('Checking the annotation file. Changes will be applied together when the check finishes.');
+    let bytes;
+    try { bytes = await file.arrayBuffer(); }
+    catch { throw Error('Could not read the annotation file. Choose it again.'); }
+    if (superseded()) return;
+    if (bytes.byteLength !== file.size) throw Error('The annotation file changed during reading. Choose it again.');
     let text;
-    try { text = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()); }
+    try { text = new TextDecoder('utf-8', {fatal:true}).decode(bytes); }
     catch { throw Error('This file is not UTF-8 text.'); }
-    if (active !== a || pending) return;
     const format = /^\uFEFF?\s*##gff-version/.test(text) || /\.gff3?$/i.test(file.name) ? 'gff3' : 'bed';
     const kind = format === 'bed' ? 'BED' : 'GFF3';
-    const parsed = parseFeatures(text, { format, records: a.index.records, existing: a.history.items });
-    const added = parsed.annotations.length, skipped = parsed.skipped.length;
+    const parsed = await parseFeaturesAsync(text, { format, records: a.index.records, existing: a.history.items }, cancelled);
+    if (cancelled()) { if (!superseded()) cancelFeatureImport(); return; }
+    const added = parsed.annotations.length, skipped = parsed.skippedCount;
+    const reasons = skipped > parsed.skipped.length
+      ? 'Reasons below cover the first ' + fmt(parsed.skipped.length) + ' skipped lines. '
+      : 'The reasons are listed below. ';
     if (!parsed.features && !parsed.stopped) throw Error(`No feature line was found in this ${kind} file.`);
     if (!parsed.features) throw Error('This workspace already holds 1,000 annotations, which is the limit. Remove some before importing.');
-    const halted = !parsed.stopped ? '' : `Reading stopped at line ${fmt(parsed.stopped.line)}, because ` +
-      (parsed.stopped.reason === 'limit' ? 'the limit of 1,000 annotations was reached' : `${fmt(skipped)} lines could not be used`) +
-      '. That line and the lines after it were not read. ';
+    const halted = !parsed.stopped ? '' : 'Reading stopped at line ' + fmt(parsed.stopped.line) +
+      ', because the limit of 1,000 annotations was reached. That line and the lines after it were not read. ';
     const records = new Set(parsed.annotations.map(item => item.recordId)).size;
     const summary = `${file.name}, read as ${kind}: ${fmt(added)} of ${fmt(parsed.features)} feature line${parsed.features === 1 ? '' : 's'}${parsed.stopped ? ' that were read' : ''} became ` +
       `${added === 1 ? 'an annotation' : 'annotations'}${added ? ` on ${fmt(records)} record${records === 1 ? '' : 's'}` : ''}. ` +
       (format === 'bed' ? 'BED starts were raised by 1 to the 1-based coordinates of this page. ' : '') +
-      (skipped ? `${fmt(skipped)} line${skipped === 1 ? ' was' : 's were'} skipped. The reasons are listed below. ` : '') + halted +
+      (skipped ? `${fmt(skipped)} line${skipped === 1 ? ' was' : 's were'} skipped. ` + reasons : '') + halted +
       (added ? `The whole import is one Undo step.` : 'The open workspace is unchanged.');
     if (added) {
       const before = a.history.dropped;
+      featureRead = null;
       act(() => { a.history.addAll(parsed.annotations, kind); },
         `Imported ${fmt(added)} annotation${added === 1 ? '' : 's'} from ${file.name}, as one Undo step.${skipped ? ` ${fmt(skipped)} line${skipped === 1 ? ' was' : 's were'} skipped. See Annotation files for the reasons.` : ''}${halted ? ' ' + halted.trim() : ''}`);
       featureSay(summary + (a.history.dropped > before ? ' The history already held 1,000 steps, so its oldest step was dropped and can no longer be undone.' : ''), false, describeSkipped(parsed.skipped), !!parsed.stopped);
@@ -999,8 +1019,12 @@ async function importFeatures(file) {
       featureSay(summary, true, describeSkipped(parsed.skipped));
     }
   } catch (error) {
+    if (superseded()) return;
+    if (error.name === 'AbortError') { cancelFeatureImport(); return; }
     featureSay(`Features were not imported: ${error.message}${a ? ' The open workspace is unchanged.' : ''}`, true);
     status(`Features were not imported: ${error.message}`, true);
+  } finally {
+    if (featureRead === token) featureRead = null;
   }
 }
 

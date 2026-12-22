@@ -12,7 +12,7 @@ import { distDir, repoDir, siteText } from './site.mjs';
 
 const dist = distDir;
 const script = path.join(repoDir, 'scripts', 'make-release.mjs');
-const BUILD = 'dnase-web-20261222.8';
+const BUILD = 'dnase-web-20261222.9';
 const EARLIER = 'dnase-web-20261216.1';
 const KEY = 'measurementsFromEarlierBuild';
 // Stand-ins for a build this release knows nothing about. Written in two parts, as the tests may name only real builds.
@@ -142,7 +142,7 @@ test('guide: the file check is the per-block SHA-256 the engine does, not the ol
 
 test('guide: annotations, import and BED say what round 3 does', () => {
   assert.doesNotMatch(guide, /Each imported annotation is one Undo step/);
-  assert.match(guide, /Reading stops when 10,000 lines could not be used or when the limit of 1,000 annotations is reached.*The whole import is one Undo step\./);
+  assert.match(guide, /The summary counts every skipped line.*Reading continues until the end of the annotations or the limit of 1,000 annotations.*The whole import is one Undo step\./);
   const workspace = read('core/workspace.js');
   assert.match(workspace, /MAX_SKIPPED_LINES = 10_000;/);
   assert.match(workspace, /MAX_HISTORY = 1000;/);
@@ -250,13 +250,14 @@ test('format notes: workspace-format.md describes the round 3 exports that works
   }
   assert.equal(typeof workspace.History.prototype.addAll, 'function');
   assert.match(notes, /`addAll\(annotations, source\)` adds every annotation of one import as a single step/);
-  assert.match(notes, /`stopped` is then `\{ line, reason \}` with reason `skipped` or `limit`/);
+  assert.match(notes, /`stopped` is then `\{ line, reason \}` with reason `limit`/);
   assert.doesNotMatch(notes, /line number and reason for every line that was not used\)/);
   // What the notes say about `stopped` is what parseFeatures returns.
   const records = [{ id: 'r1', length: 100 }];
   const junk = 'r1\t5\t2\tbad\n'.repeat(10_050);
   const parsed = workspace.parseFeatures(junk, { format: 'bed', records, existing: [] });
-  assert.deepEqual(parsed.stopped, { line: 10_001, reason: 'skipped' });
+  assert.equal(parsed.stopped, null);
+  assert.equal(parsed.skippedCount, 10_050);
   assert.equal(parsed.skipped.length, 10_000);
   assert.equal(workspace.parseFeatures('r1\t1\t5\tok\n', { format: 'bed', records, existing: [] }).stopped, null);
   assert.deepEqual(workspace.bedInexact([{ id: 'a1', recordId: 'r1', start: 1, end: 2, label: '.' }]).map(a => a.label), ['.']);

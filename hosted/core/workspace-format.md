@@ -1,6 +1,6 @@
 # DNAse portable workspace and report format
 
-This guide applies to hosted build `dnase-web-20261222.8`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
+This guide applies to hosted build `dnase-web-20261222.9`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
 
 **Keep private copies private.** These downloads are unencrypted. Checksums can detect accidental changes. Someone able to rewrite a file can also regenerate its checksums. A passing check cannot establish authorship, independent validation, scientific accuracy or a trusted timestamp.
 
@@ -31,7 +31,7 @@ The framing remains unchanged. New metadata uses the following key order. Placeh
 ```json
 {
   "version": "0.2.0",
-  "build": "dnase-web-20261222.8",
+  "build": "dnase-web-20261222.9",
   "createdUTC": "2026-12-16T01:23:45.000Z",
   "filename": "example.txt",
   "sha256": "<64 lowercase hexadecimal characters>",
@@ -85,7 +85,13 @@ Annotations can leave and enter as plain feature files. These hold no sequence a
 
 `toBed(annotations)` writes one tab-separated line per annotation and no header. Labels are written as they are. A label can contain spaces, which a tool that splits BED on any whitespace will misread. `toGff3(annotations, records)` starts with `##gff-version 3` and one `##sequence-region` line per record that has an annotation. In column 1 every character outside `a-zA-Z0-9.:^*$@!+_?-|` is percent-encoded. In column 9 the tab, line ends, other control characters and `%`, `;`, `=`, `&` and `,` are percent-encoded. Other characters, including spaces and non-ASCII text, are written as UTF-8.
 
-`parseFeatures(text, { format, records, existing })` reads up to 8 MiB of BED or GFF3 text and returns `annotations` to add, `skipped` (line number and reason for every line that was read and not used), `features` (the number of feature lines read) and `stopped`. It changes nothing itself. Reading stops when 10,000 lines could not be used or when 1,000 annotations are reached. `stopped` is then `{ line, reason }` with reason `skipped` or `limit`: that line and the lines after it were not read and are not listed in `skipped`. Otherwise `stopped` is `null`. Blank lines and lines starting with `#` are ignored, as are BED `track` and `browser` lines. GFF3 must start with `##gff-version 3`, and reading stops at `##FASTA`. A line is skipped when its record is not in the open file, when its end is past the last base of the record, when the range is empty or not numeric, when the strand column is not valid, when the name cannot be a label, or when the same record, range, strand and label is already present. BED uses column 4 as the label, or `BED line N` when it is missing. GFF3 uses `Name`, then `ID`, then the type in column 3. Strands `+` and `-` are kept; `.` and `?` become not stated. Score, phase, source and every other attribute are not kept. Each line that is kept gets a new ID. `bedInexact(annotations)` returns the annotations whose label BED cannot carry exactly: a label that is only `.`, which reads back as an unnamed feature, and a label with spaces at its ends, which reads back trimmed.
+`parseFeatures(text, { format, records, existing })` reads up to 8 MiB of BED or GFF3 text without changing the current annotations. It returns the `annotations` to add and the number of feature lines read in `features`.
+
+`skippedCount` counts every skipped line. `skipped` holds the line number and reason for the first 10,000 skipped lines, which supply the grouped summary. Further skipped lines still count, and the reader continues looking for usable rows.
+
+If the limit of 1,000 annotations, including existing ones, prevents the next line from being read, `stopped` is then `{ line, reason }` with reason `limit`. The first unread line is `line`. Unread lines do not count as skipped. Otherwise `stopped` is `null`.
+
+Blank lines and lines starting with `#` are ignored, as are BED `track` and `browser` lines. GFF3 must start with `##gff-version 3`, and reading stops at `##FASTA`. A line is skipped when its record is not in the open file, when its end is past the last base of the record, when the range is empty or not numeric, when the strand column is not valid, when the name cannot be a label, or when the same record, range, strand and label is already present. BED uses column 4 as the label, or `BED line N` when it is missing. GFF3 uses `Name`, then `ID`, then the type in column 3. Strands `+` and `-` are kept; `.` and `?` become not stated. Score, phase, source and every other attribute are not kept. Each line that is kept gets a new ID. `bedInexact(annotations)` returns the annotations whose label BED cannot carry exactly: a label that is only `.`, which reads back as an unnamed feature, and a label with spaces at its ends, which reads back trimmed.
 
 ## Three distinct checks
 

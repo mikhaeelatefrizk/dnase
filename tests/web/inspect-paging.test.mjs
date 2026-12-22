@@ -80,17 +80,21 @@ test('the report byte allowance includes the last byte, UTF-8, escaped text and 
   }
 });
 
-test('issue display and export each respect their own budget without clipping records', async () => {
+test('a small preview never truncates the download or shifts record page offsets', async () => {
   const file = new Blob([row('INERT',1).repeat(10003)]);
   const result = await inspectFile(file);
   const json = JSON.parse(await result.reportFile.text());
   assert.equal(result.issues.length, 20);
-  assert.equal(result.issueCount, 10000);
-  assert.equal(json.issues.length, 10000);
-  assert.equal(result.problemsDropped, 3);
-  assert.equal(json.problemsDropped, 3);
+  assert.equal(result.issueCount, 10003);
+  assert.equal(json.issues.length, 10003);
+  assert.equal(result.problemsDropped, 0);
+  assert.equal(json.problemsDropped, 0);
   assert.deepEqual(result.issues, json.issues.slice(0,20));
-  assert.equal(json.issues.at(-1).record,10000);
+  for (let i = 0; i < json.issues.length; i++) assert.equal(json.issues[i].record, i + 1);
+  for (const n of [0, 1, 399, 400]) {
+    assert.deepEqual(await page(result,n),json.records.slice(n*25,n*25+25));
+  }
+  await assert.rejects(inspectFile(file, undefined, result.reportFile.size - 1), /No partial report/);
   assert.equal(json.records.length,10003);
   assert.equal((await page(result,400)).at(-1).record,10003);
 });

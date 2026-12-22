@@ -866,6 +866,57 @@ test('LF-2: the mismatch report gives the real line number and the name from the
   const long = await page.load(A + '  ' + 'n'.repeat(500) + '\n');
   assert.match(long, /List line 1 · n{120}… · a{64}/, 'a very long name is shortened');
 });
+test('size mismatch: the same filename and checksum still require the exact listed bytes', async t => {
+  const page = await checked(t, [['copy.txt', 'x']]);
+  const result = page.$('result'), digest = digestOf('x');
+  const list = size => L.encodeList([{digest, size, name:'copy.txt'}], true);
+  const text = await page.load(list(Number.MAX_SAFE_INTEGER), 'saved.json');
+  assert.match(text, /Size mismatch\. 0 matched, 1 missing, 1 extra\. The checksum matches\./);
+  assert.match(text, /The list expects 9,007,199,254,740,991 bytes and the selected file has 1 byte\./);
+  const [missing, extra] = result.querySelectorAll('details');
+  assert.match(missing.textContent, /copy\.txt .*Expected 9,007,199,254,740,991 bytes/);
+  assert.match(extra.textContent, /copy\.txt .*Selected 1 byte$/);
+  assert.equal(result.dataset.error, 'yes');
+  sameNode(page.doc.activeElement, result, 'size warning receives focus');
+  assert.match(await page.load(list(0)), /The list expects 0 bytes and the selected file has 1 byte\./);
+  assert.match(await page.load(list(1)), /Exact match/);
+  assert.match(await page.load(list(null)), /Exact match/);
+  assert.match(await page.load(digest + '  renamed.txt\n'), /Exact match/);
+  const other = await page.load(A + '  copy.txt\n');
+  assert.doesNotMatch(other, /The checksum matches|Expected |null bytes|undefined bytes/);
+  page.$('digest').value = digest;
+  page.$('compare').click();
+  assert.match(result.textContent, /Exact match/);
+});
+test('size mismatch: the worker can return the extra file first alongside matching rows', async t => {
+  const page = await checked(t, [['one.txt', 'first'], ['two.txt', 'last']]);
+  const result = page.$('result');
+  // Padding uses the background comparison path with just two anonymous entries.
+  const large = ' '.repeat(2 * 1024 * 1024) + L.encodeList([
+    {digest:digestOf('first'), size:5}, {digest:digestOf('last'), size:0},
+  ]);
+  await page.load(large, 'batch.json');
+  await settle();
+  const worker = page.FakeWorker.all.at(-1);
+  assert.match(worker.url, /file-list\.js$/);
+  const send = L.listSession(data => worker.onmessage({data}));
+  send({data:worker.sent[0]});
+  send({data:worker.sent[1]});
+  assert.deepEqual(worker.sent.slice(2).map(m => m.group), ['missing','extra']);
+  send({data:worker.sent[3]});
+  send({data:worker.sent[2]});
+  assert.match(result.textContent, /Size mismatch\. 1 matched, 1 missing, 1 extra\. The checksum matches\./);
+  assert.match(result.textContent, /The list expects 0 bytes and the selected file has 4 bytes\./);
+  assert.match(result.textContent, /List entry 2 .*Expected 0 bytes/);
+  assert.match(result.textContent, /File 2 .*Selected 4 bytes/);
+  const multiple = await page.load(L.encodeList([
+    {digest:digestOf('first'), size:4}, {digest:digestOf('last'), size:0},
+  ]));
+  assert.match(multiple, /2 missing, 2 extra/);
+  assert.match(multiple, /Expected 4 bytes.*Expected 0 bytes.*Selected 5 bytes.*Selected 4 bytes/);
+  assert.doesNotMatch(result.textContent, /The checksum matches/);
+  assert.equal(worker.dead, true);
+});
 test('LF-4: the page shows the specific reason a list was refused and accepts BSD lines', async t => {
   const page = await checked(t, [['kept.fastq', 'kept']]);
   assert.match(await page.load('SHA256 (kept.fastq) = ' + digestOf('kept') + '\n'), /Exact match\. 1 of 1 checksums match/);
