@@ -1,11 +1,11 @@
 import { History, packCheckedWorkspace, unpackWorkspace, validateFilename, validateRestore, makeReport, reportDownload,
-  historyMessage, pageMarks, packNotes, readNotes, attachNotes, hasVisibleText,
+  historyMessage, pageMarks, packNotes, attachNotes, hasVisibleText,
   toBed, toGff3, parseFeatures, describeSkipped, bedInexact } from './core/workspace.js';
 import { FASTA_LIMITS, summarizeRecords, intervalHeader, sourceChanged, unsupportedInput } from './core/fasta.js';
 import { parseMotif, translate, GENETIC_CODES } from './core/seqtools.js';
 import { mountRecovery, recoverNotes } from './device-draft.js';
 import { workerChannel } from './worker-channel.js';
-import { mountCare, labelError, isNotesFile } from './care.js';
+import { mountCare, labelError, isNotesFile, readNotesImport } from './care.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-US');
@@ -242,13 +242,8 @@ async function attachFile(file) {
   try {
     if (!a) throw Error('Open the original FASTA first, then import the notes file.');
     if (a.reader.closed) throw Error('Retry the read or open the file again before attaching notes.');
-    if (file.size > 2 * 1024 * 1024) throw Error('A notes file is at most 2 MiB.');
-    let parsed;
-    try { parsed = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer())); }
-    catch { throw Error('This file is not valid JSON.'); }
+    const notes = await readNotesImport(file);
     if (active !== a || pending) return;
-    if (parsed?.rawFingerprint) throw Error('This is a report. A report cannot restore notes. Choose a .dnase workspace or a notes file.');
-    const notes = readNotes(parsed);
     if (notes.sha256 !== a.index.sha256) {
       throw Error(`These notes were made for ${notes.filename} (SHA-256 ${notes.sha256.slice(0, 12)}…). The open file has a different SHA-256.`);
     }
@@ -266,6 +261,7 @@ async function attachFile(file) {
         differing() +
         (outcome.added ? ' Export a workspace to keep them with the file.' : ''));
   } catch (error) {
+    if (active !== a || pending) return;
     status('Notes were not attached: ' + error.message + (a ? ' The open workspace is unchanged.' : ''), true);
   }
 }
@@ -274,7 +270,7 @@ async function openInput(file = null, draft = null) {
   if (file && !draft && /\.(?:bed|gff3?|gtf)$/i.test(file.name)) { await importFeatures(file); return; }
   // A notes file is recognised by its content too, so a renamed one still attaches.
   if (file && !draft && (/\.json$/i.test(file.name) ||
-      (!/\.(?:fasta|fa|fna|dnase)$/i.test(file.name) && await isNotesFile(file)))) { await attachFile(file); return; }
+      (!/\.(?:fasta|fa|fna)$/i.test(file.name) && await isNotesFile(file)))) { await attachFile(file); return; }
   if (pending) return;
   if (recovery.pending) { status('Wait for the local draft operation to finish, then try again.'); return; }
   if (dirty() && !confirm('Replace this workspace and discard unsaved changes? To keep them, cancel' +

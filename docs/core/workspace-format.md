@@ -82,6 +82,8 @@ The returned source is the entire original input, not a reconstructed sequence a
 
 ## Restore gate
 
+Each JSON object in the workspace metadata must have unique field names. This rule applies to the outer object and each nested object, including individual annotations. A repeated name makes the entire import fail, even if the values agree. Separate annotations can use the same field names.
+
 The application must independently index `unpacked.sourceBlob` before restoring annotations. The index result must provide a digest and records:
 
 ```js
@@ -112,4 +114,4 @@ GC uses canonical bases only: numerator `G + C`, denominator `A + C + G + T`, an
 
 ## Validation and limits
 
-Standalone v0.1.1 keeps workspace schema `0.1.0`. The storage envelope must fit in an exact browser byte count. The record index has a 256 MiB estimated budget. Device memory, available space and browser restrictions can limit exports earlier. Standalone v0.1.0 cannot reopen inputs larger than 8 GiB or collections above 10,000 entries. Web schema `0.2.0` requires the hosted edition.
+Standalone v0.1.2 keeps workspace schema `0.1.0`. The storage envelope must fit in an exact browser byte count. The record index has a 256 MiB estimated budget. Device memory, available space and browser restrictions can limit exports earlier. Standalone v0.1.0 cannot reopen inputs larger than 8 GiB or collections above 10,000 entries. Web schema `0.2.0` requires the hosted edition.

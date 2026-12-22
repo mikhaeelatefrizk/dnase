@@ -81,6 +81,7 @@
     <div class="controls row">
       <button id="start" class="solid" disabled>Calculate checksums</button>
       <button id="pause" hidden>Pause</button><button id="stop" hidden>Stop</button>
+      <button id="failedFile" hidden>Show unreadable file</button>
       <button id="clear" disabled>Clear files</button>
     </div>
     <div id="activity" hidden><p id="activeFile"></p><progress id="progress" max="1" value="0" aria-label="Current file read progress"></progress><p id="rate"></p></div>
@@ -141,7 +142,7 @@
     <details><summary>How large can a file be?</summary>
       <p>The file tools accept any exact byte size your browser can report and read safely. They read one file at a time in chunks of up to 2 MiB. The number of files you can select depends on your browser and device. Use <b>Go to a file number</b> to jump between pages.</p>
       <p>Each saved or imported checksum list can be up to 32 MiB. Long filenames take more space. For large selections, save JSON without names or check smaller batches separately.</p>
-      <p>Leave the tab open and the original files in place. Pause keeps the current position in this tab. Stop keeps completed checksums and restarts the interrupted file from the beginning next time. A reload clears the queue.</p>
+      <p>Leave the tab open and the original files in place. Pause keeps the current position in this tab. If the file finishes first, the queue waits before opening the next one. Stop keeps completed checksums and restarts the interrupted file from the beginning next time. A reload clears the queue.</p>
     </details>
     <details><summary>Which formats can I see?</summary>
       <p><b>Browse bytes</b> jumps anywhere in the original file. <b>Sample</b> shows the beginning as UTF-8 text or a delimited table. A gzip file, including one written by bgzip, is decompressed on this device and the sample shows the first 32 KiB of its contents. A sample may end mid-row and never validates the full file. Checksums always use the original bytes, including compression.</p>

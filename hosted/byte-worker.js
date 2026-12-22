@@ -1,6 +1,8 @@
 import { sha256 } from './core/vendor/sha256.js';
 
-// One File per worker. Only an offset and the final digest cross back to the page.
+// Process one file at a time. Tag both directions so a late pause, progress
+// update or result can never be applied to the next file in the same run.
+let id;
 const CHUNK = 2 * 1024 * 1024;
 const PROGRESS_MS = 100;
 let phase = 'idle';
@@ -9,7 +11,7 @@ let total = 0;
 let wake;
 
 function send(type, extra = {}) {
-  self.postMessage({ type, bytes, total, ...extra });
+  self.postMessage({ id, type, bytes, total, ...extra });
 }
 
 function release() {
@@ -23,14 +25,15 @@ function finish(type, extra) {
   phase = 'finished';
   release();
   send(type, extra);
-  self.close();
+  if (id === undefined || type === 'cancelled') self.close();
+  else phase = 'idle';
 }
 
 async function verify(file) {
   let hash;
   try {
     hash = sha256.create();
-    send('progress');
+    if (total > 0) send('progress');
     let reported = performance.now();
     while (bytes < total) {
       // Offset arithmetic stays within the safe integer range, even on the last slice.
@@ -62,9 +65,12 @@ async function verify(file) {
 
 self.onmessage = ({ data }) => {
   if (phase === 'finished') return;
+  if (data?.type !== 'start' && (phase === 'idle' || data?.id !== id)) return;
   switch (data?.type) {
     case 'start': {
       if (phase !== 'idle') return;
+      id = data.id;
+      bytes = total = 0;
       const file = data.file;
       if (!(file instanceof File) || !Number.isSafeInteger(file.size) || file.size < 0) {
         finish('error', { message: 'Choose a readable file and try again.' });

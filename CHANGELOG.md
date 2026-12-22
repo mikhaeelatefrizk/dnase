@@ -1,11 +1,17 @@
 # Changes
 
+## Standalone v0.1.2 · 2026-12-22
+
+- Reject repeated JSON fields within the same workspace object, including fields inside notes. Keep the current workspace open after a failed import. The workspace format remains 0.1.0.
+
 ## Standalone v0.1.1 · 2026-12-22
 
 - Replace fixed input byte and row ceilings with exact offsets and a 256 MiB estimated index budget. Reject truncated reads and preserve the previous file after a failed import.
 - Navigate with 100-record groups, record numbers and exact IDs. Keep workspace format 0.1.0. Standalone v0.1.0 still has the original limits.
 
 ## Hosted web release 13 · 2026-12-22
+
+- Build eight makes **Export notes only** available while the original file is open. It rejects duplicate JSON fields in notes and workspace metadata. It keeps the checksum queue paused between files if the current file finishes first. Choose **Show unreadable file** to find an entry that needs attention.
 
 - Build five verifies original workbench reports up to 320 MiB and checks large downloads in chunks. The limit for checksum lists is now 32 MiB. The record selector fits long IDs on narrow WebKit screens.
 

@@ -439,15 +439,16 @@
       <div class="export-copy">
         <p class="micro eyebrow"><span>§ 05</span> Take it with you</p>
         <h2 id="export-title">Keep a copy or share a report</h2>
-        <p>Choose a <b>workspace</b> to reopen your file and notes. A <b>report</b> shares a summary without the original file and cannot restore your work.</p>
+        <p>Choose a <b>workspace</b> to reopen your file and notes. A <b>report</b> shares a summary without the original file and cannot restore your work. Choose <b>Export notes only</b> to save a small copy of your annotations. Keep the original file to reattach them.</p>
         <p id="exportSummary">Only added annotations are included. Draft labels and undo history stay out of downloads.</p>
         <p>Before a workspace is written, the original file is read again and its SHA-256 is compared with the one from opening it. A file that changed is not exported. Use <b>Verify download</b> to compare a saved copy with this tab. Your open work stays in place.</p>
-        <p class="export-warning"><span aria-hidden="true">!</span> Both downloads are unencrypted. Workspaces contain the full input. Reports include filenames, record IDs, header descriptions and annotation text.</p>
+        <p class="export-warning"><span aria-hidden="true">!</span> All downloads are unencrypted. Notes include the file name, record IDs and annotation text. Workspaces contain the full input. Reports include filenames, record IDs, header descriptions and annotation text.</p>
       </div>
       <div class="export-actions">
         <button class="button button-primary" id="exportWorkspaceBtn" type="button" disabled><span aria-hidden="true">↓</span> Export workspace <small>.dnase</small></button>
         <button class="button button-quiet" id="exportCancel" type="button" hidden>Cancel export</button>
         <button class="button button-outline" id="exportReportBtn" type="button" disabled><span aria-hidden="true">↓</span> Export report <small>.json</small></button>
+        <button type="button" class="button button-outline" id="exportNotesBtn" disabled><span aria-hidden="true">↓</span> Export notes only <small>.json</small></button>
         <button class="button button-quiet" type="button" id="verifyBtn" disabled>Verify download</button>
         <input type="file" id="verifyInput" hidden accept=".dnase,.json" aria-label="Choose a downloaded workspace or report">
         <p class="export-status" id="exportStatus" role="status">Open a file to enable exports.</p>
@@ -456,7 +457,6 @@
 
     <div id="sourceLost" class="care-note" hidden>
       <p id="sourceLostText" role="status"></p>
-      <button type="button" class="button button-dark" id="exportNotesBtn" disabled><span aria-hidden="true">↓</span> Export notes only <small>.json</small></button>
     </div>
     <div id="copyPanel" class="care-note" tabindex="-1" hidden>
       <p role="status" aria-atomic="true" id="copyStatus"></p>
