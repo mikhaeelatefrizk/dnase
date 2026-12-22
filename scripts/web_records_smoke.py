@@ -174,8 +174,23 @@ def exercise(browser, base, root, total, wide):
         expect(loc('#status')).to_contain_text('Attached 1 annotation')
         expect(loc('#annotationList')).to_contain_text('qa_note')
         expect(loc('#digest')).to_have_text(digest)
+        # An unrecognizable row must not consume space for a later label.
+        # Check the last record in the saved notes, then undo the single import.
+        bad_rows = 10026
+        labels = b'x\n'*bad_rows + f'ID{total}\t0\t1\tend_label\n'.encode()
+        loc('#featureInput').set_input_files(dict(name='labels.bed', mimeType='text/plain', buffer=labels))
+        expect(loc('#featureStatus')).to_contain_text('10,026 lines were skipped.', timeout=30000)
+        expect(loc('#featureStatus')).to_contain_text('first 10,000 skipped lines')
+        expect(loc('#featureStatus')).not_to_contain_text('Reading stopped')
+        expect(loc('#annotationList')).to_contain_text('end_label')
+        assert b'end_label' in save('#exportNotesBtn')
+        loc('#undoBtn').click()
+        expect(loc('#annotationList')).not_to_contain_text('end_label')
+        expect(loc('#annotationList')).to_contain_text('qa_note')
+        expect(loc('#digest')).to_have_text(digest)
+        assert_fit()
         assert not errors, errors
-        print(json.dumps(dict(stage='workbench', build=build, engine=browser.browser_type.name,
+        print(json.dumps(dict(stage='workbench', skippedRows=bad_rows, laterLabel=True, undo=True, build=build, engine=browser.browser_type.name,
                               rows=total, report=True, draft=True, backup=True, rejectedDuplicate=True,
                               duplicateNoteRejected=True, renamedNotes=True, noteRestored=True, reportHint=True,
                               public=base.startswith('https:'), passed=True)), flush=True)
@@ -201,6 +216,23 @@ def exercise(browser, base, root, total, wide):
         assert details['build'] == build and len(details['records']) == total
         assert all(row['id'] == f'ID{i}' and row['record'] == i
                    for i, row in enumerate(details['records'], 1))
+        # An inconsistent declared count generates one diagnostic per empty
+        # row. The detail preview stays small and the full download stays intact.
+        invalid_count = 10026
+        noisy = b'LOCUS       ITEM 1 bp\nACCESSION   INERT\nORIGIN\n//\n' * invalid_count
+        loc('#inspectFile').set_input_files(dict(name='empty-labels.gb', mimeType='text/plain', buffer=noisy))
+        expect(loc('#inspectSummary')).to_contain_text('10,026 issues', timeout=30000)
+        expect(loc('#inspectIssues li')).to_have_count(20)
+        loc('#inspectLast').click()
+        expect(loc('#inspectRows tr').last.locator('td').first).to_have_text('10,026')
+        assert_fit()
+        noisy_report = json.loads(save('#inspectSave'))
+        assert len(noisy_report['records']) == len(noisy_report['issues']) == invalid_count
+        assert noisy_report['problemsDropped'] == 0
+        assert all(item['record'] == i for i, item in enumerate(noisy_report['issues'], 1))
+        print(json.dumps(dict(stage='issue export', engine=browser.browser_type.name, build=build,
+                              rows=invalid_count, visible=20, exported=invalid_count, dropped=0,
+                              public=base.startswith('https:'), passed=True)), flush=True)
         # Shared long prefixes, an astral symbol at the display boundary,
         # and a page whose full JSON is bigger than the bounded page read.
         shared = 'x'*255 + '\U0001f9ed'

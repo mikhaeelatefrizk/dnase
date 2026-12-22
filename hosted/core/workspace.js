@@ -2,7 +2,7 @@ import { sha256 as hash256 } from './vendor/sha256.js';
 
 // The schema revision and the producer build have independent lifecycles.
 export const VERSION = '0.2.0';
-export const BUILD = 'dnase-web-20261222.8';
+export const BUILD = 'dnase-web-20261222.9';
 const LEGACY_VERSION = '0.1.0';
 
 const MAX_ANNOTATIONS = 1000;
@@ -1042,7 +1042,7 @@ export function makeReport(input, annotations) {
 // BED and GFF3. Internal coordinates are 1-based inclusive. BED is 0-based
 // half-open, so start loses 1 and end is unchanged. GFF3 is 1-based inclusive.
 const MAX_FEATURE_TEXT = 8 * 1024 * 1024;
-// Reading stops after this many lines that could not be used, so a file of junk cannot hold the page.
+// Cap stored examples independently of the number of lines read or counted.
 export const MAX_SKIPPED_LINES = 10_000;
 const featureKey = a => [a.recordId, a.start, a.end, a.strand ?? '.', a.label].join('\t');
 const percentByte = byte => '%' + byte.toString(16).toUpperCase().padStart(2, '0');
@@ -1131,43 +1131,54 @@ function gffFeature(line) {
 }
 
 /**
- * Read BED or GFF3 text into annotations for the given records. Nothing is
- * added here. Every line that cannot become an annotation is listed in
- * `skipped` with its 1-based line number and a reason. `existing` are the
- * annotations already open: identical features are skipped, and the
- * 1,000-annotation limit counts them. Reading stops at the first line after
- * 10,000 skipped lines, or after the 1,000-annotation limit is reached. Then
- * `stopped` holds that line number and why, and no later line was read.
+ * Both entry points use the same iterator. Yield between bounded batches,
+ * including during indexing and runs of ignored lines. Keep only the first
+ * MAX_SKIPPED_LINES reasons. Counting skips never stops a later valid row.
  */
-export function parseFeatures(text, { format, records, existing = [], newId = () => crypto.randomUUID() }) {
+function* featureSteps(text, { format, records, existing = [], newId = () => crypto.randomUUID() }) {
   if (typeof text !== 'string') fail('feature text must be a string');
   if (!['bed', 'gff3'].includes(format)) fail('format must be "bed" or "gff3"');
   if (text.length > MAX_FEATURE_TEXT) throw new RangeError('A BED or GFF3 file is at most 8 MiB here.');
-  const byId = recordMap(normalizeRecords(records));
-  if (format === 'gff3') {
-    let first;
-    for (const candidate of featureLines(text)) {
-      if (candidate.trim()) { first = candidate; break; }
-    }
-    if (!first || !/^##gff-version\s+3(?:\.|\s|$)/.test(first)) {
-      fail('The first line of a GFF3 file must be "##gff-version 3". GFF2 and GTF files are not read.');
+  if (!Array.isArray(records)) fail('records must be an array');
+  const byId = new Map();
+  for (let i = 0; i < records.length; i += 512) {
+    if (i) yield;
+    for (const record of normalizeRecords(records.slice(i, i + 512))) {
+      if (byId.has(record.id)) fail('duplicate record id: ' + record.id);
+      byId.set(record.id, record);
     }
   }
   const seen = new Set(existing.map(featureKey));
   let room = MAX_ANNOTATIONS - existing.length;
   const annotations = [], skipped = [];
-  let features = 0, stopped = null, number = 0;
+  let features = 0, skippedCount = 0, stopped = null, number = 0, chars = 0;
+  const skip = reason => {
+    if (++skippedCount <= MAX_SKIPPED_LINES) skipped.push({ line: number, reason });
+  };
+  let needHeader = format === 'gff3';
   for (const line of featureLines(text)) {
-    number += 1;
+    number++;
+    chars += line.length;
+    if (number % 512 === 0 || chars >= 65536) {
+      chars = 0;
+      yield;
+    }
+    if (!line.trim()) continue;
+    if (needHeader) {
+      if (!/^##gff-version\s+3(?:\.|\s|$)/.test(line)) break;
+      needHeader = false;
+    }
     if (format === 'gff3' && /^##FASTA\s*$/.test(line)) break;
-    if (line.trim() === '' || line.startsWith('#')) continue;
+    if (line.startsWith('#')) continue;
     if (format === 'bed' && /^(?:track|browser)(?:\s|$)/.test(line)) continue;
-    if (room <= 0 || skipped.length >= MAX_SKIPPED_LINES) {
-      stopped = { line: number, reason: room <= 0 ? 'limit' : 'skipped' };
+    if (room <= 0) {
+      stopped = { line: number, reason: 'limit' };
       break;
     }
-    features += 1;
-    const skip = reason => { skipped.push({ line: number, reason }); };
+    features++;
+    // Tiny nonblank lines cannot hold even three columns. Once the detail
+    // sample is full, count them without allocating millions of split arrays.
+    if (line.length < 3 && skippedCount >= MAX_SKIPPED_LINES) { skippedCount++; continue; }
     const feature = format === 'bed' ? bedFeature(line, number) : gffFeature(line);
     if (feature.reason) { skip(feature.reason); continue; }
     const record = byId.get(feature.recordId);
@@ -1190,11 +1201,35 @@ export function parseFeatures(text, { format, records, existing = [], newId = ()
     // An id is made only for a line that is kept.
     annotations.push(annotationShape({ ...shaped, id: newId() }, byId, true));
   }
-  return { format, features, annotations, skipped, stopped };
+  if (needHeader) fail('The first line of a GFF3 file must be "##gff-version 3". GFF2 and GTF files are not read.');
+  return { format, features, annotations, skipped, skippedCount, stopped };
+}
+
+/** Parse into a proposed batch. Only the caller can commit it to the open workspace. */
+export function parseFeatures(text, options) {
+  const steps = featureSteps(text, options);
+  let step;
+  do { step = steps.next(); } while (!step.done);
+  return step.value;
+}
+
+/** Yield to the UI on large imports. A cancelled read never returns a partial batch. */
+export async function parseFeaturesAsync(text, options, shouldCancel = () => false) {
+  const steps = featureSteps(text, options);
+  let deadline = 0;
+  while (true) {
+    if (shouldCancel()) throw new DOMException('Import cancelled.', 'AbortError');
+    const step = steps.next();
+    if (step.done) return step.value;
+    if (performance.now() >= deadline) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      deadline = performance.now() + 8;
+    }
+  }
 }
 
 function brief(text) {
-  const chars = [...text.replace(/[\p{Cc}\p{Bidi_Control}\u2028\u2029]/gu, '?')];
+  const chars = [...text.slice(0, 82).replace(/[\p{Cc}\p{Bidi_Control}\u2028\u2029]/gu, '?')];
   return chars.length > 40 ? chars.slice(0, 40).join('') + '…' : chars.join('');
 }
 

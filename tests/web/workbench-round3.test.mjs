@@ -294,24 +294,90 @@ test('LOW BED labels: the labels BED cannot carry are named, and the rest round-
   assert.match(app, /Export GFF3 to keep every label as it is\./);
 });
 
-test('LOW import: 8 MiB of junk stops after 10,000 unusable lines and never shapes or numbers a line it drops', () => {
-  const junk = 'x\n'.repeat(4 * MIB - 1);
+test('metadata import counts every unusable row in exactly 8 MiB and keeps UI turns short', async () => {
+  const junk = 'x\n'.repeat(4 * MIB);
   const newId = counter();
+  const options = { format: 'bed', records:[{id:'item',length:1}], newId };
   const began = performance.now();
-  const parsed = W.parseFeatures(junk, { format: 'bed', records, newId });
-  const elapsed = performance.now() - began;
+  let last = began, longest = 0, ticks = 0;
+  const tick = () => {
+    const now = performance.now();
+    longest = Math.max(longest, now - last);
+    last = now;
+    ticks++;
+  };
+  const timer = setInterval(tick, 2);
+  let parsed;
+  try {
+    parsed = await W.parseFeaturesAsync(junk, options);
+  } finally {
+    clearInterval(timer);
+  }
+  assert.ok(ticks >= 3, 'interruptible throughout the import');
+  tick();
+  // Allow scheduler contention on CI while catching a long blocking scan.
+  assert.ok(longest < 500, 'longest gap between UI turns: ' + Math.round(longest) + ' ms');
+  assert.ok(last - began < 12000, 'reading the full input took ' + Math.round(last - began) + ' ms');
   assert.equal(W.MAX_SKIPPED_LINES, 10_000);
   assert.equal(parsed.skipped.length, 10_000);
-  assert.deepEqual(parsed.stopped, { line: 10_001, reason: 'skipped' });
-  assert.equal(parsed.features, 10_000);
+  assert.equal(parsed.skipped.at(-1).line, 10_000);
+  assert.equal(parsed.stopped, null);
+  assert.equal(parsed.features, 4 * MIB);
+  assert.equal(parsed.skippedCount, parsed.features);
+  assert.equal(parsed.annotations.length, 0);
   assert.equal(newId.count(), 0);
-  // Round 2 built 4,194,303 skipped entries here and took over a second. The bound is loose on purpose.
-  assert.equal(elapsed < 1000, true, `took ${Math.round(elapsed)} ms`);
+  await assert.rejects(W.parseFeaturesAsync(junk+'x', options), /at most 8 MiB/);
+});
 
+test('metadata import retains later labels after 10,000 duplicate rows, in both entry points', async () => {
+  const records = Array.from({length:10001}, (_,i)=>({id:'item'+(i+1),length:1}));
+  const existing = [{id:'old',recordId:'item1',start:1,end:1,label:'existing'}];
+  const text = '\uFEFF# comment\r\n' + 'item1\t0\t1\texisting\r'.repeat(10002) +
+    '\n# comment\nitem10001\t0\t1\tfinal\n';
+  const syncId = counter(), asyncId = counter();
+  const options = {format:'bed',records,existing};
+  const sync = W.parseFeatures(text, {...options,newId:syncId});
+  const asyncResult = await W.parseFeaturesAsync(text, {...options,newId:asyncId});
+  assert.deepEqual(asyncResult, sync);
+  assert.equal(sync.features,10003);
+  assert.equal(sync.skippedCount,10002);
+  assert.equal(sync.skipped.length,10000);
+  assert.equal(sync.skipped[0].line,2);
+  assert.equal(sync.skipped.at(-1).line,10001);
+  assert.equal(sync.stopped,null);
+  assert.deepEqual(sync.annotations,[{id:'id-1',recordId:'item10001',start:1,end:1,label:'final'}]);
+  assert.equal(syncId.count(),1);
+  assert.equal(asyncId.count(),1);
+  assert.equal(existing.length,1);
+  const duplicate = [...records.slice(0,512),records[0]];
+  await assert.rejects(W.parseFeaturesAsync('', {...options,records:duplicate}),/duplicate record id/);
+});
+
+test('metadata import cancellation rejects the proposed batch without touching open notes',async()=>{
+  const records = [{id:'item',length:1}];
+  const existing = [{id:'old',recordId:'item',start:1,end:1,label:'open'}];
+  for (const text of ['# ignored\n'.repeat(20000), 'x\n'.repeat(20000)]) {
+    const newId = counter();
+    let stop = false;
+    const before = structuredClone(existing);
+    const timer = setTimeout(()=>{stop=true;},0);
+    try {
+      await assert.rejects(W.parseFeaturesAsync('item\t0\t1\tbefore\n'+text+'item\t0\t1\tafter',
+        {format:'bed',records,existing,newId},()=>stop),{name:'AbortError'});
+    } finally { clearTimeout(timer); }
+    assert.equal(newId.count(),1);
+    assert.deepEqual(existing,before);
+  }
+  await assert.rejects(W.parseFeaturesAsync('',{format:'bed',records},()=>true),{name:'AbortError'});
+});
+
+test('metadata import still stops before the first row above the existing annotation capacity', async () => {
   // 300,000 valid lines: reading stops when the 1,000 are full, and ids are made for those only.
   const valid = Array.from({ length: 300_000 }, (_, i) => `chr1\t${i % 4000}\t${(i % 4000) + 5}\tf${i}`).join('\n');
   const ids = counter();
   const full = W.parseFeatures(valid, { format: 'bed', records, newId: ids });
+  assert.deepEqual(await W.parseFeaturesAsync(valid, {format:'bed',records,newId:counter()}), full);
+  assert.equal(full.skippedCount, 0);
   assert.equal(full.annotations.length, 1000);
   assert.deepEqual(full.stopped, { line: 1001, reason: 'limit' });
   assert.equal(ids.count(), 1000);

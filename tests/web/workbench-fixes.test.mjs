@@ -1277,3 +1277,37 @@ test('round 3 LOW page: a 1,000-line import leaves earlier edits undoable, and a
   assert.equal($('status').textContent, 'Annotation added. The history holds 1,000 steps, so its oldest step was dropped and can no longer be undone.');
   await settle();
 });
+
+test('a delayed import cannot undo a manual edit, supersede a newer import or commit a short read', async () => {
+  choose(fileOf('inert.fa', '>row\nN\n'));
+  await opened();
+  const select = file => $('featureInput').onchange({ target: { files: [file], value: '' } });
+  const slow = fileOf('slow.bed', 'row\t0\t1\tstale\n');
+  const content = await slow.arrayBuffer();
+  let resolve;
+  slow.arrayBuffer = () => new Promise(next => { resolve = next; });
+  select(slow);
+  assert.match($('featureStatus').textContent, /Checking/);
+  annotate(1,1,'manual');
+  resolve(content);
+  await settle();
+  assert.match($('featureStatus').textContent, /workspace changed/);
+  assert.equal($('annotationCount').textContent, '1');
+  assert.match($('annotationList').text, /manual/);
+  select(slow);
+  select(fileOf('next.bed','row\t0\t1\tnew label\n'));
+  await until(() => /next\.bed, read/.test($('featureStatus').textContent), 'the newer file');
+  resolve(content);
+  await settle();
+  assert.match($('featureStatus').textContent, /^next\.bed/);
+  assert.equal($('annotationCount').textContent, '2');
+  assert.doesNotMatch($('annotationList').text, /stale/);
+  const short = fileOf('short.bed', 'row\t0\t1\tshort\n');
+  short.size += 1;
+  select(short);
+  await until(() => /changed during reading/.test($('featureStatus').textContent), 'the short file');
+  assert.equal($('annotationCount').textContent, '2');
+  $('undoBtn').click();
+  assert.equal($('annotationCount').textContent, '1');
+  assert.match($('annotationList').text, /manual/);
+});

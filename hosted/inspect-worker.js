@@ -46,7 +46,26 @@ export const MAX_REPORT_BYTES = 128 * 1024 * 1024;
 function reportWriter(limit) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_REPORT_BYTES) fail('Invalid report budget.');
   const encoder = new TextEncoder(), blocks = [], offsets = [], previewPages = {};
-  let pending = [], pendingBytes = 0, bytes = 0, page = [], first, pageStart, batch = [], idPreviews = 0;
+  let bytes = 0, page = [], first, pageStart, batch = [], idPreviews = 0;
+  // Diagnostics arrive between rows but belong at the end of the JSON.
+  // Keep offsets relative to the records and charge both streams to one budget.
+  const issues = [], issueBlocks = [];
+  let issueBatch = [], issueCount = 0, issueBytes = 0;
+  let pending = [], pendingBytes = 0;
+  function encode(text) {
+    const data = encoder.encode(text);
+    if (data.length > limit - bytes - issueBytes) fail('The full JSON report exceeds the ' + limit.toLocaleString('en-US') +
+      '-byte limit. Split the file into smaller parts. No partial report was saved.');
+    return data;
+  }
+  function writeIssues() {
+    if (!issueBatch.length) return;
+    const comma = issueBytes ? ',' : '';
+    const data = encode(comma + JSON.stringify(issueBatch).slice(1, -1));
+    issueBytes += data.length;
+    issueBlocks.push(data);
+    issueBatch = [];
+  }
   function flush() {
     if (!pending.length) return;
     blocks.push(new Blob(pending));
@@ -54,9 +73,7 @@ function reportWriter(limit) {
     pendingBytes = 0;
   }
   function append(text) {
-    const data = encoder.encode(text);
-    if (data.length > limit - bytes) fail('The full JSON report exceeds the ' + limit.toLocaleString('en-US') +
-      '-byte limit. Split the file into smaller parts. No partial report was saved.');
+    const data = encode(text);
     pending.push(data);
     pendingBytes += data.length;
     bytes += data.length;
@@ -107,22 +124,22 @@ function reportWriter(limit) {
       page.push(preview);
       if (page.length === PAGE_ROWS) writePage();
     },
-    finish(totals, problems) {
+    addIssue({ severity, record, line, message }) {
+      const item = { severity, record, line, message: display(message, 512) };
+      if (issues.length < 20) issues.push(item);
+      issueCount++;
+      issueBatch.push(item);
+      if (issueBatch.length >= PAGE_ROWS) writeIssues();
+    },
+    finish(totals) {
       writePage();
+      writeIssues();
       append('],' + JSON.stringify(totals).slice(1, -1) + ',"issues":[');
-      let issues = [];
-      for (let start = 0; start < problems.length; start += PAGE_ROWS) {
-        const batch = problems.slice(start, start + PAGE_ROWS).map(({ severity, record, line, message }) =>
-          ({ severity, record, line, message: display(message, 512) }));
-        if (!start) issues = batch.slice(0, 20);
-        if (start) append(',');
-        append(JSON.stringify(batch).slice(1, -1));
-      }
-      append(']}\n');
       flush();
-      const reportFile = new Blob(blocks, { type: 'application/json' });
-      if (reportFile.size !== bytes) fail('Unable to prepare the full report. Try a smaller input.');
-      return { ...totals, records: first, issues, issueCount: problems.length,
+      const end = encode(']}\n');
+      const reportFile = new Blob([...blocks, ...issueBlocks, end], { type: 'application/json' });
+      if (reportFile.size !== bytes + issueBytes + end.length) fail('Unable to prepare the full report. Try a smaller input.');
+      return { ...totals, records: first, issues, issueCount,
         pageOffsets: Uint32Array.from(offsets), previewPages, idPreviews, reportFile };
     }
   };
@@ -133,7 +150,7 @@ export async function inspectFile(file, progress = () => {}, maxReportBytes = MA
   const writer = reportWriter(maxReportBytes);
   let features = 0;
   const reader = createGenBankReader({
-    keepSequence: false, keepRecords: false,
+    keepSequence: false, keepRecords: false, onProblem: writer.addIssue,
     onMetadata(row) {
       features += row.features;
       writer.add(row);
@@ -153,7 +170,10 @@ export async function inspectFile(file, progress = () => {}, maxReportBytes = MA
     progress(end / file.size);
   }
   const { lines, problems, problemsDropped } = reader.finish();
-  const report = writer.finish({ features, lines, bytes: file.size, problemsDropped }, problems);
+  // A cached older reader can return buffered diagnostics instead.
+  if (problemsDropped) fail('This reader omitted issues. Refresh the page and try again. No partial report was saved.');
+  for (const item of problems) writer.addIssue(item);
+  const report = writer.finish({ features, lines, bytes: file.size, problemsDropped });
   return { ...report, recordCount: reader.progress().records };
 }
 
