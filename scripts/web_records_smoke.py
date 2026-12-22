@@ -20,15 +20,21 @@ def check_issue_pager(page):
     expect(loc('#inspectScroll')).to_be_visible()
     expect(loc('#inspectTable')).to_have_attribute('aria-describedby', 'inspectRange inspectScroll')
 
-    def check_page(button, target, first, last):
+    def check_page(button, target, first, last, *, tap=False):
         loc(button).evaluate("""b => {
             b.scrollIntoView({block:'center', behavior:'instant'});
             b.focus({preventScroll:true});
         }""")
-        page.keyboard.press('Enter')
+        if tap:
+            # WebKit can focus the containing section when a button is tapped.
+            loc('#inspect').evaluate('el => el.focus({preventScroll:true})')
+            loc(button).tap()
+        else:
+            page.keyboard.press('Enter')
         expect(loc('#inspectRange')).to_have_text(f'Showing {first:,}–{last:,} of 10,026')
         quiet(page)
-        expect(loc(target)).to_be_focused()
+        if not tap:
+            expect(loc(target)).to_be_focused()
         positions = page.evaluate("""target => {
             const header = document.querySelector('.topbar').getBoundingClientRect().bottom;
             return ['#inspectRange', target].map(selector => {
@@ -48,6 +54,12 @@ def check_issue_pager(page):
     check_page('#inspectPrev', '#inspectPrev', 10001, 10025)
     check_page('#inspectNext', '#inspectPrev', 10026, 10026)
     check_page('#inspectFirst', '#inspectNext', 1, 25)
+
+    for width, height in [(320, 568), (568, 320)]:
+        page.set_viewport_size({'width': width, 'height': height})
+        quiet(page)
+        check_page('#inspectLast', '#inspectPrev', 10026, 10026, tap=True)
+        check_page('#inspectFirst', '#inspectNext', 1, 25, tap=True)
 
     # Change focus in the same task, before the real FileReader can finish.
     assert loc('#inspectLast').evaluate("""button => {
@@ -290,7 +302,7 @@ def exercise(browser, base, root, total, wide):
         expect(loc('#inspectTable')).to_have_attribute('aria-describedby', 'inspectRange')
         print(json.dumps(dict(stage='issue export', engine=browser.browser_type.name, build=build,
                               rows=invalid_count, visible=20, exported=invalid_count, dropped=0,
-                              pagerWidth=440, pagerUnobscured=True, preservedFocus=True, scrollHint=True,
+                              pagerWidth=440, touchWidths=[320,568], pagerUnobscured=True, preservedFocus=True, scrollHint=True,
                               public=base.startswith('https:'), passed=True)), flush=True)
         # Shared long prefixes, an astral symbol at the display boundary,
         # and a page whose full JSON is bigger than the bounded page read.

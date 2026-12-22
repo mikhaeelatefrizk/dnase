@@ -161,7 +161,7 @@ function showRecords(report) {
     const delta = Math.min(0, from - top) || Math.max(0, box.bottom - bottom);
     if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
   }
-  function render(index, items, trigger) {
+  function render(index, items, trigger, startFocus) {
     const begin = index * per;
     if (!Array.isArray(items) || items.length !== Math.min(per, length - begin) ||
         items.some((item, i) => item.record !== begin + i + 1)) throw new Error('Missing page rows.');
@@ -180,10 +180,11 @@ function showRecords(report) {
       return row;
     });
     const restore = trigger && document.activeElement === trigger;
-    // Safari can leave focus on the body after a tap. Never move focus in
-    // that case or pull someone back if they left during an async read.
-    const tapped = trigger && document.activeElement === document.body &&
-      trigger.getBoundingClientRect().bottom > 0 && trigger.getBoundingClientRect().top < innerHeight;
+    // After a tap Safari may focus a containing section or the document
+    // instead of the button. Respect any focus change during the page read.
+    const tapped = trigger && !restore && startFocus === document.activeElement &&
+      startFocus?.contains(trigger) && trigger.getBoundingClientRect().bottom > 0 &&
+      trigger.getBoundingClientRect().top < innerHeight;
     page = index;
     $('inspectRows').replaceChildren(...rows);
     table.scrollTop = table.scrollLeft = 0;
@@ -213,8 +214,9 @@ function showRecords(report) {
   }
   function visit(index, trigger) {
     if (pending || index < 0 || index >= pages) return;
+    const startFocus = document.activeElement;
     if (!index || !reportFile) {
-      render(index, records.slice(index * per, (index + 1) * per), trigger);
+      render(index, records.slice(index * per, (index + 1) * per), trigger, startFocus);
       return;
     }
     const start = pageOffsets[index * 2], end = pageOffsets[index * 2 + 1];
@@ -231,7 +233,7 @@ function showRecords(report) {
         try {
           const rows = JSON.parse('[' + reader.result + ']');
           stopRead();
-          render(index, rows, trigger);
+          render(index, rows, trigger, startFocus);
         } catch { failed(); }
       };
       reader.onerror = reader.onabort = () => { if (pending === reader) failed(); };

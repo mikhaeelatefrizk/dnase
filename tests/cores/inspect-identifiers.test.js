@@ -50,6 +50,7 @@ test('table distinguishes clipped labels on every page and sends the original Bl
   function element(tag) {
     return {
       tag,
+      contains(target) { return this === target || this.children.some(n => n.contains(target)); },
       dataset: {}, children: [], addEventListener() {}, setAttribute() {}, removeAttribute() {},
       focus() { document.activeElement = this; }, click() {}, remove() {},
       append(...children) { this.children.push(...children); },
