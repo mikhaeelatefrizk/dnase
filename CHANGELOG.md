@@ -1,6 +1,13 @@
 # Changes
 
+## Standalone v0.1.1 · 2026-12-22
+
+- Replace fixed input byte and row ceilings with exact offsets and a 256 MiB estimated index budget. Reject truncated reads and preserve the previous file after a failed import.
+- Navigate with 100-record groups, record numbers and exact IDs. Keep workspace format 0.1.0. Standalone v0.1.0 still has the original limits.
+
 ## Hosted web release 13 · 2026-12-22
+
+- Build five verifies original workbench reports up to 320 MiB and checks large downloads in chunks. The limit for checksum lists is now 32 MiB. The record selector fits long IDs on narrow WebKit screens.
 
 - The fourth build removes the fixed 10,000-record cutoff on the hosted workbench and metadata inspector. Navigate large files by record number or exact ID. The estimated workbench index budget is 256 MiB and a complete inspection report can be up to 128 MiB. The file queue and checksum lists also accept more than 10,000 entries within available resources and the 4 MiB list size limit.
 - The third build keeps mobile section headings visible after navigating in landscape Safari. A new tap, scroll or key cancels the adjustment.

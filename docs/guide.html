@@ -57,7 +57,7 @@
   <nav class="project-head" aria-label="Project links"><a href="./#workbench" data-theme-link>← DNAse workbench</a><a href="https://github.com/mikhaeelatefrizk/dnase">GitHub <span aria-hidden="true">↗</span></a></nav>
   <div class="guide-text">
     <header>
-      <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span>DNAse / Field guide <b>·</b> v0.1.0</p>
+      <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span>DNAse / Field guide <b>·</b> v0.1.1</p>
       <h1>Read a sequence.<br>Keep the evidence.</h1>
       <div class="diamond-line" aria-hidden="true"></div>
       <p class="lead">A short guide to the local-first DNAse research preview. The workbench reads DNA and lets you annotate it; it never changes the original sequence.</p>
@@ -76,7 +76,7 @@
         <h2 id="format">Import and navigate</h2>
       </header>
       <p>Choose a local, uncompressed DNA FASTA. Multi-record and wrapped sequences are supported. Each record needs a unique ID and at least one DNA base. Accepted alphabet: <code>ACGTRYSWKMBDHVN</code>, case-insensitive. RNA U, gaps, FASTQ, compressed data and protein formats are unsupported; an all-DNA-letter protein string cannot be distinguished by alphabet alone.</p>
-      <p>The input ceiling is <strong>8 GiB and 10,000 records</strong>, not a guarantee for every device. Large files are read in chunks in a worker, not held as one giant string. Keep the original file accessible during the session. Cancel a slow import without replacing the current workspace. This preview is not an alignment viewer or a whole-genome annotation platform.</p>
+      <p>DNAse reads files in chunks. The estimated record index budget is <strong>256 MiB</strong>. Long headers use more of it. Memory, storage and browser support can limit files earlier. Above 100 records, use <b>Go to</b> with the record number or exact ID. Previous group and Next group move through the menu in file order. Keep the original file accessible during the session. Standalone v0.1.1 uses the 0.1.0 workspace format. Open web workspaces saved in the 0.2.0 format on the website. Cancel a slow import without replacing the current workspace. This preview is not an alignment viewer or a whole-genome annotation platform.</p>
       <p>Switch records with the selector. Browse pages or enter a starting and ending coordinate and apply the interval. All displayed and exported coordinates are <b>1-based, inclusive</b>: 10–10 is one base, and 10–12 is three.</p>
     </section>
     <section id="labels" tabindex="-1">

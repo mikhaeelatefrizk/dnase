@@ -1,8 +1,9 @@
 import { SHA256 } from './vendor/sha256.js';
 
 export const FASTA_LIMITS = Object.freeze({
-  maxBytes: 8 * 1024 ** 3,
-  maxRecords: 10_000,
+  maxBytes: Number.MAX_SAFE_INTEGER,
+  recordIndexBudget: 256 * 1024 * 1024,
+  checkpointBudget: 1_048_576,
   maxHeaderBytes: 8_192,
   maxIdentifierBytes: 128,
   maxRangeBases: 4_096,
@@ -39,9 +40,6 @@ function assertBlob(blob) {
   }
   if (!Number.isSafeInteger(blob.size) || blob.size < 0) {
     throw new TypeError('Blob size must be a non-negative safe integer');
-  }
-  if (blob.size > FASTA_LIMITS.maxBytes) {
-    fail(`FASTA exceeds the ${FASTA_LIMITS.maxBytes / 2 ** 30} GiB uncompressed limit`);
   }
 }
 
@@ -107,8 +105,8 @@ function parseHeader(bytes, lineStart, lineLength, identifiers) {
   };
 }
 
-function makeRecord(header) {
-  // Float64 counters preserve every integer across the full 8 GiB input ceiling.
+function makeRecord(header, spacing) {
+  // Each byte counter stays within the exactly addressable file size.
   const counts = new Float64Array(IUPAC_SYMBOLS.length);
   return {
     id: header.id,
@@ -119,6 +117,7 @@ function makeRecord(header) {
     gcPercent: null,
     ambiguous: 0,
     _checkpoints: [],
+    _spacing: spacing,
     _nextCheckpoint: 1,
     _sequenceStart: null,
   };
@@ -134,6 +133,7 @@ function finishRecord(state, recordNumber) {
   state.gcPercent = state.canonical === 0 ? null : (gc / state.canonical) * 100;
   const index = {
     checkpoints: state._checkpoints,
+    spacing: state._spacing,
     sequenceStart: state._sequenceStart,
     length: state.length,
   };
@@ -162,7 +162,7 @@ function addSequenceByte(state, byte, byteOffset) {
   if (state._sequenceStart === null) state._sequenceStart = byteOffset;
   if (position === state._nextCheckpoint) {
     state._checkpoints.push(byteOffset);
-    state._nextCheckpoint += FASTA_LIMITS.checkpointBases;
+    state._nextCheckpoint += state._spacing;
   }
   state.counts[code] += 1;
   state.length += 1;
@@ -190,6 +190,9 @@ export async function indexFasta(blob, onProgress = () => {}) {
   let current = null;
   let sawLine = false;
   let recordNumber = 0;
+  let recordIndexBytes = 0;
+  // Bound secondary offsets independently of the estimated header budget.
+  const spacing = Math.max(FASTA_LIMITS.checkpointBases, Math.ceil(blob.size / FASTA_LIMITS.checkpointBudget));
 
   await onProgress(0);
   const processLine = () => {
@@ -198,10 +201,12 @@ export async function indexFasta(blob, onProgress = () => {}) {
     if (lineKind === 1) {
       if (current) records.push(finishRecord(current, recordNumber));
       recordNumber += 1;
-      if (recordNumber > FASTA_LIMITS.maxRecords) {
-        fail(`FASTA exceeds the ${FASTA_LIMITS.maxRecords}-record limit`, lineStart);
+      // Reserve space per entry, including copies of the complete header.
+      recordIndexBytes += 2048 + 2 * lineLength;
+      if (recordIndexBytes > FASTA_LIMITS.recordIndexBudget) {
+        fail('The estimated record index exceeds 256 MiB. Open a smaller collection', lineStart);
       }
-      current = makeRecord(parseHeader(header, lineStart, lineLength, identifiers));
+      current = makeRecord(parseHeader(header, lineStart, lineLength, identifiers), spacing);
     }
     lineLength = 0;
     lineKind = 0;
@@ -258,8 +263,8 @@ export async function indexFasta(blob, onProgress = () => {}) {
 }
 
 function findCheckpoint(index, start) {
-  const slot = Math.floor((start - 1) / FASTA_LIMITS.checkpointBases);
-  return {position: 1 + slot * FASTA_LIMITS.checkpointBases, byteOffset: index.checkpoints[slot]};
+  const slot = Math.floor((start - 1) / index.spacing);
+  return {position: 1 + slot * index.spacing, byteOffset: index.checkpoints[slot]};
 }
 
 /**
@@ -277,6 +282,7 @@ export async function readRange(blob, record, start, end) {
     throw new RangeError(`readRange is limited to ${FASTA_LIMITS.maxRangeBases} bases`);
   }
 
+  if (record._index.fileSize !== blob.size) fail('The source size changed. Reopen the original file.');
   const checkpoint = findCheckpoint(record._index, start);
   let rawOffset = checkpoint.byteOffset;
   let position = checkpoint.position;
