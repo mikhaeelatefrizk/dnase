@@ -626,6 +626,66 @@ test('file queue: checks 10,001 inert files, jumps to the last row and exports a
   page.answer({type:'done',digest:A});
   assert.match($('summary').textContent, /^1 of 1 checked\. Save a list/);
 });
+test('file queue: one byte is singular across selection, preview, replacement and progress', async t => {
+  const page = await filesPage(t), { $ } = page;
+  const tiny = fileOf('x', 'tiny.txt');
+  page.pick([tiny]);
+  assert.equal($('total').textContent, '1 selected · 1 byte');
+  assert.match($('list').textContent, /1 byte · Ready/);
+  page.rowButton(0,'Sample').click();
+  page.FakeWorker.all.at(-1).onmessage({data:{count:1,text:'x'}});
+  assert.match($('pstatus').textContent, /1 byte sampled/);
+  $('closePreview').click();
+  page.rowButton(0,'Browse bytes').click();
+  await settle();
+  assert.equal($('file-peek').querySelector('.pk-file').textContent, 'tiny.txt · 1 byte');
+  $('file-peek').querySelector('[data-pk="close"]').click();
+  $('start').click();
+  page.answer({type:'progress',bytes:1});
+  assert.match($('rate').textContent, /1 byte of 1 byte\b/);
+  page.answer({type:'error',reason:'missing'});
+  page.rowButton(0, 'Select again').click();
+  $('repick').onchange({target:{files:[tiny],value:''}});
+  assert.match($('status').textContent, /tiny\.txt, 1 byte\./);
+  page.pick([fileOf('', 'empty'), fileOf('xx', 'pair')]);
+  assert.match($('list').textContent, /0 bytes · Ready.*2 bytes · Ready/);
+  assert.doesNotMatch($('files').textContent, /\b1 bytes\b/);
+});
+test('file queue: announce each outcome once and keep controls and focus usable', async t => {
+  const page = await filesPage(t), { $ } = page;
+  const live = $('status');
+  function outcome(pattern) {
+    sameNode($('status'), live);
+    assert.equal(live.getAttribute('role'), 'status');
+    assert.ok(live.shown);
+    assert.match(live.textContent,pattern);
+    assert.equal($('files').textContent.split(live.textContent).length,2);
+    assert.equal($('activity').hidden,true);
+  }
+  page.pick([fileOf('', 'first'), fileOf('xx', 'next')]);
+  $('start').click();
+  $('pause').click();
+  page.answer({type:'done',digest:A});
+  outcome(/^Paused\. Resume to check file 2 of 2/);
+  assert.equal($('pause').textContent,'Resume');
+  $('pause').click();
+  page.answer({type:'progress',bytes:1});
+  assert.equal($('activity').hidden,false);
+  assert.match($('rate').textContent,/1 byte of 2 bytes/);
+  assert.doesNotMatch(live.textContent,/bytes|%/);
+  $('stop').focus();
+  $('stop').click();
+  outcome(/^Stopped\. Completed checksums remain/);
+  sameNode(page.doc.activeElement,$('rate'));
+  $('start').click();
+  page.answer({type:'error',reason:'changed'});
+  outcome(/^1 unfinished/);
+  $('start').click();
+  page.answer({type:'done',digest:B});
+  outcome(/^All checksums are ready\./);
+  sameNode(page.doc.activeElement,$('rate'));
+  assert.match($('summary').textContent,/2 of 2 checked\. Save a list/);
+});
 test('file queue: a pending pause survives an empty file and late replies cannot replace another checksum', async t => {
   const page = await filesPage(t), { $ } = page;
   page.pick([fileOf('', 'empty'), fileOf('b', 'second')]);

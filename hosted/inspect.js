@@ -97,6 +97,24 @@ function identifierLabel({ id, record }) {
   if (!clipped && safe === id) return id;
   return safe + (clipped ? '…' : '') + ' [record ' + count(record) + ' preview]';
 }
+// A wrapped identifier can otherwise consume the entire scroll region.
+// Leave the identity and the preview warning visible when collapsed.
+function identifierCell(cell, label, record) {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  const prefix = document.createElement('bdi');
+  const text = document.createElement('bdi');
+  const lead = Array.from(label).slice(0, 16).join('');
+  const end = segments?.segment(label).containing?.(lead.length)?.index ?? lead.length;
+  const marked = label.endsWith('[record ' + count(record) + ' preview]');
+  details.className = 'inspect-id';
+  summary.textContent = marked ? 'ID preview' : 'Full ID';
+  summary.setAttribute('aria-label', summary.textContent + ' for record ' + count(record));
+  prefix.textContent = label.slice(0, end) + '…';
+  text.textContent = label;
+  details.append(summary, text);
+  cell.append(prefix, details);
+}
 let detachInspector;
 function showRecords(report) {
   const { records, features, issues, problemsDropped, reportFile, pageOffsets } = report;
@@ -124,20 +142,48 @@ function showRecords(report) {
   function describe() {
     return 'Showing ' + count(page * per + 1) + '–' + count(Math.min(length, (page + 1) * per)) + ' of ' + count(length);
   }
+  // A short last page can move the controls behind the fixed header. On
+  // return the tall table can push them below the bottom of the screen.
+  function revealPage(control) {
+    const view = window.visualViewport;
+    const bar = document.querySelector('.topbar')?.getBoundingClientRect();
+    const top = Math.max(view?.offsetTop ?? 0, bar?.bottom ?? 0) + 10;
+    const bottom = (view ? view.offsetTop + view.height : innerHeight) - 10;
+    const box = control.getBoundingClientRect();
+    const label = range.getBoundingClientRect();
+    const start = table.getBoundingClientRect().top;
+    const space = bottom - top;
+    if (label.top >= top && box.bottom <= bottom) return;
+    // Prefer the table and the range together. On short screens prioritize
+    // the active control, retaining the range when both can fit.
+    const from = box.bottom - start <= space ? start :
+      box.bottom - label.top <= space ? label.top : box.top;
+    const delta = Math.min(0, from - top) || Math.max(0, box.bottom - bottom);
+    if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
+  }
   function render(index, items, trigger) {
     const begin = index * per;
     if (!Array.isArray(items) || items.length !== Math.min(per, length - begin) ||
         items.some((item, i) => item.record !== begin + i + 1)) throw new Error('Missing page rows.');
     const rows = items.map(item => {
       const row = document.createElement('tr');
-      for (const value of [item.record, identifierLabel(item), item.declared, item.read, item.unit, item.features, item.complete ? 'Present' : 'Missing']) {
+      const values = [item.record, identifierLabel(item), item.declared, item.read, item.unit, item.features, item.complete ? 'Present' : 'Missing'];
+      for (const [column, value] of values.entries()) {
         const cell = document.createElement('td');
-        cell.textContent = typeof value === 'number' ? count(value) : value ?? 'Unknown';
+        if (column === 1 && typeof value === 'string' && value.length > 64) {
+          identifierCell(cell, value, item.record);
+        } else {
+          cell.textContent = typeof value === 'number' ? count(value) : value ?? 'Unknown';
+        }
         row.append(cell);
       }
       return row;
     });
     const restore = trigger && document.activeElement === trigger;
+    // Safari can leave focus on the body after a tap. Never move focus in
+    // that case or pull someone back if they left during an async read.
+    const tapped = trigger && document.activeElement === document.body &&
+      trigger.getBoundingClientRect().bottom > 0 && trigger.getBoundingClientRect().top < innerHeight;
     page = index;
     $('inspectRows').replaceChildren(...rows);
     table.scrollTop = table.scrollLeft = 0;
@@ -145,7 +191,11 @@ function showRecords(report) {
     field.value = String(page + 1);
     first.disabled = prev.disabled = page === 0;
     last.disabled = next.disabled = page === pages - 1;
-    if (restore && trigger.disabled) (page ? prev : next).focus();
+    if (restore || tapped) {
+      const control = trigger.disabled ? (page ? prev : next) : trigger;
+      if (restore && trigger.disabled) control.focus({ preventScroll: true });
+      revealPage(control);
+    }
   }
   function stopRead() {
     clearTimeout(timer);
@@ -200,14 +250,47 @@ function showRecords(report) {
   field.onkeydown = event => {
     if (event.key === 'Enter') { event.preventDefault(); jump(field); }
   };
+  const hint = $('inspectScroll');
+  let frame;
+  function scheduleHint() {
+    if (frame != null) return;
+    // The hint itself changes layout. Apply it outside ResizeObserver's
+    // delivery cycle, once per rendered frame even if both widths change.
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      const wide = table.scrollWidth > table.clientWidth;
+      if (hint.hidden !== wide) return;
+      hint.hidden = !wide;
+      table.setAttribute('aria-describedby', wide ? 'inspectRange inspectScroll' : 'inspectRange');
+    });
+  }
+  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleHint) : null;
+  if (resize) {
+    resize.observe(table);
+    resize.observe(table.querySelector('table'));
+  } else {
+    window.addEventListener('resize', scheduleHint);
+    scheduleHint();
+  }
   detachInspector = () => {
+    resize?.disconnect();
+    if (frame != null) cancelAnimationFrame(frame);
+    window.removeEventListener('resize', scheduleHint);
+    hint.hidden = true;
+    table.setAttribute('aria-describedby', 'inspectRange');
     stopRead();
     first.onclick = last.onclick = prev.onclick = next.onclick = go.onclick = field.onkeydown = null;
     field.value = '';
     $('inspectPages').textContent = '';
   };
   render(0, records.slice(0, per));
-  $('inspectIssues').replaceChildren(...issues.slice(0, 20).map(item => {
+  const heading = $('inspectIssuesHeading');
+  const preview = issues.slice(0, 20);
+  heading.hidden = !preview.length;
+  heading.textContent = !preview.length ? '' : total > preview.length ?
+    'First ' + count(preview.length) + ' issues in the file' :
+    total === 1 ? 'Issue in this file' : 'Issues in this file';
+  $('inspectIssues').replaceChildren(...preview.map(item => {
     const li = document.createElement('li');
     li.textContent = [item.severity, item.record && 'record ' + item.record, item.line && 'line ' + item.line, item.message].filter(Boolean).join(' · ');
     return li;
@@ -225,7 +308,8 @@ const inspector = task('inspect', [$('inspectChoose'), $('inspectSample')], show
   $('inspectClear').hidden = true;
   detachInspector?.();
   detachInspector = null;
-  for (const part of ['Rows', 'Range', 'Summary', 'Issues']) $('inspect' + part).replaceChildren();
+  $('inspectIssuesHeading').hidden = true;
+  for (const part of ['Rows', 'Range', 'Summary', 'Issues', 'IssuesHeading']) $('inspect' + part).replaceChildren();
 });
 $('inspectChoose').onclick = () => $('inspectFile').click();
 $('inspectFile').onchange = event => {

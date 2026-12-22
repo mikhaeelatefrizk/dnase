@@ -2,7 +2,7 @@
   "name": "DNAse",
   "edition": "Hosted web",
   "siteVersion": 13,
-  "build": "dnase-web-20261222.9",
+  "build": "dnase-web-20261222.10",
   "date": "2026-12-22",
   "site": "https://dnase.vercel.app/",
   "guide": "https://dnase.vercel.app/guide",
@@ -32,7 +32,7 @@
     "fromBuild": "dnase-web-20261216.1",
     "fromManifestDated": "2026-12-16",
     "repeatedOnThisBuild": false,
-    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.9, whose file reading and workspace export code is different. They are not a measurement of this release.",
+    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.10, whose file reading and workspace export code is different. They are not a measurement of this release.",
     "figures": {
       "scope": "Local Windows Chromium 148. Browser download, disk check, then browser reopen and full-file hash of a container with inert bytes and two fictional notes. Excludes domain processing, hosted UI and physical mobile devices.",
       "timingsInSeconds": [
@@ -155,12 +155,12 @@
       "bytes": 10529
     },
     "core/workspace-format.md": {
-      "sha256": "4e184c72e3cae848e6fa6656e9fa46e12737c1b2db839e181c76269e9e52a90d",
-      "bytes": 13585
+      "sha256": "ddffcec3306b075685dc9f9350d8446181821bc5c13a38eb45ca082c3ac43cb9",
+      "bytes": 13587
     },
     "core/workspace.js": {
-      "sha256": "fae2e7a8f758cbab67ad696d49bed33533cd98f405084a9b3c4e772dd66f6aef",
-      "bytes": 53857
+      "sha256": "392d5102089017259f1d802402f377a8973678f2108e18c848824147eb302519",
+      "bytes": 53858
     },
     "device-draft.js": {
       "sha256": "d09d1eacbb958a333c29e1d66984e4bbbbc719419a917060b421270a2b6f5562",
@@ -179,16 +179,16 @@
       "bytes": 14850
     },
     "files.css": {
-      "sha256": "349c5364384361d4cf21b769c1e75e1b448e24bf58bfc5385001a8697f4923e9",
-      "bytes": 5643
+      "sha256": "b4cd489ebec608cf5b36e6ca0492256839dd2bf39e178bc3ae327a489df16859",
+      "bytes": 5686
     },
     "files.html": {
-      "sha256": "0b47f188e9de3fdb91516252d8f98a2d31b73f5edd043ce4858f391eac566c6f",
-      "bytes": 16154
+      "sha256": "396f24ba244e26d7bbbe396b0fa309cd2a20a963f41413594eb5a3b5f16215bc",
+      "bytes": 16240
     },
     "files.js": {
-      "sha256": "e8e0574cbc145661077c8d108a4f05ec379de169f5c579b68638391433d4b6ad",
-      "bytes": 34589
+      "sha256": "1f309eb1753c57c2579711149632d063672df6a2499940ad2a437ca11371cc0a",
+      "bytes": 34588
     },
     "fonts/hanken-OFL.txt": {
       "sha256": "bb93c61eef5b10204ac305aeb3d204ce74c22c40aa8398f9e2c3bdab2263f2d1",
@@ -211,8 +211,8 @@
       "bytes": 4867
     },
     "guide.html": {
-      "sha256": "7743d63cf1d29194c3f2491a7ac4c03db386e82283325cab3b5d9306d224e178",
-      "bytes": 49191
+      "sha256": "ca681ab43a71350e137d89d50d35a8f8b4d28c74dab49b37f8ae75e1ff430548",
+      "bytes": 49296
     },
     "helix.webp": {
       "sha256": "0075787e5e4892c8fb8e6f7449f50068f6749fcef9c217326b4754cb460f46fb",
@@ -231,12 +231,12 @@
       "bytes": 9564
     },
     "inspect.css": {
-      "sha256": "28826d7d223666f4bfd59dd86a35b9c38bebd34b1498336cfafc53510cec7abc",
-      "bytes": 1950
+      "sha256": "6af896bb6a17f8337aa251f596117001d044c8f33ba2b9f54dc34116580c9772",
+      "bytes": 2488
     },
     "inspect.js": {
-      "sha256": "bf6c40c4c1f084be0fd281d795890f8856aef441614fd2d7e4550161bbacc592",
-      "bytes": 13386
+      "sha256": "ac9656b12e4d44142c5ba4118f08e1abc14197fa787bf9e61b4f02b0cb9574e9",
+      "bytes": 17519
     },
     "navigation.js": {
       "sha256": "cd46b79a5aa3635a104261c179c6bd6e2c6fd5622d482cd48dc358fc0950219f",
@@ -247,8 +247,8 @@
       "bytes": 2516
     },
     "peek.js": {
-      "sha256": "3b81b4a04fcb0904add079fa4924daf31ed0cde9ce0c2d0e662d8de89e279688",
-      "bytes": 9364
+      "sha256": "0625a01eb91d1e3bf9e9b7c6e99f56297fdb2b0422ce83e0cfce6daa5cd83f71",
+      "bytes": 9394
     },
     "portfolio.css": {
       "sha256": "7054d7d7b91e80e4ff6ff8ae329f78953aa3e1ebdf33289bb9f8625b9d4f4c12",
@@ -287,8 +287,8 @@
       "bytes": 6073
     },
     "tools.html": {
-      "sha256": "34372c6d86040424a977c5da6ddcff78416300bf548c246f370bcd67ddf6d567",
-      "bytes": 36844
+      "sha256": "ae7282326ba66a0127a4514c7f8cb01191a9bd65fbc6b04cbd883912432a4057",
+      "bytes": 37034
     },
     "tools.js": {
       "sha256": "f03a19e88cafc3ba8db2b2537610b6b37442872b5e80c3232af934da29bd3129",

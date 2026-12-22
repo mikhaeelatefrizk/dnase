@@ -8,8 +8,15 @@
 #tools .inspect-table table{border-collapse:collapse;width:100%;text-align:start;font-size:1rem}
 #tools .inspect-table :is(th,td){padding:.6rem;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}
 #tools .inspect-table th{background:var(--raise);position:sticky;top:0}
-#tools .inspect-table td:nth-child(2){white-space:normal;min-width:8rem;max-width:22rem;unicode-bidi:isolate}
-#tools #inspectIssues{padding-inline-start:1.5rem}
+#tools .inspect-table td:nth-child(2){white-space:normal;min-width:8rem;max-width:clamp(8rem,42vw,22rem);unicode-bidi:isolate}
+#tools .inspect-table td{vertical-align:top}
+#tools .inspect-table{scroll-padding-top:3rem}
+#tools .inspect-table details.inspect-id{padding:0;border:0;margin:0}
+#tools .inspect-id summary{min-height:44px;padding:.6rem 0;font-size:.94rem;color:var(--gold);text-decoration:underline;text-underline-offset:.2em}
+#tools .inspect-id bdi{display:block}
+#tools #inspectIssues{padding-inline-start:1.5rem;margin-top:.65rem}
+#tools #inspectScroll:not([hidden])+.inspect-table{margin-top:.5rem}
+#tools #inspectPager :is(button,input),#tools #inspectRange{scroll-margin-block:1rem}
 #tools #inspectIssues:empty{display:none}
 #tools #inspectJump{margin-top:.55rem}
 #tools #inspectJump label{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0;max-width:100%}

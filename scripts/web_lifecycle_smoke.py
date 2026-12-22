@@ -167,6 +167,8 @@ def check_inspect(page, build, downloads):
     expect(get('#inspectRange')).to_contain_text('1–25 of 26')
     expect(get('#inspectRows tr').first).to_contain_text('<b>plain UI text</b>')
     expect(get('#inspectIssues li')).to_have_count(20)
+    expect(get('#inspectIssuesHeading')).to_have_text('First 20 issues in the file')
+    expect(get('#inspectIssues')).to_have_attribute('aria-labelledby','inspectIssuesHeading')
     expect(get('#inspectIssues b,#inspectRows b')).to_have_count(0)
     expect(get('#inspectSummary')).to_contain_text('first 20')
     expect(get('#inspectPrev')).to_be_disabled()
@@ -186,6 +188,9 @@ def check_inspect(page, build, downloads):
     expect(get('#inspectChoose')).to_be_focused()
     expect(get('#inspectRows tr,#inspectIssues li')).to_have_count(0)
     expect(get('#inspectSummary')).to_have_text('')
+    expect(get('#inspectIssuesHeading')).to_have_text('')
+    expect(get('#inspectIssuesHeading')).to_be_hidden()
+    expect(get('#inspectScroll')).to_be_hidden()
     check(get('#inspectSave').evaluate('el=>el.onclick===null'), 'Stale inspection download')
 
 

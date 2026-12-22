@@ -34,6 +34,7 @@ def exercise(browser, base):
         loc = page.locator
         loc('#inspectSample').click()
         expect(loc('#inspectSummary')).to_contain_text('No structural issues found')
+        expect(loc('#inspectIssuesHeading')).to_be_hidden()
         assert loc('#inspectRows td').all_inner_texts() == ['1', 'SAMPLE', '8', '8', 'bp', '0', 'Present']
         report = json.loads(download(page, '#inspectSave'))
         assert report['records'][0]['read'] == 8 and report['issues'] == []

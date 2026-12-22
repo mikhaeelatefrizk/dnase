@@ -194,7 +194,7 @@ export function mountPeek(root, options = {}) {
     file = next;
     hex = false;
     const name = String(file.name || 'Local file');
-    fileInfo.textContent = visible(name.slice(0, 100)) + (name.length > 100 ? '…' : '') + ' · ' + file.size + ' bytes';
+    fileInfo.textContent = visible(name.slice(0, 100)) + (name.length > 100 ? '…' : '') + ' · ' + file.size + (file.size === 1 ? ' byte' : ' bytes');
     await read(0);
   }
   return { open, clear };
