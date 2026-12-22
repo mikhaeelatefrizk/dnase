@@ -1,6 +1,8 @@
 # Standalone verification
 
-Version 0.1.1 keeps workspace format 0.1.0. The new synthetic collection tests check a final-row note, original bytes, report record counts, imports across editions, memory budget errors and incomplete file slices. The browser check uses the real worker and a 10,026-entry local file. Verify that switching records can be cancelled and that restoring a copy preserves the final note. Keep the original when testing an export.
+Version 0.1.2 keeps workspace format 0.1.0. Check that an import rejects repeated JSON field names in the same object, including fields within a single note. Check that the previous workspace stays open and a valid backup can still be restored.
+
+The synthetic collection tests check a final-row note, original bytes, report record counts, imports across editions, memory budget errors and incomplete file slices. The browser check uses the real worker and a 10,026-entry local file. Verify that switching records can be cancelled and that restoring a copy preserves the final note. Keep the original when testing an export.
 
 Run `npm run verify` and `python -B scripts/standalone_records.py --root docs` from this checkout with Playwright and Chromium installed. Use `--engine firefox` or `--engine webkit` for those browsers. The opt-in benchmark below has its own fixture size limit.
 

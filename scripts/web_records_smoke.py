@@ -137,15 +137,47 @@ def exercise(browser, base, root, total, wide):
         loc('#jumpValue').fill(str(total))
         loc('#jumpGo').click()
         expect(loc('#annotationList')).to_contain_text('qa_note')
+        # Conflicting keys must fail before the browser can attach a note
+        # or replace the current file. JSON.parse alone keeps only the last.
+        notes = save('#exportNotesBtn')
+        renamed = root / 'renamed.dnase'
+        renamed.write_bytes(notes)
+        loc('#verifyInput').set_input_files(str(renamed))
+        expect(loc('#copyStatus')).to_contain_text('This is a notes file')
+        duplicate = notes.replace(b'"label":', b'"la\\u0062el":"ignored","label":', 1)
+        assert duplicate != notes and json.loads(duplicate) == json.loads(notes)
+        loc('#fileInput').set_input_files(dict(name='conflict.json',mimeType='application/json',buffer=duplicate))
+        expect(loc('#status')).to_contain_text('Duplicate fields in notes file')
+        expect(loc('#annotationList')).to_contain_text('qa_note')
+        expect(loc('#recordSelect')).to_have_value(str(total-1))
+        loc('#fileInput').set_input_files(str(saved))
+        expect(loc('#status')).to_contain_text('Verify download')
+        expect(loc('#digest')).to_have_text(digest)
+        expect(loc('#annotationList')).to_contain_text('qa_note')
         bad = root / 'inert-many-duplicate.fa'
         bad.write_bytes(raw + b'>ID2\nN\n')
         loc('#fileInput').set_input_files(str(bad))
         expect(loc('#status')).to_contain_text('Duplicate identifier', timeout=60000)
         expect(loc('#digest')).to_have_text(digest)
         expect(loc('#annotationList')).to_contain_text('qa_note')
+        # Reload the original by itself. A valid renamed export must attach
+        # to the last record without replacing the open source or its digest.
+        page.reload()
+        expect(loc('#importBtn')).to_be_enabled(timeout=30000)
+        loc('#fileInput').set_input_files(str(source))
+        expect(loc('#digest')).to_have_text(digest,timeout=60000)
+        loc('#jumpValue').fill(str(total))
+        loc('#jumpGo').click()
+        expect(loc('#recordSelect')).to_have_value(str(total-1))
+        expect(loc('#annotationList')).not_to_contain_text('qa_note')
+        loc('#fileInput').set_input_files(str(renamed))
+        expect(loc('#status')).to_contain_text('Attached 1 annotation')
+        expect(loc('#annotationList')).to_contain_text('qa_note')
+        expect(loc('#digest')).to_have_text(digest)
         assert not errors, errors
         print(json.dumps(dict(stage='workbench', build=build, engine=browser.browser_type.name,
                               rows=total, report=True, draft=True, backup=True, rejectedDuplicate=True,
+                              duplicateNoteRejected=True, renamedNotes=True, noteRestored=True, reportHint=True,
                               public=base.startswith('https:'), passed=True)), flush=True)
 
         page.goto(base + '/tools#inspect')
@@ -203,16 +235,21 @@ def exercise(browser, base, root, total, wide):
                               rows=total, completeDownload=True, recovered=True,
                               public=base.startswith('https:'), passed=True)), flush=True)
 
-        # Use inert browser File objects so the check does not need 10,001
-        # local disk files or 10,001 checksum workers on the CI machine.
+        # Browser File objects keep the fixture off disk. The first file must
+        # be empty so its worker can finish before receiving a pause request.
         page.goto(base + '/files')
         expect(loc('#choose')).to_be_enabled(timeout=30000)
-        loc('#picked').evaluate("""input => {
+        payloads = {'2': 'second file', '5001': 'middle \u2713\n',
+                    '8192': 'batch boundary', '10001': 'final file\r\n'}
+        loc('#picked').evaluate("""(input, payloads) => {
             const dt = new DataTransfer();
-            for (let i = 1; i <= 10001; ++i) dt.items.add(new File([], 'row-' + i));
+            for (let i = 1; i <= 10001; ++i) {
+                const parts = payloads[i] ? [payloads[i]] : [];
+                dt.items.add(new File(parts, 'row-' + i));
+            }
             input.files = dt.files;
             input.dispatchEvent(new Event('change', {bubbles:true}));
-        }""")
+        }""", payloads)
         expect(loc('#total')).to_contain_text('10,001 selected')
         loc('#pages summary').click()
         loc('#fileNumber').fill('10001')
@@ -221,13 +258,50 @@ def exercise(browser, base, root, total, wide):
         expect(last.locator('bdi')).to_have_text('row-10001')
         expect(last.locator('button').first).to_be_focused()
         assert_fit()
+        queue_checks = {}
+        if not wide:
+            # One page task guarantees no worker completion can reach the
+            # page between Start and Pause. Verify the pause survives the
+            # first file's completion and a full summary refresh interval.
+            page.evaluate("""() => {
+                document.getElementById('start').click();
+                document.getElementById('pause').click();
+            }""")
+            expect(loc('#pause')).to_have_text('Resume', timeout=30000)
+            expect(loc('#pause')).to_be_visible()
+            expect(loc('#pause')).to_be_enabled()
+            expect(loc('#summary')).to_contain_text('1 of 10,001 checked.', timeout=30000)
+            paused = loc('#summary').inner_text()
+            assert paused.startswith('1 of 10,001 checked.'), paused
+            expect(loc('#stop')).to_be_enabled()
+            expect(loc('#saveList')).to_be_disabled()
+            page.wait_for_timeout(750)
+            assert loc('#summary').inner_text() == paused
+            expect(loc('#pause')).to_have_text('Resume')
+            loc('#pause').click()
+            expect(loc('#summary')).to_contain_text('10,001 of 10,001 checked.', timeout=150000)
+            expect(loc('#names')).not_to_be_checked()
+            checklist = save('#saveList')
+            manifest = json.loads(checklist)
+            assert manifest['version'] == 1 and manifest['algorithm'] == 'SHA-256'
+            assert len(manifest['entries']) == 10001 and b'row-' not in checklist
+            for i, item in enumerate(manifest['entries'], 1):
+                expected = payloads.get(str(i), '').encode('utf-8')
+                assert item == {'size': len(expected), 'digest': hashlib.sha256(expected).hexdigest()}, i
+            with page.expect_file_chooser() as chooser:
+                loc('#loadList').click()
+            chooser.value.set_files(dict(name='queue.json', mimeType='application/json', buffer=checklist))
+            expect(loc('#result')).to_contain_text('Exact match. 10,001 of 10,001 checksums match', timeout=45000)
+            assert_fit()
+            queue_checks = dict(pausedAfter=1, resumed=True, checked=10001,
+                                anonymousDownload=True, rechecked=True)
         loc('#clear').click()
         expect(loc('#list li')).to_have_count(0)
         expect(loc('#pages')).to_be_hidden()
         assert not errors, errors
         print(json.dumps(dict(stage='file queue', build=build, engine=browser.browser_type.name,
                               files=10001, jump=True, cleared=True,
-                              public=base.startswith('https:'), passed=True)), flush=True)
+                              public=base.startswith('https:'), passed=True, **queue_checks)), flush=True)
     finally:
         ctx.close()
 

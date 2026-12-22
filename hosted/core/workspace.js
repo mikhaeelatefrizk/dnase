@@ -2,7 +2,7 @@ import { sha256 as hash256 } from './vendor/sha256.js';
 
 // The schema revision and the producer build have independent lifecycles.
 export const VERSION = '0.2.0';
-export const BUILD = 'dnase-web-20261222.7';
+export const BUILD = 'dnase-web-20261222.8';
 const LEGACY_VERSION = '0.1.0';
 
 const MAX_ANNOTATIONS = 1000;
@@ -776,6 +776,35 @@ export function packCheckedWorkspace(sourceBlob, check, options) {
   return packWorkspace(check.copy, options);
 }
 
+// Count property separators outside strings before and after JSON parsing.
+// Each repeated field removes at least one separator, even if the same key
+// was spelled using a Unicode escape. Comparing counts permits harmless
+// whitespace and escaping in older exports. Input is bounded by the caller.
+function fieldCount(text) {
+  let count = 0, quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    if (quoted && text[i] === '\\') i++;
+    else if (text[i] === '"') quoted = !quoted;
+    else if (!quoted && text[i] === ':') count++;
+  }
+  return count;
+}
+
+export function decodeMetadata(bytes, label = 'workspace metadata') {
+  let raw, parsed, compact;
+  try {
+    raw = textDecoder.decode(bytes);
+    parsed = JSON.parse(raw);
+    compact = JSON.stringify(parsed);
+  } catch {
+    fail(label + ' is not valid UTF-8 JSON');
+  }
+  if (fieldCount(raw) !== fieldCount(compact)) {
+    fail('Duplicate fields in ' + label + '. Choose an unchanged export.');
+  }
+  return parsed;
+}
+
 /** Unpacks metadata and returns a Blob view of the original source bytes. */
 export async function unpackWorkspace(blob) {
   validateBlob(blob, 'workspace blob');
@@ -791,12 +820,7 @@ export async function unpackWorkspace(blob) {
   if (sourceOffset > blob.size) fail('truncated workspace metadata');
   const metadataBytes = new Uint8Array(await blob.slice(HEADER_BYTES, sourceOffset).arrayBuffer());
   if (metadataBytes.byteLength !== metadataLength) fail('truncated workspace metadata');
-  let parsed;
-  try {
-    parsed = JSON.parse(textDecoder.decode(metadataBytes));
-  } catch {
-    fail('workspace metadata is not valid UTF-8 JSON');
-  }
+  const parsed = decodeMetadata(metadataBytes);
   const metadata = parseMetadata(parsed, metadataBytes);
   const sourceBytes = blob.size - sourceOffset;
   if (sourceBytes !== metadata.sourceBytes) fail('workspace source is truncated or has trailing bytes');

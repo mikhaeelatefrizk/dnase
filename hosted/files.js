@@ -125,7 +125,7 @@ const perPage=12;
 const busy=()=>!!run;
 // Rows are paginated. Keep the summary incremental too, so checking N
 // files never rescans N rows every time a worker finishes.
-let bytes=0n,checked=0,errors=0;
+let bytes=0n,checked=0,errors=0,lastProblem=-1;
 const copies=new Map();
 function account(entry,delta){
   if(entry.error)errors+=delta;
@@ -137,7 +137,7 @@ function account(entry,delta){
   else copies.delete(key);
 }
 function invalidate(){
-  ++selection;stopList();
+  ++selection;stopList();lastProblem=-1;
   $('result').replaceChildren();show('result',false);$('digest').value='';
   $('activeFile').textContent=$('rate').textContent='';
   show('activity',false);
@@ -151,6 +151,8 @@ function update(){
   $('start').disabled=!available||busy()||ready;
   $('start').textContent=errors?'Retry unfinished files':'Calculate checksums';
   $('clear').disabled=!available||busy();
+  show('failedFile',!busy()&&errors>0);
+  $('failedFile').textContent=errors>1?'Show next unreadable file':'Show unreadable file';
   for(const id of ['loadList','saveList','saveSums','names'])$(id).disabled=!ready;
   $('compare').disabled=$('digest').disabled=!ready||entries.length!==1;
   for(const id of ['pause','stop','activity'])show(id,busy());
@@ -158,7 +160,8 @@ function update(){
   $('total').textContent=available?count(entries.length)+' selected · '+(bytes>BigInt(Number.MAX_SAFE_INTEGER)?count(bytes)+' bytes':size(Number(bytes))):'No files selected';
   $('summary').textContent=available?
     count(checked)+' of '+count(entries.length)+' checked. '+(repeats?count(repeats)+' duplicate '+(repeats===1?'copy. ':'copies. '):'')+
-    (ready?'Save a list or compare your files below.':busy()?'Keep this tab open until the check finishes.':'Choose Calculate checksums to check unfinished files.'):
+    (ready?'Save a list or compare your files below.':busy()?'Keep this tab open until the check finishes.':
+      errors?count(errors)+' unreadable. Choose Select again or retry unfinished files.':'Choose Calculate checksums to check unfinished files.'):
     'Preview a small part immediately or calculate a SHA-256 checksum by reading the entire file in chunks.';
   page=Math.max(0,Math.min(page,Math.ceil(entries.length/perPage)-1));
   show('pages',entries.length>perPage);
@@ -214,6 +217,18 @@ function render(){
     li.append(info,buttons);list.append(li);
   }
 }
+$('failedFile').onclick=()=>{
+  if(busy()||!errors)return;
+  for(let offset=1;offset<=entries.length;offset++){
+    const i=(lastProblem+offset)%entries.length;
+    if(!entries[i].error)continue;
+    lastProblem=i;page=Math.floor(i/perPage);render();
+    status('File '+count(i+1)+' of '+count(entries.length)+' · '+entries[i].error,true);
+    const button=[...$('list').querySelectorAll('button')].find(b=>b.dataset.action==='Select again'&&b.dataset.row===String(i));
+    focus(button||$('queueTitle'));
+    break;
+  }
+};
 $('prev').onclick=()=>{--page;render();focus($('list').querySelector('button'));};
 $('next').onclick=()=>{++page;render();focus($('list').querySelector('button'));};
 function clearNumberError(){
@@ -301,7 +316,7 @@ $('clear').onclick=()=>{
 
 function endRun(note,error=false){
   const restore=[$('pause'),$('stop')].includes(document.activeElement);
-  release();run=null;render();
+  release();clearTimeout(run?.paintTimer);run?.worker?.terminate();run=null;render();
   message('rate',note,error);
   show('activity',true);show('progress',false);
   $('activeFile').textContent='';
@@ -310,33 +325,61 @@ function endRun(note,error=false){
 }
 function release(){
   if(!job)return;
-  clearTimeout(job.timer);job.worker?.terminate();job=null;
+  clearTimeout(job.timer);job=null;
 }
 function tick(active){
   clearTimeout(active.timer);
-  if(active.paused)return;
+  if(active.paused&&!active.waiting)return;
   active.timer=setTimeout(()=>{
     if(job!==active)return;
     endRun('Reading stopped after two minutes without progress. Check the original file and retry.',true);
   },120000);
 }
 function runFile(){
-  if(!run)return;
-  const entry=run.items[run.index++];
-  if(!entry){
+  if(!run||job)return;
+  if(run.index===run.items.length){
     const failed=entries.length-checked;
     endRun(failed?count(failed)+' unfinished. A file that changed, moved or was deleted after you selected it cannot be read from the old selection. Choose Select again in its row or remove it, then choose Retry unfinished files.':'All checksums are ready. Save the list or compare it with a trusted copy.',!!failed);
     return;
   }
-  const active={entry,worker:null,paused:false,bytes:0,t0:performance.now(),pauseMs:0};
+  // An empty file (or the last block of a file) may finish before its
+  // worker can acknowledge Pause. Respect the request at the boundary.
+  if(run.hold){
+    $('pause').textContent='Resume';
+    $('activeFile').textContent='';
+    show('progress',false);
+    const note='Paused. Resume to check file '+count(run.items[run.index].number)+' of '+count(entries.length)+'.';
+    $('rate').textContent=note;
+    status(note);
+    if($('list').contains(document.activeElement))update();else render();
+    return;
+  }
+  const {entry,number}=run.items[run.index++];
+  const active={entry,id:run.index,paused:false,bytes:0,t0:performance.now(),pauseMs:0};
   job=active;
   const current=run;
-  $('activeFile').textContent='File '+count(current.index)+' of '+count(current.items.length)+' · '+readable(entry.file.name);
-  $('rate').textContent='Starting…';
-  $('pause').textContent='Pause';$('pause').disabled=false;
-  show('progress',true);$('progress').value=0;
-  if(current.index===1||performance.now()-current.last>500){
-    current.last=performance.now();
+  // For a burst of small files, repaint the progress controls at most ten
+  // times per second. Updating the native progress bar for every empty
+  // file can force WebKit to wait a frame before delivering the next result.
+  function paintFile(){
+    current.lastPaint=performance.now();
+    active.visible=true;
+    $('activeFile').textContent='File '+count(number)+' of '+count(entries.length)+' · '+readable(entry.file.name);
+    $('rate').textContent='Starting…';
+    $('pause').textContent='Pause';$('pause').disabled=false;
+    show('progress',true);$('progress').value=0;
+  }
+  active.paint=paintFile;
+  if(current.items.length<=perPage||active.t0-current.lastPaint>=100||entry.file.size>=2*1024*1024)paintFile();
+  else if(current.paintTimer==null){
+    // If a small read stalls, identify the file even without a progress event.
+    current.paintTimer=setTimeout(()=>{
+      current.paintTimer=null;
+      if(run===current&&job&&!job.visible)job.paint();
+    },100);
+  }
+  if(current.index===1||active.t0-current.last>500){
+    current.last=active.t0;
     if(current.index===1||!$('list').contains(document.activeElement))render();
     else update();
   }
@@ -354,23 +397,35 @@ function runFile(){
     release();
     // Only first failures count. A file that already failed stays marked and never ends a retry early.
     if(!success&&entry.tries===1&&++current.errors>=3){endRun('Stopped after three files could not be read. Check that their drive or folder is still available. Choose Select again in each unreadable row or remove it, then choose Retry unfinished files.',true);return;}
-    setTimeout(()=>{if(run===current)runFile();},0);
+    // Each worker reply already yields to the event loop. Send the next
+    // file directly, keeping at most one file in flight.
+    runFile();
   };
   try{
-    const w=new Worker(new URL('./byte-worker.js',import.meta.url),{type:'module'});
-    active.worker=w;
+    const w=current.worker??=new Worker(new URL('./byte-worker.js',import.meta.url),{type:'module'});
     w.onerror=w.onmessageerror=event=>{
       event.preventDefault();
       if(job===active)endRun('The local checker stopped. Reload if needed, then try again.',true);
     };
     w.onmessage=({data})=>{
       if(job!==active||run!==current)return;
+      if(!data||!Number.isSafeInteger(data.id)||data.id>active.id||data.id<1){
+        endRun('The file checker sent an unexpected response. Reload this page and retry.',true);return;
+      }
+      if(data.id!==active.id)return;
       const {bytes,total,type,digest}=data;
       if(type==='error'){finish(false,'',data.reason);return;}
       if(!Number.isSafeInteger(bytes)||bytes<active.bytes||total!==entry.file.size||bytes>total){finish(false);return;}
       active.bytes=bytes;
-      if(type==='done'){finish(bytes===total&&/^[a-f0-9]{64}$/.test(digest),digest);return;}
+      if(type==='done'){finish(bytes===total&&typeof digest==='string'&&/^[a-f0-9]{64}$/.test(digest),digest);return;}
+      if(!['progress','paused','resumed'].includes(type)){
+        endRun('The file checker sent an unexpected response. Reload this page and retry.',true);return;
+      }
       const now=performance.now();
+      if(!active.visible){
+        if(type==='progress'&&now-current.lastPaint<100)return;
+        paintFile();
+      }
       if(type==='paused'){
         active.waiting=false;
         active.paused=true;active.hold=now;
@@ -389,25 +444,41 @@ function runFile(){
       $('progress').value=ratio;
       $('rate').textContent=(active.paused?'Paused · ':'')+Math.floor(ratio*100)+'% · '+size(bytes)+' of '+size(total)+(speed&&!active.paused?' · '+size(speed)+'/s':'');
     };
-    tick(active);w.postMessage({type:'start',file:entry.file});
+    tick(active);w.postMessage({type:'start',id:active.id,file:entry.file});
   }catch{endRun('This browser could not start the file checker. Try reopening this page.',true);}
 }
 $('start').onclick=()=>{
   if(busy()||!entries.length)return;
   // Files that have not failed are read first, then earlier failures get one more attempt.
-  const items=entries.filter(e=>!e.digest).sort((a,b)=>(a.tries?1:0)-(b.tries?1:0));
+  const items=[];
+  for(let i=0;i<entries.length;i++){
+    const entry=entries[i];
+    if(!entry.digest)items.push({entry,number:i+1});
+  }
+  items.sort((a,b)=>(a.entry.tries?1:0)-(b.entry.tries?1:0));
   if(!items.length)return;
   invalidate();
   $('progress').value=0;
-  run={items,index:0,errors:0,last:0};
+  run={items,index:0,errors:0,last:0,lastPaint:-Infinity,hold:false,worker:null};
   status('Reading locally. Leave this tab open.');
   runFile();
   if(run)focus($('pause'));
 };
 $('pause').onclick=()=>{
-  if(!job||job.waiting)return;
+  if(!run||job?.waiting)return;
+  if(!job){
+    if(!run.hold)return;
+    run.hold=false;run.last=run.lastPaint=-Infinity;
+    status('Reading locally. Leave this tab open.');
+    runFile();
+    return;
+  }
+  if(!job.visible)job.paint();
+  run.hold=!job.paused;
   job.waiting=true;
-  job.worker.postMessage({type:job.paused?'resume':'pause'});
+  tick(job);
+  try{run.worker.postMessage({type:run.hold?'pause':'resume',id:job.id});}
+  catch{endRun('The local checker stopped. Restart to check unfinished files.',true);}
 };
 $('stop').onclick=()=>{if(run)endRun('Stopped. Completed checksums remain. Restart to check unfinished files from the beginning.');};
 window.addEventListener('beforeunload',event=>{if(busy()){event.preventDefault();event.returnValue='';}});
@@ -445,9 +516,22 @@ function showComparison(result,source,fetchRows){
     const details=el('details');
     details.append(el('summary',label+' ('+count(total)+')'));
     let page=0;
-    const container=el('div'),prev=el('button','Previous'),next=el('button','Next');
+    const lastPage=Math.ceil(total/12)-1;
+    const container=el('div'),position=el('span'),controls=el('div');
+    controls.className='controls';
+    controls.setAttribute('role','group');controls.setAttribute('aria-label',label+' pages');
+    function button(name,destination){
+      const b=el('button',name);
+      b.onclick=()=>{page=destination();present();focus(details.querySelector('summary'));};
+      return b;
+    }
+    const first=button('First page',()=>0),prev=button('Previous',()=>page-1);
+    const next=button('Next',()=>page+1),last=button('Last page',()=>lastPage);
+    controls.append(first,prev,position,next,last);
     function present(){
-      prev.disabled=page===0;next.disabled=(page+1)*12>=total;
+      first.disabled=prev.disabled=page===0;
+      last.disabled=next.disabled=page===lastPage;
+      position.textContent='Page '+count(page+1)+' of '+count(lastPage+1);
       container.replaceChildren();
       fetchRows(group,page,items=>{
         for(const item of items){
@@ -464,10 +548,8 @@ function showComparison(result,source,fetchRows){
         }
       });
     }
-    prev.onclick=()=>{--page;present();focus(details.querySelector('summary'));};
-    next.onclick=()=>{++page;present();focus(details.querySelector('summary'));};
     present();details.append(container);
-    if(total>12)details.append(prev,next);
+    if(lastPage)details.append(controls);
     $('result').append(details);
   }
   list('missing','Missing from this selection',missing);

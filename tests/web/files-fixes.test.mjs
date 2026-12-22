@@ -234,8 +234,8 @@ async function filesPage(t) {
   // Plays the part of byte-worker.js for the file being read.
   const worker = () => env.FakeWorker.all.filter(w => w.url.includes('byte-worker') && !w.dead).at(-1);
   const answer = (message) => {
-    const w = worker(), size = w.sent[0].file.size;
-    w.onmessage({ data: { bytes: message.type === 'done' ? size : 0, total: size, ...message } });
+    const w = worker(), { file, id } = w.sent.findLast(m => m.type === 'start'), size = file.size;
+    w.onmessage({ data: { id, bytes: message.type === 'done' ? size : 0, total: size, ...message } });
     t.mock.timers.tick(1);
   };
   return { ...env, $, rowButton, pick, worker, answer, tick: ms => t.mock.timers.tick(ms) };
@@ -509,7 +509,7 @@ test('LF-3: retry reads unread files first and repeated failures of the same sel
   $('start').click();
   const order = [];
   for (let i = 0; i < 5; i++) {
-    const file = page.worker().sent[0].file;
+    const file = page.worker().sent.at(-1).file;
     order.push(file.name);
     if (good.includes(file)) page.answer({ type: 'done', digest: digestOf(file.name) });
     else page.answer({ type: 'error', reason: 'changed' });
@@ -548,11 +548,15 @@ test('file queue: checks 10,001 inert files, jumps to the last row and exports a
   for (let i=0; i<files.length; i++) {
     const checker = page.FakeWorker.all.at(-1);
     assert.equal(checker.dead, false);
-    assert.equal(checker.sent[0].file, files[i]);
-    checker.onmessage({ data:{ type:'done', bytes:1, total:1, digest:A } });
+    const { id, file } = checker.sent.at(-1);
+    assert.equal(file, files[i]);
+    assert.equal(id, i + 1);
+    checker.onmessage({ data:{ id, type:'done', bytes:1, total:1, digest:A } });
     page.tick(1);
   }
   assert.match($('summary').textContent, /10,001 of 10,001 checked\. 10,000 duplicate copies/);
+  assert.equal(page.FakeWorker.all.filter(w => w.url.includes('byte-worker')).length, 1);
+  assert.ok(page.FakeWorker.all[0].dead, 'worker freed on success');
   assert.ok(sizeReads < 20 * files.length, 'summary rescanned the file queue');
   assert.equal($('saveList').disabled, false);
   $('saveList').click();
@@ -571,9 +575,9 @@ test('file queue: checks 10,001 inert files, jumps to the last row and exports a
   assert.equal(page.blobs.length, 0);
   $('saveSums').click();
   function drain(w) {
-    let pos=0;
-    const run = L.listSession(data => w.onmessage({data}));
-    while (pos<w.sent.length) run({data:w.sent[pos++]});
+    w.pos ??= 0;
+    w.session ??= L.listSession(data => w.onmessage({data}));
+    while (w.pos<w.sent.length) w.session({data:w.sent[w.pos++]});
   }
   drain(page.FakeWorker.all.at(-1));
   assert.match(await page.blobs[0].text(), /private-queue-name\.txt/);
@@ -585,6 +589,21 @@ test('file queue: checks 10,001 inert files, jumps to the last row and exports a
   assert.match($('result').textContent, /10,001 missing, 10,001 extra/);
   assert.match($('result').textContent, /List line 2 · from-list\.txt/);
   assert.equal($('result').querySelectorAll('p').length, 24);
+  const [missing, extra] = $('result').querySelectorAll('details');
+  for(const group of [missing,extra]){
+    const nav = group.querySelectorAll('button');
+    assert.ok(nav[0].disabled);
+    nav.find(b=>b.textContent==='Last page').click();
+    drain(compare);
+    assert.match(group.textContent,/Page 834 of 834/);
+    assert.match(group.textContent,group===extra?/File 10,001 /:/List line 10,002 /);
+    assert.equal(group.querySelectorAll('p').length,5);
+    assert.ok(nav.at(-1).disabled);
+    nav.find(b=>b.textContent==='First page').click();
+    drain(compare);
+    assert.match(group.textContent,/Page 1 of 834/);
+    assert.equal(group.querySelectorAll('p').length,12);
+  }
   $('saveList').click();
   assert.equal(compare.dead, true);
   drain(page.FakeWorker.all.at(-1));
@@ -607,6 +626,135 @@ test('file queue: checks 10,001 inert files, jumps to the last row and exports a
   page.answer({type:'done',digest:A});
   assert.match($('summary').textContent, /^1 of 1 checked\. Save a list/);
 });
+test('file queue: a pending pause survives an empty file and late replies cannot replace another checksum', async t => {
+  const page = await filesPage(t), { $ } = page;
+  page.pick([fileOf('', 'empty'), fileOf('b', 'second')]);
+  $('start').click();
+  const w = page.worker();
+  $('pause').click();
+  $('pause').click();
+  assert.deepEqual(w.sent.slice(1), [{ type:'pause', id:1 }]);
+  page.answer({ type:'done', digest:digestOf('') });
+  page.tick(125000);
+  assert.equal(w.sent.length, 2);
+  assert.equal($('pause').textContent, 'Resume');
+  assert.match($('summary').textContent, /^1 of 2 checked/);
+  assert.match($('status').textContent, /Resume to check file 2 of 2/);
+  assert.ok($('saveList').disabled);
+  $('pause').click();
+  assert.equal(w.sent.at(-1).file.name, 'second');
+  assert.equal(w.sent.at(-1).id, 2);
+  w.onmessage({ data:{ type:'done', id:1, total:1, bytes:1, digest:A } });
+  w.onmessage({ data:{ type:'error', id:1, reason:'missing' } });
+  assert.equal(w.dead, false);
+  assert.ok($('saveList').disabled);
+  page.answer({ type:'done', digest:digestOf('b') });
+  assert.equal(w.dead, true);
+  assert.match($('summary').textContent, /^2 of 2 checked/);
+  assert.equal($('list').querySelectorAll('code')[1].textContent, digestOf('b'));
+});
+
+test('file queue: stop at an error boundary retains successful files and retries keep their original numbers', async t => {
+  const page = await filesPage(t), { $ } = page;
+  page.pick([fileOf('a','one'),fileOf('b','two'),fileOf('c','three')]);
+  $('start').click();
+  page.answer({type:'done',digest:A});
+  $('pause').click();
+  page.answer({type:'error',reason:'missing'});
+  assert.equal($('pause').textContent, 'Resume');
+  const old = page.worker();
+  $('stop').click();
+  assert.ok(old.dead);
+  assert.match($('summary').textContent, /^1 of 3 checked/);
+  $('start').click();
+  assert.match($('activeFile').textContent, /^File 3 of 3/);
+  old.onmessage({data:{type:'done',id:1,total:1,bytes:1,digest:B}});
+  assert.ok($('saveList').disabled);
+  page.answer({type:'done',digest:C});
+  assert.match($('activeFile').textContent, /^File 2 of 3/);
+  page.answer({type:'done',digest:B});
+  assert.deepEqual($('list').querySelectorAll('code').map(el=>el.textContent), [A,B,C]);
+});
+
+test('file queue: pausing during a read suspends the deadline and resuming restarts it', async t => {
+  const page = await filesPage(t), { $ } = page;
+  page.pick([fileOf('hello','a')]);
+  $('start').click();
+  const w = page.worker();
+  $('pause').click();
+  page.answer({type:'paused',bytes:1});
+  page.tick(121000);
+  assert.equal(w.dead,false);
+  $('pause').click();
+  assert.deepEqual(w.sent.at(-1),{type:'resume',id:1});
+  page.tick(121000);
+  assert.equal(w.dead,true);
+  assert.match($('status').textContent,/without progress/);
+  assert.ok($('saveList').disabled);
+  $('start').click();
+  page.answer({type:'done',digest:digestOf('hello')});
+  assert.equal($('saveList').disabled,false);
+});
+
+test('file queue: jump to unreadable entries across pages, wrap and update after removal', async t => {
+  const page = await filesPage(t), { $ } = page;
+  page.pick(Array.from({length:27},(_,i)=>fileOf('x','entry'+(i+1))));
+  $('start').click();
+  for (let i=1;i<=27;i++) page.answer([15,27].includes(i)?{type:'error'}:{type:'done',digest:A});
+  assert.equal($('position').textContent,'Page 1 of 3');
+  assert.equal($('failedFile').hidden,false);
+  for(const [i,localIndex] of [[15,2],[27,2],[15,2]]){
+    $('failedFile').click();
+    assert.ok($('status').textContent.startsWith('File '+i+' of 27'));
+    sameNode(page.doc.activeElement,page.rowButton(localIndex,'Select again'));
+  }
+  page.rowButton(2,'Remove').click();
+  $('failedFile').click();
+  assert.match($('status').textContent,/File 26 of 26/);
+  sameNode(page.doc.activeElement,page.rowButton(1,'Select again'));
+  page.rowButton(1,'Remove').click();
+  assert.ok($('failedFile').hidden);
+  assert.equal($('saveList').disabled,false);
+});
+
+test('file queue: the throttled status identifies a slow small file and never overwrites Stop', async t => {
+  const page = await filesPage(t), { $ } = page;
+  page.pick(Array.from({length:30},(_,i)=>fileOf('', 'small'+(i+1))));
+  $('start').click();
+  for(let i=1;i<9;i++)page.answer({type:'done',digest:A});
+  page.tick(200);
+  assert.match($('activeFile').textContent,/File 9 of 30 .*small9/);
+  page.answer({type:'done',digest:A});
+  $('stop').click();
+  page.tick(300);
+  assert.equal($('activeFile').textContent,'');
+  assert.match($('rate').textContent,/Stopped/);
+  assert.match($('summary').textContent,/9 of 30 checked/);
+});
+
+test('file checker reuses a worker without carrying over bytes or stale controls', async () => {
+  const out=[];
+  let closed=false;
+  globalThis.self={postMessage:m=>out.push(m),close(){ closed=true; }};
+  const scope=globalThis.self;
+  await import(new URL('byte-worker.js?run=' + ++serial, distURL));
+  const send=data=>scope.onmessage({data});
+  send({type:'start',id:1,file:fileOf('', 'empty')});
+  assert.deepEqual(out.at(-1), {type:'done', id:1, bytes:0, total:0, digest:digestOf('')});
+  send({type:'start',id:2,file:fileOf('abc','a')});
+  send({type:'pause',id:1});
+  send({type:'pause',id:2});
+  await settle();
+  assert.equal(out.at(-1).type,'paused');
+  send({type:'resume',id:2});
+  await settle();
+  assert.deepEqual(out.at(-1), {type:'done', id:2, bytes:3, total:3, digest:digestOf('abc')});
+  send({type:'start',id:3,file:fileOf('x','b')});
+  await settle();
+  assert.deepEqual(out.at(-1), {type:'done', id:3, bytes:1, total:1, digest:digestOf('x')});
+  assert.equal(closed,false);
+});
+
 test('file queue: a second batch never spreads all file entries into a single call', async t => {
   const page = await filesPage(t), { $ } = page;
   const item = fileOf('', 'empty.txt');

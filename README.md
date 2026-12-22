@@ -1,8 +1,8 @@
 # DNAse
 
-**A local-first DNA FASTA workbench.** Browse records, annotate intervals without changing sequence letters, and export descriptive results that another person can check. The standalone release is **v0.1.1**. Use DNAse for research and education only. Do not use it for clinical decisions.
+**A local-first DNA FASTA workbench.** Browse records, annotate intervals without changing sequence letters, and export descriptive results that another person can check. The standalone release is **v0.1.2**. Use DNAse for research and education only. Do not use it for clinical decisions.
 
-**[Download the release](https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.1) · [Open hosted workbench](https://dnase.vercel.app) · [Sequence tools](https://dnase.vercel.app/tools) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
+**[Download the release](https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.2) · [Open hosted workbench](https://dnase.vercel.app) · [Sequence tools](https://dnase.vercel.app/tools) · [Run locally without sign-in](#run-locally) · [Expected example results](docs/examples/atlas.expected.json)**
 
 The public workbench and guide use the [portfolio](https://mikhaeelwahba.vercel.app/#projects) navigation. Choose **All projects** to return in the same theme. [Run the local app](#run-locally) from this checkout to use the code in `docs/` without an account.
 
@@ -22,20 +22,20 @@ Release 12 of the web edition added a **Sequence tools** page (streaming statist
 
 | Feature | Hosted web edition | GitHub release |
 | --- | --- | --- |
-| Version | Release 13, build `dnase-web-20261222.7` | Standalone v0.1.1 |
+| Version | Release 13, build `dnase-web-20261222.8` | Standalone v0.1.2 |
 | Workspace and report schema | `0.2.0` | `0.1.0` |
 | Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
 | Opening a workspace | Reads both schemas | Use `0.1.0` files |
 
-Keep the original file and an older backup if you rely on the standalone release. A new web export uses schema `0.2.0` even after you open an older file. The web edition can check the saved notes and file details in new exports. Older copies have no saved metadata checksum.
+Keep the original file and an older backup if you rely on the standalone release. A new web export uses schema `0.2.0` even after you open an older file. The web edition can check the saved notes and file details in new exports. Older copies have no saved metadata checksum. Standalone v0.1.2 rejects repeated JSON field names in the same workspace object, including inside a note. If an import fails, keep your current work open and try a fresh export.
 
 ## Check large files in the browser
 
 The hosted [Large files](https://dnase.vercel.app/files) page accepts any file type your browser can read. Browse a small byte range or preview the start of UTF-8 text, CSV and TSV. Gzip and bgzip are decompressed on the device. VCF, SAM headers, BED and GFF3 samples are summarised; BAM, CRAM and BCF are recognised but not decoded. A sample can stop mid-row.
 
-Choose **Calculate checksums** to read every original byte in chunks of up to 2 MiB. Save the list as JSON or as a SHA256SUMS file that `sha256sum -c` accepts, select the copies, calculate their checksums and compare against the saved list. Names are excluded by default. The comparison counts duplicate files and accepts renamed copies. Keep the original files. A checksum list cannot restore them.
+Choose **Calculate checksums** to read every original byte in chunks of up to 2 MiB. Save the list as JSON or as a SHA256SUMS file that `sha256sum -c` accepts, select the copies, calculate their checksums and compare against the saved list. JSON lists omit filenames by default. SHA256SUMS files always include them. The comparison counts duplicate files and accepts renamed copies. Keep the original files. A checksum list cannot restore them.
 
-The queue is local to this tab. Pause keeps the current position. Stop keeps completed checksums and restarts the unfinished file on the next run. Browser and device limits apply.
+The queue stays in this tab. **Pause** keeps your place. If the current file finishes first, the queue waits before starting the next one. **Stop** keeps completed checksums. The next run starts the unfinished file from the beginning. If a file cannot be read, choose **Show unreadable file** to find its row, then **Select again** to choose a readable copy. Browser and device limits apply.
 
 On Windows, an earlier build of the hosted file tools was tested locally with a 9 GiB + 113 byte punctuation file in Chromium, WebKit and Firefox. All three SHA-256 results matched an independent disk read. This measures file handling. The hosted workbench reads files in chunks. For long collections use **Go to** with a record number or exact ID. The menu and table each display up to 100 records at once.
 
@@ -58,7 +58,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
 
 Open `http://127.0.0.1:3000/` in a modern browser. Use localhost or HTTPS, not `file://`. All JavaScript, CSS and example data ship in `docs/`. Once downloaded, a local static server works without internet access. The hosted page needs a connection to load or reload; there is no service-worker offline cache.
 
-## What standalone v0.1.1 supports
+## What standalone v0.1.2 supports
 
 | Capability | Behavior |
 |---|---|
@@ -66,13 +66,13 @@ Open `http://127.0.0.1:3000/` in a modern browser. Use localhost or HTTPS, not `
 | Navigation | One record at a time, 240 bases per page. Jump to any valid interval. Record-wide exact base counts and GC exclude ambiguity from the GC denominator only. |
 | Annotations | Add, inspect, rename and remove labels on inclusive intervals. Supports 1,000 annotations and 1,000 session undo commands. The original sequence is read-only. |
 | Portable workspace | `.dnase` contains versioned metadata **and the entire original FASTA**. Restore recalculates SHA-256 and validates record IDs and interval boundaries before replacing the active workspace. Undo history does not persist. |
-| Evidence | JSON report stores app version, raw input SHA-256, calculation rules, per-record counts, GC numerator/denominator, and annotations. [Report and workspace format](docs/core/workspace-format.md). |
+| Evidence | JSON report stores the format version, raw input SHA-256, calculation rules, per-record counts, GC numerator/denominator, and annotations. [Report and workspace format](docs/core/workspace-format.md). |
 
 Not supported: FASTQ, BAM/CRAM, VCF, GenBank, GFF/BED import, compressed files, read mapping, variant calling, sequence editing, gene prediction or diagnosis. This is a descriptive workbench, not a genome-scale inference pipeline. [Next validation priorities](CHANGELOG.md).
 
 ## Data handling
 
-**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. Both editions use a 256 MiB estimated index budget. Longer headers take more space. The web edition verifies original workbench reports up to 320 MiB and accepts checksum lists up to 32 MiB. The read-only inspector accepts metadata reports up to 128 MiB. It preserves full parsed identifiers in downloads and marks shortened previews. A standalone report lacks a report checksum. Its structure can be checked, but its contents remain unverified. Browser and device resources may constrain both tools earlier. The older standalone v0.1.0 cannot reopen files above 8 GiB or 10,000 records. Keep your original file and export notes separately.
+**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. Both editions use a 256 MiB estimated index budget. Longer headers take more space. The web edition verifies original workbench reports up to 320 MiB and accepts checksum lists up to 32 MiB. The read-only inspector accepts metadata reports up to 128 MiB. It preserves full parsed identifiers in downloads and marks shortened previews. A standalone report lacks a report checksum. Its structure can be checked, but its contents remain unverified. Browser and device resources may constrain both tools earlier. The older standalone v0.1.0 cannot reopen files above 8 GiB or 10,000 records. Keep your original file. In the web edition, you can also save a separate notes file. In the standalone edition, save a workspace to keep your notes.
 
 **On the hosted site**, select **Remember this draft** on a trusted device to keep one unencrypted draft of up to 1 MiB in this browser profile. It stores saved notes, the unfinished label, selection and file checksum. Keep the matching original file. Pausing leaves the stored copy in place. **Remove draft** clears that copy and leaves your open work and downloads intact. Clearing site data can erase the draft.
 

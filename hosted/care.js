@@ -1,4 +1,4 @@
-import {BUILD, VERSION, REPORT_BYTES, workspaceRevision, hasVisibleText} from './core/workspace.js';
+import {BUILD, VERSION, REPORT_BYTES, workspaceRevision, hasVisibleText, decodeMetadata, readNotes} from './core/workspace.js';
 import {workerChannel} from './worker-channel.js';
 
 const $ = id => document.getElementById(id);
@@ -21,16 +21,39 @@ export function labelError(value) {
   return excess > 0 ? 'Shorten this label by '+excess+' UTF-8 byte'+(excess===1?'':'s')+'.' : '';
 }
 
-// True for a DNAse notes file under any name. Only small non-workspace files are read.
+const NOTES_BYTES = 2 * 1024 * 1024;
+const REPORT_HINT = 'For a workbench JSON report up to 320 MiB, choose Verify download. A report cannot restore notes.';
+
+async function readSmallJSON(file) {
+  if (!Number.isSafeInteger(file.size) || file.size < 0 || file.size > REPORT_BYTES) {
+    throw Error('This file exceeds the 320 MiB report limit. Notes files can be up to 2 MiB.');
+  }
+  if (file.size > NOTES_BYTES) throw Error(REPORT_HINT + ' Notes files can be up to 2 MiB.');
+  let bytes;
+  try { bytes = await file.arrayBuffer(); } catch { /* Handle as a failed read below. */ }
+  if (bytes?.byteLength !== file.size) throw Error('Could not read the complete file. Choose it again.');
+  return decodeMetadata(bytes, 'notes file');
+}
+
+export async function readNotesImport(file) {
+  const parsed = await readSmallJSON(file);
+  if (parsed?.rawFingerprint) throw Error('This is a report. ' + REPORT_HINT);
+  return readNotes(parsed);
+}
+
+// Recognize notes by content even when renamed. Skip binary workspaces
+// after their eight-byte signature instead of parsing their body as JSON.
 export async function isNotesFile(file) {
-  if (/\.dnase$/i.test(file.name) || file.size > 2 * 1024 * 1024) return false;
+  if (file.size > NOTES_BYTES) return false;
   try {
-    return JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()))?.kind === 'dnase-notes';
+    if (/\.dnase$/i.test(file.name) && file.size >= 8 &&
+        new TextDecoder().decode(await file.slice(0, 8).arrayBuffer()) === 'DNASEWS1') return false;
+    return (await readSmallJSON(file))?.kind === 'dnase-notes';
   } catch { return false; }
 }
 
 export function mountCare({current, opening, reopen}) {
-  let practice = null, task = null, revision = null, checkedFile = null;
+  let practice = null, task = null, revision = null, checkedFile = null, checkId = 0;
   const copy = $('copyPanel');
   function focusResult() {
     if (document.activeElement !== document.body && !copy.contains(document.activeElement) &&
@@ -118,6 +141,7 @@ export function mountCare({current, opening, reopen}) {
   }
   $('labelInput').addEventListener('input',label);
   function resetCheck() {
+    checkId++;
     if (task) { task.reader.close(); task=null; }
     checkedFile=null;
     copy.hidden=true;
@@ -177,13 +201,11 @@ export function mountCare({current, opening, reopen}) {
   async function check(file) {
     if (opening() || task) return;
     resetCheck();
-    // The file name can be changed after download. The content decides.
-    if (/\.dnase-notes\.json$/i.test(file.name) || await isNotesFile(file)) {
-      if (opening() || task) return;
-      notesChosen();
-      return;
-    }
-    if (opening() || task) return;
+    // A newer choice or a workspace change invalidates a pending content probe.
+    const id = checkId;
+    const notes = await isNotesFile(file);
+    if (id !== checkId || opening() || task) return;
+    if (notes) { notesChosen(); return; }
     if (!/\.(?:json|dnase)$/i.test(file.name) || (/\.json$/i.test(file.name) && file.size>REPORT_BYTES)) {
       result('Choose a workspace or report.', 'Verification accepts a .dnase file or a workbench JSON report up to 320 MiB.',true);
       show('retryCheck',true);

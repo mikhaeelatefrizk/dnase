@@ -101,6 +101,18 @@ def check(browser, url, folder, count):
         loc('#jumpValue').press('Enter')
         expect(loc('#recordSelect')).to_have_value(str(count-1))
         expect(loc('#annotationList')).to_contain_text('Last row')
+        saved=backup.read_bytes()
+        length=int.from_bytes(saved[8:12],'big')
+        before=saved[12:12+length]
+        amended=before.replace(b'"label":',b'"la\\u0062el":"ignored","label":',1)
+        assert amended!=before and json.loads(amended)==json.loads(before)
+        conflict=folder/'ambiguous.dnase'
+        conflict.write_bytes(saved[:8]+len(amended).to_bytes(4,'big')+amended+saved[12+length:])
+        loc('#fileInput').set_input_files(str(conflict))
+        expect(loc('#status')).to_contain_text('Duplicate fields in workspace metadata')
+        expect(loc('#digest')).to_have_text(digest)
+        expect(loc('#recordSelect')).to_have_value(str(count-1))
+        expect(loc('#annotationList')).to_contain_text('Last row')
         source.write_bytes(raw+b'>item1\nN\n')
         loc('#fileInput').set_input_files(str(source))
         expect(loc('#status')).to_contain_text('Duplicate identifier', timeout=90000)
@@ -109,7 +121,7 @@ def check(browser, url, folder, count):
         assert not errors,errors
         print(json.dumps(dict(engine=browser.browser_type.name, version=browser.version,
                               records=count, exactBytes=True, draft=True, restored=True,
-                              rejectedDuplicate=True, widths=6, passed=True)),flush=True)
+                              rejectedDuplicate=True, rejectedConflictingMetadata=True, widths=6, passed=True)),flush=True)
 
 
 def main():
