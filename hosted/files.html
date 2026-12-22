@@ -120,7 +120,7 @@
         <p>A SHA256SUMS file always contains filenames. Copies may be identifiable by their checksums. Neither list can restore your files.</p>
       </div>
       <div><h3>Check against a list</h3>
-        <p>Use a saved JSON list or a SHA256SUMS text file, up to 4 MiB. Lines written by <code>sha256sum</code> and BSD lines such as <code>SHA256 (name) = checksum</code> are read. A line with one space or a tab between the checksum and the name is read too. For one file, paste its expected SHA-256 instead.</p>
+        <p>Use a saved JSON list or a SHA256SUMS text file, up to 32 MiB. Lines written by <code>sha256sum</code> and BSD lines such as <code>SHA256 (name) = checksum</code> are read. A line with one space or a tab between the checksum and the name is read too. For one file, paste its expected SHA-256 instead.</p>
         <button id="loadList" disabled>Choose a list</button>
         <input id="expectedList" hidden type="file" aria-label="Expected checksum list">
         <label for="digest">Expected SHA-256</label>
@@ -128,6 +128,7 @@
         <button id="compare" disabled>Compare checksum</button>
       </div>
     </div>
+    <button type="button" id="cancelList" hidden>Stop list operation</button>
     <div class="feedback" role="status" tabindex="-1" id="result" hidden></div>
   </section>
 
@@ -139,7 +140,7 @@
     </details>
     <details><summary>How large can a file be?</summary>
       <p>The file tools accept any exact byte size your browser can report and read safely. They read one file at a time in chunks of up to 2 MiB. The number of files you can select depends on your browser and device. Use <b>Go to a file number</b> to jump between pages.</p>
-      <p>Each saved or imported checksum list can be up to 4 MiB. Long filenames take more space. For large selections, save JSON without names or check smaller batches separately.</p>
+      <p>Each saved or imported checksum list can be up to 32 MiB. Long filenames take more space. For large selections, save JSON without names or check smaller batches separately.</p>
       <p>Leave the tab open and the original files in place. Pause keeps the current position in this tab. Stop keeps completed checksums and restarts the interrupted file from the beginning next time. A reload clears the queue.</p>
     </details>
     <details><summary>Which formats can I see?</summary>

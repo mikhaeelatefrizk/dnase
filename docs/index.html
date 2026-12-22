@@ -79,7 +79,7 @@
     </div>
     <section class="workbench-heading" aria-labelledby="page-title">
       <div>
-        <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span> Local workspace</p>
+        <p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span> Local workspace · v0.1.1</p>
         <h2 id="page-title">Sequence workbench</h2>
         <p id="session-note" class="intro"><strong>Temporary session.</strong> Closing or reloading this tab loses unsaved work. Export a <b>.dnase</b> workspace to keep your file and notes. All downloads are unencrypted.</p>
 
@@ -102,6 +102,22 @@
             <option value="">No active record</option>
           </select>
         </div>
+        <div id="recordJump" class="record-jump" hidden>
+          <div class="record-jump-controls" role="group" aria-label="Go to a record">
+            <label for="jumpValue">Go to</label>
+            <select id="jumpBy" aria-label="Find a record by">
+              <option value="number">Record number</option>
+              <option value="id">Exact ID</option>
+            </select>
+            <input id="jumpValue" type="text" inputmode="numeric" placeholder="1" aria-describedby="jumpHint" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <button id="jumpGo" class="button button-quiet" type="button" aria-label="Go to record" aria-controls="recordSelect">Go</button>
+          </div>
+          <p id="jumpHint" class="context-meta" role="status" aria-atomic="true"></p>
+          <div class="record-pages" role="group" aria-label="Record groups">
+            <button id="jumpPrev" class="button button-quiet" type="button" aria-controls="recordSelect">Previous group</button>
+            <button id="jumpNext" class="button button-quiet" type="button" aria-controls="recordSelect">Next group</button>
+          </div>
+        </div>
         <p class="context-meta" id="sampleMeta">Import a file or open the example to begin.</p>
       </div>
       <div class="file-actions" aria-label="File actions">
@@ -119,7 +135,7 @@
       <div class="notice-icon" aria-hidden="true">i</div>
       <div class="notice-copy">
         <strong>Before you import</strong>
-        <span>Plain DNA FASTA up to <b>8 GiB raw</b>, bounded by your hardware; up to <b>10,000 records</b>. A <b>.dnase</b> workspace restores the FASTA and annotations. Large inputs can take minutes.</span>
+        <span>Open a plain DNA FASTA file or restore a <b>.dnase</b> workspace. There is no fixed file size limit. The estimated record index is limited to <b>256 MiB</b>. Your browser and device may reach their limits sooner.</span>
       </div>
       <a class="text-link" data-theme-link href="./guide.html#limits" target="_blank" rel="noreferrer">See limits <span aria-hidden="true">↗</span></a>
     </aside>

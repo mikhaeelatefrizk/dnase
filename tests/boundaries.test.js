@@ -13,7 +13,7 @@ test('CRLF split across 1 MiB chunks, 128-byte identifier, and next record stay 
   const restored=await unpackWorkspace(await packWorkspace(blob,{filename:'boundary.fa',sha256:idx.sha256,annotations:h.items}));assert.deepEqual(validateRestore(restored,idx).items,h.items);
 });
 test('one byte beyond the ceiling fails before attempting to allocate or read it',async()=>{
-  const forbidden=()=>{throw Error('must not read');};await assert.rejects(indexFasta({size:FASTA_LIMITS.maxBytes+1,slice:forbidden,arrayBuffer:forbidden}),/8 GiB/);
+  const forbidden=()=>{throw Error('must not read');};await assert.rejects(indexFasta({size:FASTA_LIMITS.maxBytes+1,slice:forbidden,arrayBuffer:forbidden}),/safe integer/);
 });
 test('exported percent is scaled to 0–100 and IUPAC counts survive export',async()=>{
   const idx=await indexFasta(new Blob(['>pct\nCCNNRY\n>undefined\nWS\n']));const rep=makeReport({filename:'pct.fa',...idx},[]);

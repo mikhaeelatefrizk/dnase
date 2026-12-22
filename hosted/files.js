@@ -1,5 +1,5 @@
 import {mountPeek} from './peek.js';
-import {encodeList,encodeSums,decodeList,decodeListText,explainListError,compareList} from './file-list.js';
+import {encodeList,encodeSums,decodeList,decodeListText,explainListError,matchQueue,MAX_BYTES} from './file-list.js';
 const $=id=>document.getElementById(id);
 const el=(tag,value='')=>{const node=document.createElement(tag);node.textContent=value;return node;};
 const show=(id,on)=>$(id).hidden=!on;
@@ -137,7 +137,7 @@ function account(entry,delta){
   else copies.delete(key);
 }
 function invalidate(){
-  ++selection;++compareId;
+  ++selection;stopList();
   $('result').replaceChildren();show('result',false);$('digest').value='';
   $('activeFile').textContent=$('rate').textContent='';
   show('activity',false);
@@ -417,62 +417,66 @@ function* entriesForList(){
 function report(text,error=false){
   message('result',text,error);focus($('result'));
 }
-// Refer to positions in the user's two lists. A list is untrusted: its names are shown as
-// text only, shortened, with control and direction characters replaced.
-function showDifferences(expected,missing,extra){
-  const groups=new Map(),taken=new Set(),absent=[];
-  for(const [index,e] of entries.entries()){
-    if(!groups.has(e.digest))groups.set(e.digest,new Map());
-    const sizes=groups.get(e.digest);
-    if(!sizes.has(e.file.size))sizes.set(e.file.size,[]);
-    sizes.get(e.file.size).push(index);
+// Large list operations run off the UI thread. Only a page of differences
+// crosses back to the document, and a changed selection cancels all replies.
+let listWorker=null, listTimer, listReader=null;
+function stopList(){
+  ++compareId;
+  clearTimeout(listTimer);
+  listWorker?.terminate();
+  listWorker=null;
+  listReader?.abort();listReader=null;
+  $('names').disabled=$('saveList').disabled;
+  $('cancelList').hidden=true;
+}
+$('cancelList').onclick=()=>{
+  stopList();report('List operation stopped. Your completed checksums are unchanged.');
+};
+function showComparison(result,source,fetchRows){
+  const {matched,missing,extra}=result;
+  const from=source?'Checked against '+brief(source)+'. ':'';
+  if(!missing&&!extra){
+    report(from+'Exact match. '+count(matched)+' of '+count(matched)+' checksums match, including duplicate copies.');
+    return;
   }
-  for(const [i,x] of expected.entries()){
-    if(x.size===null)continue;
-    const id=groups.get(x.digest)?.get(x.size)?.pop();
-    if(id===undefined)absent.push(i);else taken.add(id);
-  }
-  const remaining=new Map();
-  for(const [hash,bySize] of groups)remaining.set(hash,[...bySize.values()].flat());
-  for(const [i,x] of expected.entries()){
-    if(x.size!==null)continue;
-    const id=remaining.get(x.digest)?.pop();
-    if(id===undefined)absent.push(i);else taken.add(id);
-  }
-  const added=entries.map((_,i)=>i).filter(i=>!taken.has(i));
-  if(absent.length!==missing||added.length!==extra)return;
-  function list(label,positions,read){
-    if(!positions.length)return;
+  report(from+'Different files. '+count(matched)+' matched, '+count(missing)+' missing, '+count(extra)+' extra. Files are matched by checksum, not by name.',true);
+  function list(group,label,total){
+    if(!total)return;
     const details=el('details');
-    details.append(el('summary',label+' ('+count(positions.length)+')'));
+    details.append(el('summary',label+' ('+count(total)+')'));
     let page=0;
     const container=el('div'),prev=el('button','Previous'),next=el('button','Next');
     function present(){
-      container.replaceChildren(...positions.slice(page*12,page*12+12).map(i=>{const p=el('p');p.append(...read(i));return p;}));
-      prev.disabled=page===0;next.disabled=(page+1)*12>=positions.length;
+      prev.disabled=page===0;next.disabled=(page+1)*12>=total;
+      container.replaceChildren();
+      fetchRows(group,page,items=>{
+        for(const item of items){
+          const line=el('p');
+          if(group==='extra'){
+            const e=entries[item];
+            line.append('File '+count(item+1)+' · ',el('bdi',brief(e.file.name)),' · '+e.digest);
+          }else{
+            line.append((item.line?'List line '+count(item.line):'List entry '+count(item.index+1))+' · ');
+            if(item.name)line.append(el('bdi',brief(item.name)),' · ');
+            line.append(item.digest);
+          }
+          container.append(line);
+        }
+      });
     }
     prev.onclick=()=>{--page;present();focus(details.querySelector('summary'));};
     next.onclick=()=>{++page;present();focus(details.querySelector('summary'));};
     present();details.append(container);
-    if(positions.length>12)details.append(prev,next);
+    if(total>12)details.append(prev,next);
     $('result').append(details);
   }
-  // A text list reports the line as a text editor numbers it. Comment and blank lines count.
-  list('Missing from this selection',absent.sort((a,b)=>a-b),i=>{
-    const x=expected[i];
-    return [(x.line?'List line '+count(x.line):'List entry '+count(i+1))+' · ',...(x.name===undefined?[]:[el('bdi',brief(x.name)),' · ']),x.digest];
-  });
-  list('Extra in this selection',added,i=>['File '+count(i+1)+' · ',el('bdi',brief(entries[i].file.name)),' · '+entries[i].digest]);
+  list('missing','Missing from this selection',missing);
+  list('extra','Extra in this selection',extra);
 }
 function compare(text,source=''){
-  const expected=decodeList(text);
-  const {matched,missing,extra}=compareList(entriesForList(),expected);
-  const from=source?'Checked against '+brief(source)+'. ':'';
-  if(!missing&&!extra)report(from+'Exact match. '+count(matched)+' of '+count(expected.length)+' checksums match, including duplicate copies.');
-  else {
-    report(from+'Different files. '+count(matched)+' matched, '+count(missing)+' missing, '+count(extra)+' extra. Files are matched by checksum, not by name.',true);
-    showDifferences(expected,missing,extra);
-  }
+  const job=matchQueue(decodeList(text));
+  job.add(entriesForList());
+  showComparison(job.finish(),source,(group,page,display)=>display(job.rows(group,page)));
 }
 function download(raw,type,name){
   const url=URL.createObjectURL(new Blob([raw],{type}));
@@ -481,34 +485,121 @@ function download(raw,type,name){
   finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),90000);}
 }
 const stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
-$('saveList').onclick=()=>{
-  if($('saveList').disabled)return;
-  ++compareId;
-  try{
-    download(encodeList(entriesForList(),$('names').checked),'application/json','dnase-checksums-'+stamp()+'.json');
-    report('Download requested '+($('names').checked?'with':'without')+' filenames. Confirm it was saved and choose the downloaded list to check it.');
-  }catch(error){report(error.code==='size'?
-    'The JSON list would exceed 4 MiB. Exclude filenames or use a smaller batch.':
-    'Could not create the list. Try excluding names or saving a smaller batch.',true);}
-};
-$('saveSums').onclick=()=>{
-  if($('saveSums').disabled)return;
-  ++compareId;
-  try{
-    const list=entriesForList();
-    download(encodeSums(list),'text/plain;charset=utf-8','SHA256SUMS-'+stamp()+'.txt');
-    const repeats=entries.length-new Set(entries.map(e=>e.file.name)).size;
+function saveResult(mode,raw,names,distinct){
+  if(mode==='json'){
+    download(raw,'application/json','dnase-checksums-'+stamp()+'.json');
+    report('Download requested '+(names?'with':'without')+' filenames. Confirm it was saved and choose the downloaded list to check it.');
+  }else{
+    download(raw,'text/plain;charset=utf-8','SHA256SUMS-'+stamp()+'.txt');
+    const repeats=entries.length-distinct;
     report('SHA256SUMS download requested. It contains the filenames. To check copies, run sha256sum -c on it from the folder that holds them.'+
       (repeats?' '+count(repeats)+' of the filenames '+(repeats===1?'repeats':'repeat')+' an earlier one. sha256sum finds files by name, so keep files that share a name in separate folders with separate lists.':''));
-  }catch{report('Could not create the SHA256SUMS file. A filename is not valid Unicode text, or the list would exceed 4 MiB. Try a smaller batch or the JSON list.',true);}
-};
+  }
+}
+function listError(mode,error){
+  if(mode==='check')return report(error.message||'Could not read the checksum list. Select it again.',true);
+  if(error.code==='size')return report('The checksum list would exceed 32 MiB. Try a smaller batch or a JSON list without filenames.',true);
+  report('Could not save the checksum list. Check the filenames or try a smaller batch.',true);
+}
+function backgroundList(mode,names,file){
+  const rows={};
+  let offset=0;
+  const ticket=compareId;
+  function failed(){
+    if(ticket!==compareId)return;
+    stopList();
+    report('The list operation stopped. Your checksums are unchanged. Try a smaller batch.',true);
+  }
+  function arm(){
+    clearTimeout(listTimer);
+    listTimer=setTimeout(failed,120000);
+  }
+  try{
+    const worker=listWorker=new Worker(new URL('./file-list.js',import.meta.url),{type:'module'});
+    worker.onerror=worker.onmessageerror=failed;
+    worker.onmessage=({data})=>{
+      if(ticket!==compareId||worker!==listWorker)return;
+      clearTimeout(listTimer);
+      try{
+        if(data.type==='next'){
+          const batch=[];
+          const end=Math.min(offset+1024,entries.length);
+          for(;offset<end;offset++){
+            const {digest,file}=entries[offset];
+            batch.push(names?{digest,size:file.size,name:file.name}:{digest,size:file.size});
+          }
+          arm();
+          worker.postMessage({type:'batch',items:batch,end:offset===entries.length});
+        }else if(data.type==='saved'){
+          stopList();
+          try{saveResult(mode,data.bytes,names,data.distinct);}
+          catch{listError(mode,{});}
+        }else if(data.type==='compared'){
+          $('cancelList').hidden=true;
+          if(!data.missing&&!data.extra)stopList();
+          showComparison(data,file.name,(group,page,display)=>{
+            if(worker!==listWorker)return;
+            rows[group]={page,display};arm();
+            worker.postMessage({type:'rows',group,page});
+          });
+        }else if(data.type==='rows'){
+          if(rows[data.group]?.page===data.page){
+            rows[data.group].display(data.items);
+            delete rows[data.group];
+          }
+          if(Object.keys(rows).length)arm();
+        }else{
+          stopList();listError(mode,data);
+        }
+      }catch{failed();}
+    };
+    message('result',mode==='check'?'Comparing the list on this device…':'Preparing the list on this device…');
+    $('cancelList').hidden=false;
+    arm();
+    if(mode==='check'){
+      const reader=listReader=new FileReader();
+      reader.onerror=failed;
+      reader.onload=()=>{
+        if(ticket!==compareId||worker!==listWorker)return;
+        listReader=null;
+        try{
+          const raw=reader.result;
+          if(raw.byteLength!==file.size)return failed();
+          arm();
+          worker.postMessage({type:'start',mode,bytes:new Uint8Array(raw)},[raw]);
+        }catch{failed();}
+      };
+      reader.readAsArrayBuffer(file);
+    }else{
+      $('names').disabled=true;
+      worker.postMessage({type:'start',mode,names});
+    }
+  }catch{failed();}
+}
+function saveList(mode){
+  if($(mode==='json'?'saveList':'saveSums').disabled)return;
+  stopList();
+  const names=mode==='sums'||$('names').checked;
+  if(entries.length>=8192)return backgroundList(mode,names);
+  try{
+    const raw=mode==='sums'?encodeSums(entriesForList()):encodeList(entriesForList(),names);
+    const distinct=mode==='sums'?new Set(entries.map(e=>e.file.name)).size:null;
+    saveResult(mode,raw,names,distinct);
+  }catch(error){listError(mode,error);}
+}
+$('saveList').onclick=()=>saveList('json');
+$('saveSums').onclick=()=>saveList('sums');
 $('loadList').onclick=()=>$('expectedList').click();
 $('expectedList').onchange=async event=>{
   const file=event.target.files[0];event.target.value='';
   if(!file||$('loadList').disabled)return;
-  const ticket=++compareId;
+  stopList();
+  const ticket=compareId;
   $('digest').value='';
-  if(file.size>4*1024*1024){report('This list is '+count(file.size)+' bytes. A checksum list can be up to 4 MiB, which is '+count(4*1024*1024)+' bytes. Split it into smaller lists and check each part.',true);return;}
+  if(file.size>MAX_BYTES){
+    report('This list is '+count(file.size)+' bytes. A checksum list can be up to 32 MiB, which is '+count(MAX_BYTES)+' bytes. Split it into smaller lists and check each part.',true);return;
+  }
+  if(file.size>2*1024*1024||entries.length>=8192)return backgroundList('check',false,file);
   message('result','Reading the checksum list…');
   let raw;
   try{
@@ -516,13 +607,12 @@ $('expectedList').onchange=async event=>{
     if(raw.byteLength!==file.size)throw Error();
   }catch{if(ticket===compareId)report('The list file could not be read. If it changed after you chose it, choose it again.',true);return;}
   if(ticket!==compareId)return;
-  // Say which rule the list broke: the size, the entry count, the encoding or a line's format.
   try{compare(decodeListText(new Uint8Array(raw)),file.name);}
   catch(error){report(explainListError(error),true);}
 };
-$('digest').oninput=()=>{++compareId;show('result',false);};
+$('digest').oninput=()=>{stopList();show('result',false);};
 $('compare').onclick=()=>{
-  ++compareId;
+  stopList();
   const text=$('digest').value.trim();
   if(!/^[0-9a-fA-F]{64}$/.test(text)){report('Enter exactly 64 hexadecimal characters.',true);return;}
   compare(text);

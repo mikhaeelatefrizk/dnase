@@ -28,8 +28,8 @@ Line wrapping is arbitrary, including fully unwrapped megabase or gigabase conti
 
 | Item | Limit |
 | --- | ---: |
-| Plain, uncompressed input | 8 GiB (`8,589,934,592` bytes) |
-| Records | 10,000 |
+| Plain, uncompressed input | Exact browser byte offsets, up to `Number.MAX_SAFE_INTEGER` including overhead for workspace files |
+| Estimated record index | 256 MiB, allowing 2,048 bytes per entry and twice the number of bytes in its header |
 | Complete header line | 8,192 bytes, excluding `LF`/`CRLF` |
 | Identifier | 128 bytes |
 | `readRange()` window | 4,096 bases |
@@ -46,6 +46,6 @@ Each record has `id`, `description`, `length`, counts for all 15 IUPAC symbols, 
 - `gcPercent` is `(G + C) / canonical * 100`, or `null` when no canonical bases exist. Ambiguity symbols are excluded from both numerator and denominator.
 - Counts and summaries are case-insensitive. `sha256` is lowercase hexadecimal SHA-256 over the exact original raw bytes, including line endings and final newline state.
 
-`readRange(blob, record, start, end)` uses 1-based inclusive sequence coordinates, rejects windows longer than 4,096 bases, and returns uppercase IUPAC symbols. The index stores sparse checkpoints every 4,096 bases; private index data is non-enumerable and is not a biological annotation.
+`readRange(blob, record, start, end)` uses 1-based inclusive sequence coordinates, rejects windows longer than 4,096 bases, and returns uppercase IUPAC symbols. The interval between stored offsets is at least 4,096 and grows with file size to bound memory. The offsets are private implementation data.
 
 The SHA-256 implementation is vendored from `@noble/hashes` 1.8.0 under its MIT license in `docs/core/vendor/`.

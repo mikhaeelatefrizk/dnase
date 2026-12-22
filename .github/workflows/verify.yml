@@ -46,3 +46,5 @@ jobs:
           trap 'kill "$server_pid" || true' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/manus-routes.json
           python scripts/browser_smoke.py
+      - name: Check large standalone collections and restored notes
+        run: python -B scripts/standalone_records.py --root docs

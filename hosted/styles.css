@@ -81,6 +81,8 @@ main h3 { font: 500 1.35rem/1.2 var(--serif); letter-spacing: -0.025em; }
 .sample-line strong { font-size: 1.03rem; font-weight: 600; overflow-wrap: anywhere; }
 .sample-separator { color: var(--dim); }
 .sample-line select {
+  /* Bound native menu text in WebKit even when an ID is 128 characters. */
+  contain: layout;
   font-size: 0.94rem;
   color: var(--gold);
   background: var(--base);

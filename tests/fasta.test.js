@@ -86,8 +86,10 @@ test('rejects malformed, ambiguous-format, and over-limit inputs', async () => {
   const unwrappedResult = await indexFasta(blob(unwrapped));
   assert.equal(unwrappedResult.records[0].length, FASTA_LIMITS.maxHeaderBytes * 2);
 
-  const tooMany = `${Array.from({ length: FASTA_LIMITS.maxRecords + 1 }, (_, i) => `>r${i}\nA\n`).join('')}`;
-  await assertInvalid(tooMany, /record limit/);
+  const collection = Array.from({ length: 10001 }, (_, i) => '>r' + i + '\nN\n').join('');
+  const opened = await indexFasta(blob(collection));
+  assert.equal(opened.records.length, 10001);
+  assert.equal(opened.records.at(-1).id, 'r10000');
 });
 
 test('enforces bounded range reads and 1-based coordinates', async () => {

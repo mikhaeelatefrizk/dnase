@@ -6,7 +6,7 @@ const MAX_ID_BYTES = 128;
 const MAX_LABEL_BYTES = 160;
 const MAX_FILENAME_BYTES = 512;
 const MAX_METADATA_BYTES = 1024 * 1024;
-const MAX_SOURCE_BYTES = 8 * 1024 ** 3;
+const MAX_SOURCE_BYTES = Number.MAX_SAFE_INTEGER;
 const MAX_COORDINATE = MAX_SOURCE_BYTES;
 const MAGIC_TEXT = 'DNASEWS1';
 const textEncoder = new TextEncoder();
@@ -105,12 +105,15 @@ function normalizeAnnotations(annotations, recordsById) {
 
 function normalizeRecords(records) {
   if (!Array.isArray(records)) fail('records must be an array');
-  if (records.length > 10_000) throw new RangeError('records exceed the bounded record limit');
+  // An index accepted by the file reader must fit the smaller ID-only history.
+  let estimatedBytes = 0;
   const seen = new Set();
   const normalized = [];
   for (const record of records) {
     if (!isObject(record)) fail('each record must be an object');
     const id = identifier(record.id, 'record id');
+    estimatedBytes += 2048 + 2 * utf8Length(id);
+    if (estimatedBytes > 256 * 1024 * 1024) throw new RangeError('Record index exceeds 256 MiB');
     if (seen.has(id)) fail(`duplicate record id: ${id}`);
     seen.add(id);
     const length = integer(record.length, `record ${id} length`, MAX_COORDINATE);
@@ -143,7 +146,7 @@ function validateBlob(value, name) {
   if (
     !value ||
     typeof value.size !== 'number' ||
-    !Number.isSafeInteger(value.size) ||
+    !Number.isSafeInteger(value.size) || value.size < 0 ||
     typeof value.slice !== 'function' ||
     typeof value.arrayBuffer !== 'function'
   ) {
@@ -308,9 +311,13 @@ export function packWorkspace(sourceBlob, options) {
   }
   const lengthBytes = new Uint8Array(4);
   new DataView(lengthBytes.buffer).setUint32(0, metadataBytes.byteLength, false);
-  return new Blob([MAGIC, lengthBytes, metadataBytes, sourceBlob], {
+  const total = HEADER_BYTES + metadataBytes.byteLength + sourceBlob.size;
+  if (!Number.isSafeInteger(total)) throw new RangeError('Workspace exceeds exact byte offsets');
+  const packed = new Blob([MAGIC, lengthBytes, metadataBytes, sourceBlob], {
     type: 'application/vnd.dnase.workspace',
   });
+  if (packed.size !== total) fail('Could not assemble the full workspace');
+  return packed;
 }
 
 function parseMetadata(value) {
@@ -327,6 +334,7 @@ export async function unpackWorkspace(blob) {
   validateBlob(blob, 'workspace blob');
   if (blob.size < HEADER_BYTES) fail('truncated workspace header');
   const header = new Uint8Array(await blob.slice(0, HEADER_BYTES).arrayBuffer());
+  if (header.byteLength !== HEADER_BYTES) fail('truncated workspace header');
   for (let index = 0; index < MAGIC.length; index += 1) {
     if (header[index] !== MAGIC[index]) fail('invalid workspace magic');
   }
@@ -335,6 +343,7 @@ export async function unpackWorkspace(blob) {
   const sourceOffset = HEADER_BYTES + metadataLength;
   if (sourceOffset > blob.size) fail('truncated workspace metadata');
   const metadataBytes = new Uint8Array(await blob.slice(HEADER_BYTES, sourceOffset).arrayBuffer());
+  if (metadataBytes.byteLength !== metadataLength) fail('truncated workspace metadata');
   let parsed;
   try {
     parsed = JSON.parse(textDecoder.decode(metadataBytes));
@@ -345,8 +354,10 @@ export async function unpackWorkspace(blob) {
   const sourceBytes = blob.size - sourceOffset;
   if (sourceBytes !== metadata.sourceBytes) fail('workspace source is truncated or has trailing bytes');
   if (sourceBytes > MAX_SOURCE_BYTES) fail('workspace source exceeds the size limit');
+  const sourceBlob = blob.slice(sourceOffset, blob.size);
+  if (sourceBlob.size !== sourceBytes) fail('truncated workspace source');
   return {
-    sourceBlob: blob.slice(sourceOffset, blob.size),
+    sourceBlob,
     filename: metadata.filename,
     sha256: metadata.sha256,
     annotations: cloneAnnotations(metadata.annotations),
@@ -369,8 +380,7 @@ export function validateRestore(unpacked, indexResult) {
   if (!sameDigest(expected, indexDigest(indexResult))) {
     fail('workspace SHA-256 does not match the independent index result');
   }
-  const records = normalizeRecords(indexResult.records);
-  const history = new History(unpacked.annotations, records);
+  const history = new History(unpacked.annotations, indexResult.records);
   if (indexResult.sourceBytes !== undefined && indexResult.sourceBytes !== unpacked.sourceBlob.size) {
     fail('indexed source length does not match the workspace source');
   }

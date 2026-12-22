@@ -1,14 +1,14 @@
 // Portable SHA-256 lists. Callers supply already-computed hashes and handle file I/O.
-const MAX_BYTES = 4 * 1024 * 1024;
+export const MAX_BYTES = 32 * 1024 * 1024;
 const UTF8 = new TextEncoder();
 const HEX = /^[0-9a-fA-F]{64}$/;
-const SUM = /^(\\?)([0-9a-fA-F]{64}) [ *]([^\r\n]+)$/u;
+const SUM = /^(\\?)([0-9a-fA-F]{64}) [ *]([^\r\n]+)$/;
 // Hand-made and re-saved lists often hold one space or a tab where sha256sum writes two characters.
 // Tried only after SUM, so "hash *name" still means binary mode and a name keeps its own leading space.
-const LOOSE = /^(\\?)([0-9a-fA-F]{64})(?: |\t+)(\S[^\r\n]*)$/u;
+const LOOSE = /^(\\?)([0-9a-fA-F]{64})(?: |\t+)(\S[^\r\n]*)$/;
 // BSD and "sha256sum --tag" lines, and the same layout as written by OpenSSL.
-const TAG = /^(\\?)(?:SHA256|SHA2-256) ?\((.+)\) ?= ([0-9a-fA-F]{64})[ \t]*$/u;
-const OTHER_TAG = /^\\?([A-Za-z][A-Za-z0-9/_-]*) ?\(.+\) ?= [0-9a-fA-F]+[ \t]*$/u;
+const TAG = /^(\\?)(?:SHA256|SHA2-256) ?\((.+)\) ?= ([0-9a-fA-F]{64})[ \t]*$/;
+const OTHER_TAG = /^\\?([A-Za-z][A-Za-z0-9/_-]*) ?\(.+\) ?= [0-9a-fA-F]+[ \t]*$/;
 const OTHER_SUM = /^\\?([0-9a-fA-F]{8,})[ \t]+\*?\S/u;
 const INVALID = 'Invalid SHA-256 list. Choose a supported JSON list, SHA256SUMS file or a single digest.';
 // Spelled out in words because a web page collapses the two spaces a sha256sum line needs.
@@ -24,7 +24,7 @@ function invalid(line, detail) {
   throw error;
 }
 function tooLarge() {
-  const error = new RangeError('The checksum list exceeds 4 MiB.');
+  const error = new RangeError('The checksum list exceeds 32 MiB.');
   error.code = 'size';
   throw error;
 }
@@ -58,37 +58,76 @@ function* checkedEntries(entries, includeNames) {
     yield item;
   }
 }
-function documentWriter() {
-  let remaining = MAX_BYTES;
+// One writer is reused across the worker's bounded batches. Names are opt-in
+// for JSON. A SHA256SUMS file must include the original filenames.
+function listWriter(sums, includeNames) {
+  if (typeof includeNames !== 'boolean') invalid();
+  let remaining = MAX_BYTES, count = 0;
   const parts = [];
+  const append = text => {
+    if (text.length > remaining) tooLarge();
+    remaining -= /[^\x00-\x7F]/.test(text) ? UTF8.encode(text).byteLength : text.length;
+    if (remaining < 0) tooLarge();
+    parts.push(text);
+  };
+  if (!sums) {
+    const header = { version: 1, algorithm: 'SHA-256', createdUTC: new Date().toISOString() };
+    append(JSON.stringify(header).slice(0, -1) + ',"entries":[');
+  }
   return {
-    append(text) {
-      if (text.length > remaining) tooLarge();
-      remaining -= /[^\x00-\x7F]/.test(text) ? UTF8.encode(text).byteLength : text.length;
-      if (remaining < 0) tooLarge();
-      parts.push(text);
+    add(entries) {
+      for (const item of checkedEntries(entries, sums || includeNames)) {
+        if (sums) {
+          const {digest,name} = item;
+          if (name === undefined) invalid();
+          const safe = name.replace(/[\\\n\r]/g, c => c === '\\' ? '\\\\' : c === '\n' ? '\\n' : '\\r');
+          append((safe === name ? '' : '\\') + digest + '  ' + safe + '\n');
+        } else append((count ? ',' : '') + JSON.stringify(item));
+        count++;
+      }
     },
-    finish() { return parts.join(''); },
+    finish() {
+      if (!count) invalid();
+      if (!sums) append(']}');
+      return parts.join('');
+    },
   };
 }
 
-/** Export only digests and sizes unless the caller explicitly opts into filenames. */
 export function encodeList(entries, includeNames = false) {
-  if (typeof includeNames !== 'boolean') invalid();
-  const out = documentWriter();
-  const header = { version: 1, algorithm: 'SHA-256', createdUTC: new Date().toISOString() };
-  out.append(JSON.stringify(header).slice(0, -1) + ',"entries":[');
-  let first = true;
-  for (const item of checkedEntries(entries, includeNames)) {
-    out.append((first ? '' : ',') + JSON.stringify(item));
-    first = false;
-  }
-  if (first) invalid();
-  out.append(']}');
-  return out.finish();
+  const writer = listWriter(false, includeNames);
+  writer.add(entries);
+  return writer.finish();
+}
+
+export function encodeSums(entries) {
+  const writer = listWriter(true, true);
+  writer.add(entries);
+  return writer.finish();
 }
 
 function decodeJSON(text) {
+  // The only valid structure is one envelope containing one array of flat
+  // objects. Before allocating an object graph, reject excess nesting or
+  // more elements than could possibly fit 64 hex digits each. Also count
+  // keys because JSON.parse would silently discard duplicate fields.
+  let keys = 0, quoted = false, depth = 0, arrays = 0, rows = 1;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted && c === '\\') i++;
+    else if (c === '"') quoted = !quoted;
+    else if (!quoted) {
+      if (c === '[') {
+        if (depth !== 1 || ++arrays > 1) invalid();
+        depth++;
+      } else if (c === '{') {
+        if (depth !== 0 && depth !== 2) invalid();
+        depth++;
+      } else if (c === ']' || c === '}') depth--;
+      else if (c === ',' && depth === 2 && ++rows > MAX_BYTES / 64) invalid();
+      else if (c === ':' && ++keys > 4 + rows * 3) invalid();
+    }
+  }
   let list;
   try { list = JSON.parse(text); } catch { invalid(); }
   if (!record(list) || Object.keys(list).length !== 4 || list.version !== 1 ||
@@ -97,14 +136,6 @@ function decodeJSON(text) {
       new Date(list.createdUTC).toISOString() !== list.createdUTC) invalid();
   if (!Array.isArray(list.entries) || !list.entries.length) invalid();
   const items = list.entries.map(value => entry(value, true, true));
-  // JSON.parse otherwise silently chooses the last occurrence of duplicate fields.
-  // Count property separators outside strings against the validated, flat schema.
-  let keys = 0, quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    if (quoted && text[i] === '\\') i++;
-    else if (text[i] === '"') quoted = !quoted;
-    else if (!quoted && text[i] === ':') keys++;
-  }
   if (keys !== 4 + items.reduce((n, item) => n + (item.name === undefined ? 2 : 3), 0)) invalid();
   return items;
 }
@@ -187,7 +218,7 @@ export function decodeListText(bytes) {
 export function explainListError(error) {
   const where = Number.isSafeInteger(error?.line) && error.line > 0 ? 'Line ' + error.line.toLocaleString('en-US') : '';
   switch (error?.code) {
-    case 'size': return 'This list is larger than 4 MiB. Split it into smaller lists and check each part.';
+    case 'size': return 'This list is larger than 32 MiB. Split it into smaller lists and check each part.';
     case 'encoding': return 'This list is not UTF-8 text. Save it as UTF-8 text and choose it again.';
     case 'format':
       if (error.detail === 'json') return 'This list starts like JSON but is not a DNAse checksum list. ' + ACCEPTED;
@@ -195,24 +226,6 @@ export function explainListError(error) {
       return 'This file is not a SHA-256 checksum list. ' + ACCEPTED;
     default: return 'Could not read this list. ' + ACCEPTED;
   }
-}
-
-/**
- * Write a SHA256SUMS file that "sha256sum -c" accepts: one "<hash>  <name>" line per file.
- * As GNU coreutils does, a name containing a backslash, line feed or carriage return is
- * escaped and its line starts with a backslash. Filenames are always included.
- */
-export function encodeSums(entries) {
-  const out = documentWriter();
-  let empty = true;
-  for (const {digest, name} of checkedEntries(entries, true)) {
-    if (name === undefined) invalid();
-    empty = false;
-    const safe = name.replace(/[\\\n\r]/g, c => c === '\\' ? '\\\\' : c === '\n' ? '\\n' : '\\r');
-    out.append((safe === name ? '' : '\\') + digest + '  ' + safe + '\n');
-  }
-  if (empty) invalid();
-  return out.finish();
 }
 
 /** Multiset comparison. Unknown sizes are wildcards only within the same digest. */
@@ -249,4 +262,87 @@ export function compareList(actual, expected) {
     matched++;
   }
   return {matched, missing: want.length - matched, extra: count - matched};
+}
+
+// Selected files always have known sizes. Keep only a chain of positions for
+// each expected digest/size pair. Consume exact sizes before text wildcards.
+// Differences use original positions, with only one 12-row page sent at a time.
+export function matchQueue(expected) {
+  const head = new Map(), next = new Int32Array(expected.length);
+  for (let i = expected.length - 1; i >= 0; --i) {
+    const item = expected[i], key = item.digest + ':' + item.size;
+    next[i] = head.get(key) ?? -1;
+    head.set(key, i);
+  }
+  const extra = [], missing = [];
+  let seen = 0;
+  return {
+    add(entries) {
+      for (const {digest,size} of checkedEntries(entries,false)) {
+        if (size === null) invalid();
+        let key = digest + ':' + size;
+        if (!head.has(key)) key = digest + ':null';
+        const index = head.get(key);
+        if (index === undefined) extra.push(seen);
+        else {
+          if (next[index] === -1) head.delete(key);
+          else head.set(key, next[index]);
+          next[index] = -2;
+        }
+        seen++;
+      }
+    },
+    finish() {
+      for (let i = 0; i < next.length; i++) if (next[i] !== -2) missing.push(i);
+      head.clear();
+      return {matched: seen - extra.length, missing: missing.length, extra: extra.length};
+    },
+    rows(group, page) {
+      const start = page * 12;
+      if (group === 'extra') return extra.slice(start, start + 12);
+      return missing.slice(start, start + 12).map(index => {
+        const {name,line,digest} = expected[index];
+        return {index, line, digest, name: name?.slice(0, 243)};
+      });
+    },
+  };
+}
+
+// This same-origin module doubles as a dedicated worker. The page sends
+// metadata only, one batch per acknowledgement. Transfer only the bounded
+// list buffer, never the original files. WebKit may reject cross-thread
+// Blob reads even when the page itself can read the file.
+export function listSession(send) {
+  let job, mode, names;
+  return ({data}) => {
+    try {
+      if (data.type === 'start') {
+        mode = data.mode;
+        if (mode === 'check') {
+          job = matchQueue(decodeList(decodeListText(data.bytes)));
+        } else {
+          names = mode === 'sums' ? new Set() : null;
+          job = listWriter(mode === 'sums', data.names);
+        }
+        send({type:'next'});
+      } else if (data.type === 'batch') {
+        job.add(data.items);
+        if (names) for (const item of data.items) names.add(item.name);
+        if (!data.end) return send({type:'next'});
+        if (mode === 'check') send({type:'compared', ...job.finish()});
+        else {
+          const bytes = UTF8.encode(job.finish());
+          send({type:'saved',bytes,distinct:names?.size}, [bytes.buffer]);
+        }
+      } else if (data.type === 'rows') {
+        const {group,page} = data;
+        send({type:'rows',group,page,items:job.rows(group,page)});
+      }
+    } catch (error) {
+      send({type:'error', code:error.code, message:explainListError(error)});
+    }
+  };
+}
+if (typeof DedicatedWorkerGlobalScope !== 'undefined' && self instanceof DedicatedWorkerGlobalScope) {
+  self.onmessage = listSession((message, transfer) => self.postMessage(message, transfer || []));
 }

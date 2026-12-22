@@ -2,7 +2,7 @@ import { sha256 as hash256 } from './vendor/sha256.js';
 
 // The schema revision and the producer build have independent lifecycles.
 export const VERSION = '0.2.0';
-export const BUILD = 'dnase-web-20261222.4';
+export const BUILD = 'dnase-web-20261222.5';
 const LEGACY_VERSION = '0.1.0';
 
 const MAX_ANNOTATIONS = 1000;
@@ -442,6 +442,7 @@ function checkedFields(options) {
 // Domain-separate revisions, stored metadata, and reports. Only bounded
 // metadata and the existing fingerprint are hashed. Never read the source here.
 function fingerprint(scope, payload) {
+  if (scope === REPORT_SCOPE) return reportFingerprint(payload);
   const encoded = textEncoder.encode(JSON.stringify([scope, payload]));
   return Array.from(hash256(encoded), byte => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -487,15 +488,161 @@ function unchecked(value, scope) {
   return false;
 }
 
+// Keep the existing JSON format and checksum byte order. A report can contain
+// a long array of summaries even when the input itself is tiny.
+export const REPORT_BYTES = 320 * 1024 ** 2;
+const REPORT_BLOCK = 256 * 1024;
+const REPORT_SCOPE = 'dnase.report.v1';
+
+function* reportParts(value) {
+  let part = '{', comma = '';
+  for (const key of Object.keys(value)) {
+    const item = value[key];
+    if (item === undefined) continue;
+    part += comma + JSON.stringify(key) + ':';
+    comma = ',';
+    if (key !== 'records' || !Array.isArray(item)) {
+      part += JSON.stringify(item);
+      continue;
+    }
+    part += '[';
+    for (let i = 0; i < item.length; i++) {
+      part += (i ? ',' : '') + JSON.stringify(item[i]);
+      if (part.length >= REPORT_BLOCK) { yield part; part = ''; }
+    }
+    part += ']';
+  }
+  yield part + '}';
+}
+
+function reportFingerprint(payload) {
+  const hash = hash256.create();
+  hash.update(textEncoder.encode('["' + REPORT_SCOPE + '",'));
+  for (const part of reportParts(payload)) hash.update(textEncoder.encode(part));
+  return hexReport(hash.update(textEncoder.encode(']')).digest());
+}
+
+function hexReport(bytes) {
+  return Array.from(bytes, v => v.toString(16).padStart(2, '0')).join('');
+}
+
+/** Return one ordinary JSON file, with bounded groups of rows in large exports. */
+export function reportDownload(report) {
+  const parts = report.records.length > 10000 ? [...reportParts(report)] : [JSON.stringify(report, null, 2)];
+  const blob = new Blob([...parts, '\n'], { type: 'application/json' });
+  if (blob.size > REPORT_BYTES) fail('The JSON report exceeds 320 MiB. Save the workspace instead.');
+  return blob;
+}
+
+// Reject duplicate fields or alternate object representations at every size.
+// JSON.parse validates structure and escaping. Whitespace may vary between tokens.
+export function parseExportPart(raw) {
+  const value = JSON.parse(raw);
+  const compact = JSON.stringify(value);
+  let j = 0, quoted = false, escaped = false;
+  for (let i = 0; i < raw.length; ++i) {
+    const c = raw[i];
+    if (!quoted && (c === ' ' || c === '\n' || c === '\t' || c === '\r')) continue;
+    if (c !== compact[j++]) integrityFailure('report');
+    if (escaped) escaped = false;
+    else if (quoted && c === '\\') escaped = true;
+    else if (c === '"') quoted = !quoted;
+  }
+  if (j !== compact.length) integrityFailure('report');
+  return value;
+}
+
+/**
+ * Check a large, original web download in its worker. Only keep the header,
+ * one row, a checksum batch and the trailer. The scanner locates boundaries
+ * outside strings. JSON.parse handles each complete piece, including the
+ * nested identifier array. No row data or user labels are posted to the UI.
+ */
+export async function verifyLargeReport(blob, progress = () => {}) {
+  if (!Number.isSafeInteger(blob.size) || blob.size <= 0 || blob.size > REPORT_BYTES) integrityFailure('report');
+  const hash = hash256.create();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let buffer = '', batch = '', count = 0, header;
+  let depth = 0, quoted = false, escaped = false, state = 'head';
+  const flush = () => { hash.update(textEncoder.encode(batch)); batch = ''; };
+  for (let offset = 0; offset < blob.size;) {
+    const end = Math.min(blob.size, offset + REPORT_BLOCK);
+    const bytes = await blob.slice(offset, end).arrayBuffer();
+    if (bytes.byteLength !== end - offset) integrityFailure('report');
+    const chunk = decoder.decode(bytes, { stream: end < blob.size });
+    let start = 0;
+    for (let i = 0; i < chunk.length; ++i) {
+      const c = chunk[i];
+      if (quoted) {
+        if (escaped) escaped = false;
+        else if (c === '\\') escaped = true;
+        else if (c === '"') quoted = false;
+        continue;
+      }
+      if (c === '"') { quoted = true; continue; }
+      if (state === 'head' && depth === 1 && c === '[') {
+        // In a web report the first top-level array is records.
+        const raw = buffer + chunk.slice(start, i + 1) + ']}';
+        header = parseExportPart(raw);
+        if (Object.keys(header).at(-1) !== 'records' || !Array.isArray(header.identifiers?.records) ||
+            !Number.isSafeInteger(header.counts?.records) || header.counts.records !== header.identifiers.records.length ||
+            Object.hasOwn(header, 'annotations') || Object.hasOwn(header, 'integrity')) integrityFailure('report');
+        batch = '["' + REPORT_SCOPE + '",' + JSON.stringify(header).slice(0, -2);
+        flush();
+        buffer = '';
+        start = i + 1;
+        state = 'rows';
+      } else if (state === 'rows' && depth === 2 && (c === ',' || c === ']')) {
+        const raw = buffer + chunk.slice(start, i);
+        if (raw.length > 65536) integrityFailure('report');
+        const row = parseExportPart(raw);
+        if (!isObject(row) || typeof row.id !== 'string' ||
+            row.id !== header.identifiers.records[count]) integrityFailure('report');
+        batch += (count ? ',' : '') + JSON.stringify(row);
+        if (batch.length >= REPORT_BLOCK) flush();
+        count++;
+        buffer = '';
+        start = i + 1;
+        if (c === ']') state = 'tail';
+      }
+      if (c === '{' || c === '[') depth++;
+      if (c === '}' || c === ']') depth--;
+      if (depth < 0 || depth > 16) integrityFailure('report');
+    }
+    buffer += chunk.slice(start);
+    const limit = state === 'head' ? 32 * 1024 ** 2 : state === 'rows' ? 65536 : 2 * 1024 ** 2;
+    if (buffer.length > limit) integrityFailure('report');
+    offset = end;
+    progress(Math.floor(100 * end / blob.size));
+  }
+  if (state !== 'tail' || depth || quoted || !count || count !== header.counts.records) integrityFailure('report');
+  const tail = parseExportPart('{"records":[]' + buffer);
+  if (Object.keys(tail).join(',') !== 'records,annotations,integrity' || !Array.isArray(tail.annotations) ||
+      tail.annotations.length !== header.counts.annotations) integrityFailure('report');
+  const report = { ...header, annotations: tail.annotations, integrity: tail.integrity };
+  batch += '],"annotations":' + JSON.stringify(tail.annotations) + '}]';
+  flush();
+  if (unchecked(report, 'report') || hexReport(hash.digest()) !== report.integrity.digest) integrityFailure('report');
+  verifyReportFields(report, false);
+  return { kind:'report', state:'verified', revision:report.revision, sha256:report.sha256,
+    createdUTC:report.createdUTC, build:report.build, count:report.annotations.length };
+}
+
 /** Accept a parsed JSON export. A checksum does not establish authorship. */
 export function verifyReportIntegrity(report) {
   const legacy = unchecked(report, 'report');
+  if (!legacy) {
+    const { integrity, ...payload } = report;
+    if (fingerprint(REPORT_SCOPE, payload) !== integrity.digest) integrityFailure('report');
+  }
+  return verifyReportFields(report, legacy);
+}
+
+function verifyReportFields(report, legacy) {
   if (!Array.isArray(report.records) || !isObject(report.rawFingerprint) ||
       report.rawFingerprint.algorithm !== 'SHA-256' || report.rawFingerprint.filename !== report.filename ||
       report.rawFingerprint.sha256 !== report.sha256) integrityFailure('report');
   if (!legacy) {
-    const { integrity, ...payload } = report;
-    if (fingerprint('dnase.report.v1', payload) !== integrity.digest) integrityFailure('report');
     const expected = report.sourceBytes === null ? null : workspaceRevision(report);
     if (report.revision !== expected) integrityFailure('report');
   }

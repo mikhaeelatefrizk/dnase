@@ -380,8 +380,8 @@ test('LF-4: each reason a list is refused gets its own message', () => {
   const explain = text => { try { L.decodeList(text); } catch (error) { return L.explainListError(error); } throw new Error('accepted'); };
   const empty = explain('# only a comment\n');
   assert.match(empty, /^This file is not a SHA-256 checksum list/);
-  const large = explain(A + '  ' + 'n'.repeat(4 * 1024 * 1024) + '\n');
-  assert.match(large, /larger than 4 MiB/);
+  const large = explain(A + '  ' + 'n'.repeat(32 * 1024 * 1024) + '\n');
+  assert.match(large, /larger than 32 MiB/);
   const md5 = explain(A + '  ok.txt\nd41d8cd98f00b204e9800998ecf8427e  x.txt\n');
   assert.match(md5, /^Line 2 is not a SHA-256 checksum line\. Its hash has 32 characters\. SHA-256 has 64\. Only SHA-256 is supported\./);
   assert.match(md5, /BSD lines in the form "SHA256 \(reads\.fastq\.gz\) = " followed by 64 hexadecimal characters/, 'the message shows an accepted BSD line');
@@ -556,11 +556,45 @@ test('file queue: checks 10,001 inert files, jumps to the last row and exports a
   assert.ok(sizeReads < 20 * files.length, 'summary rescanned the file queue');
   assert.equal($('saveList').disabled, false);
   $('saveList').click();
+  const worker = page.FakeWorker.all.at(-1);
+  assert.match(worker.url, /file-list\.js$/);
+  assert.equal(worker.options.type, 'module');
+  assert.equal($('cancelList').hidden, false);
+  assert.equal($('names').disabled, true);
+  worker.onmessage({data:{type:'next'}});
+  assert.equal(worker.sent[1].items.length, 1024);
+  assert.ok(worker.sent[1].items.every(row => !('name' in row) && !('file' in row)));
+  $('cancelList').click();
+  assert.equal(worker.dead, true);
+  assert.equal($('names').disabled, false);
+  worker.onmessage({data:{type:'saved',bytes:new Uint8Array([9])}});
+  assert.equal(page.blobs.length, 0);
+  $('saveSums').click();
+  function drain(w) {
+    let pos=0;
+    const run = L.listSession(data => w.onmessage({data}));
+    while (pos<w.sent.length) run({data:w.sent[pos++]});
+  }
+  drain(page.FakeWorker.all.at(-1));
+  assert.match(await page.blobs[0].text(), /private-queue-name\.txt/);
+  const file = fileOf('# header\n'+(B+'  from-list.txt\n').repeat(files.length), 'other.txt');
+  await $('expectedList').onchange({target:{files:[file],value:''}});
+  await new Promise(resolve=>setImmediate(resolve));
+  const compare=page.FakeWorker.all.at(-1);
+  drain(compare);
+  assert.match($('result').textContent, /10,001 missing, 10,001 extra/);
+  assert.match($('result').textContent, /List line 2 · from-list\.txt/);
+  assert.equal($('result').querySelectorAll('p').length, 24);
+  $('saveList').click();
+  assert.equal(compare.dead, true);
+  drain(page.FakeWorker.all.at(-1));
   const list = page.blobs.at(-1);
   const text = await list.text();
   assert.equal(L.decodeList(text).length, files.length);
   assert.doesNotMatch(text, /private-queue-name|last\.txt/);
   await $('expectedList').onchange({target:{files:[fileOf(text, 'saved.json')],value:''}});
+  await new Promise(resolve=>setImmediate(resolve));
+  drain(page.FakeWorker.all.at(-1));
   assert.match($('result').textContent, /Exact match\. 10,001 of 10,001/);
   page.rowButton(4,'Remove').click();
   assert.match($('summary').textContent, /10,000 of 10,000 checked\. 9,999 duplicate copies/);
@@ -691,7 +725,7 @@ test('LF-4: the page shows the specific reason a list was refused and accepts BS
   assert.match(await page.load((A + '  f\n').repeat(10001)), /Different files\. 0 matched, 10,001 missing, 1 extra\./);
   assert.equal(page.$('result').dataset.error, 'yes');
   assert.match(await page.load('d41d8cd98f00b204e9800998ecf8427e  kept.fastq\n'), /^Line 1 is not a SHA-256 checksum line\. Its hash has 32 characters\./);
-  assert.match(await page.load(fileOf(Buffer.alloc(4 * 1024 * 1024 + 1, 0x61), 'big')), /^This list is 4,194,305 bytes\. A checksum list can be up to 4 MiB, which is 4,194,304 bytes\./);
+  assert.match(await page.load(fileOf(Buffer.alloc(32 * 1024 * 1024 + 1, 0x61), 'big')), /^This list is 33,554,433 bytes\. A checksum list can be up to 32 MiB, which is 33,554,432 bytes\./);
   assert.match(await page.load(fileOf(new Uint8Array([0x41, 0xc3, 0x28]), 'latin')), /^This list is not UTF-8 text\./);
   const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(digestOf('kept') + '  kept.fastq\r\n', 'utf16le')]);
   assert.match(await page.load(fileOf(utf16, 'powershell.txt')), /Exact match/);
@@ -757,11 +791,11 @@ test('A11Y-2: closing Sample when its opener is disabled moves focus to the sect
   $('closePreview').click();
   sameNode(page.doc.activeElement, $('demo'));
 });
-test('LF-4: the size refusal states both sizes in bytes, so a list just over the limit is not told it is "4 MiB"', async t => {
+test('LF-4: the size refusal states both sizes in bytes, so a list just over the limit is not told it is "32 MiB"', async t => {
   const page = await checked(t, [['kept.fastq', 'kept']]);
-  const said = await page.load(fileOf(Buffer.alloc(4 * 1024 * 1024 + 6, 0x61), 'big'));
-  assert.match(said, /^This list is 4,194,310 bytes\. A checksum list can be up to 4 MiB, which is 4,194,304 bytes\./);
-  assert.doesNotMatch(said, /is 4 MiB\. A checksum list can be up to 4 MiB/);
+  const said = await page.load(fileOf(Buffer.alloc(32 * 1024 * 1024 + 6, 0x61), 'big'));
+  assert.match(said, /^This list is 33,554,438 bytes\. A checksum list can be up to 32 MiB, which is 33,554,432 bytes\./);
+  assert.doesNotMatch(said, /is 32 MiB\. A checksum list can be up to 32 MiB/);
 });
 test('LF-4: lists with one space or a tab before the name, and BSD lines with trailing spaces, compare as usual', async t => {
   const page = await checked(t, [['kept.fastq', 'kept']]);

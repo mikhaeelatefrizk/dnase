@@ -40,7 +40,7 @@ The source FASTA is never edited by `History`. Malformed, duplicate, unknown-rec
 
 ## Workspace envelope
 
-`packWorkspace` accepts a Blob containing the complete original FASTA. The raw source limit is 8 GiB. The returned Blob is a compact, versioned envelope assembled from small header/metadata parts plus the original Blob; it does not first copy the whole source into a JavaScript `ArrayBuffer`.
+`packWorkspace` accepts a Blob containing the complete original FASTA. The source plus the header must fit in an exact browser byte count. The returned Blob is a compact, versioned envelope assembled from small header/metadata parts plus the original Blob; it does not first copy the whole source into a JavaScript `ArrayBuffer`.
 
 The binary layout is:
 
@@ -65,7 +65,7 @@ Metadata is limited to 1 MiB and contains:
 }
 ```
 
-The envelope includes the source byte length so `unpackWorkspace` can reject a truncated source or unexpected trailing bytes before the application attempts restore. It also rejects bad magic, oversized metadata, invalid UTF-8/JSON, unsupported versions, invalid digests, invalid annotation metadata, and envelopes whose total source exceeds 8 GiB.
+The envelope includes the source byte length so `unpackWorkspace` can reject a truncated source or unexpected trailing bytes before the application attempts restore. It also rejects bad magic, oversized metadata, invalid UTF-8/JSON, unsupported versions, invalid digests, invalid annotation metadata, and inexact lengths or incomplete file slices.
 
 `unpackWorkspace` returns:
 
@@ -112,4 +112,4 @@ GC uses canonical bases only: numerator `G + C`, denominator `A + C + G + T`, an
 
 ## Validation and limits
 
-The source limit is deliberately finite: 8 GiB plus bounded envelope overhead. Metadata, identifiers, labels, annotations, records, coordinates, and command history are all bounded before mutation. These limits are research-preview safety limits, not a promise of unlimited hardware capacity.
+Standalone v0.1.1 keeps workspace schema `0.1.0`. The storage envelope must fit in an exact browser byte count. The record index has a 256 MiB estimated budget. Device memory, available space and browser restrictions can limit exports earlier. Standalone v0.1.0 cannot reopen inputs larger than 8 GiB or collections above 10,000 entries. Web schema `0.2.0` requires the hosted edition.

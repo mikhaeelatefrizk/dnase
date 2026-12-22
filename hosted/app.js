@@ -1,4 +1,4 @@
-import { History, packCheckedWorkspace, unpackWorkspace, validateFilename, validateRestore, makeReport,
+import { History, packCheckedWorkspace, unpackWorkspace, validateFilename, validateRestore, makeReport, reportDownload,
   historyMessage, pageMarks, packNotes, readNotes, attachNotes, hasVisibleText,
   toBed, toGff3, parseFeatures, describeSkipped, bedInexact } from './core/workspace.js';
 import { FASTA_LIMITS, summarizeRecords, intervalHeader, sourceChanged, unsupportedInput } from './core/fasta.js';
@@ -718,11 +718,9 @@ $('exportNotesBtn').onclick = () => {
 $('exportReportBtn').onclick = () => {
   if(!care.includeCommittedOnly())return;
   try { const report = makeReport({ filename:active.filename, ...active.index, sourceBytes:active.source.size },active.history.items);
-    const text = JSON.stringify(report, null, report.records.length > 10000 ? 0 : 2);
-    const blob = new Blob([text, '\n'], {type:'application/json'});
+    const blob = reportDownload(report);
     download(blob, `${fileStem(active.filename)}.report.json`);
-    exportStatus('Report download requested.' + (hasDraft() ? ' Draft label excluded.' : '') +
-      (blob.size > 32 * 1024 * 1024 ? ' This report exceeds the 32 MiB verification limit. Keep a workspace backup.' : ''));
+    exportStatus('Report download requested. Use Verify download to check your copy.' + (hasDraft() ? ' Draft label excluded.' : ''));
   } catch(e) { exportStatus(`Could not export report: ${e.message}`, true); }
 };
 // ---------------------------------------------------------------------------

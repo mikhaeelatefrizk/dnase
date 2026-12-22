@@ -3,7 +3,7 @@ import { workerChannel } from './worker-channel.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-US');
-const PAGE = 240, ROW = 40;
+const PAGE = 240, ROW = 40, RECORD_GROUP = 100;
 let active = null, pending = null, page = 0, current = 0, selection = [1, 1], paint = 0;
 const display = (id, text) => { $(id).textContent = text; };
 const status = (text, error = false) => { display('status', text); $('status').classList.toggle('error', error); };
@@ -43,7 +43,8 @@ function busy(value) {
   for (const id of ['importBtn','sampleBtn','fileInput']) $(id).disabled = value;
   for (const id of ['exportWorkspaceBtn','exportReportBtn']) $(id).disabled = value || !active;
   const blocked = value || !active || active.reader.closed;
-  for (const id of ['recordSelect','applyIntervalBtn','addBtn','startInput','endInput']) $(id).disabled = blocked;
+  for (const id of ['recordSelect','jumpBy','jumpValue','jumpGo','applyIntervalBtn','addBtn','startInput','endInput']) $(id).disabled = blocked;
+  updateRecordButtons();
   $('labelInput').disabled = value || !active;
   $('labelInput').readOnly = blocked;
   $('annotationList').inert = blocked;
@@ -79,7 +80,8 @@ async function openInput(file = null) {
     token.reader = null; current = 0; page = 0;
     $('labelInput').value = '';
     exportStatus('Ready to export locally');
-    $('recordSelect').replaceChildren(...index.records.map((r, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = r.id; return o; }));
+    $('jumpBy').value = 'number';
+    syncRecordSelector();
     display('fileLabel', `${candidate.filename} · ${fmt(index.records.length)} record${index.records.length === 1 ? '' : 's'}`);
     display('sampleMeta',file ? 'Imported locally · read-only sequence' : 'Bundled example · read-only sequence');
     display('digest', index.sha256); $('digest').title = 'SHA-256 of the exact original FASTA bytes';
@@ -127,17 +129,92 @@ $('intervalForm').onsubmit = e => {
 };
 $('prevPage').onclick = () => { if (!active || page <= 0) return; page--; void draw(); };
 $('nextPage').onclick = () => { if (!active || (page + 1) * PAGE >= record().length) return; page++; void draw(); };
-$('recordSelect').onchange = () => {
-  const next = Number($('recordSelect').value);
-  if (current === next) return;
+// Only one group is in the DOM. Each option retains its original, zero-based
+// position in the file, while every number shown to the visitor starts at one.
+function groupStart() { return current - current % RECORD_GROUP; }
+function updateRecordButtons() {
+  const blocked = $('recordSelect').disabled || !active;
+  const first = groupStart();
+  $('jumpPrev').disabled = blocked || first === 0;
+  $('jumpNext').disabled = blocked || first + RECORD_GROUP >= active.index.records.length;
+}
+function jumpHint() {
+  if (!active) return;
+  const first = groupStart(), total = active.index.records.length;
+  display('jumpHint', 'Record ' + fmt(current + 1) + ' of ' + fmt(total) + ' · Menu shows ' +
+    fmt(first + 1) + '–' + fmt(Math.min(first + RECORD_GROUP, total)) + ' in file order.');
+}
+function resetJump() {
+  const input = $('jumpValue'), byId = $('jumpBy').value === 'id';
+  input.value = '';
+  input.inputMode = byId ? 'text' : 'numeric';
+  input.placeholder = byId ? 'Exact ID' : String(current + 1);
+  input.setAttribute('aria-label', byId ? 'Go to exact record ID' : 'Go to record number in file');
+  input.removeAttribute('aria-invalid');
+  jumpHint();
+}
+function syncRecordSelector() {
+  const first = groupStart(), records = active.index.records;
+  const options = document.createDocumentFragment();
+  for (let i = first; i < Math.min(first + RECORD_GROUP, records.length); i++) {
+    const option = document.createElement('option');
+    option.value = String(i);
+    option.textContent = records[i].id;
+    options.append(option);
+  }
+  $('recordSelect').replaceChildren(options);
+  $('recordSelect').value = String(current);
+  $('recordJump').hidden = records.length <= RECORD_GROUP;
+  resetJump();
+  updateRecordButtons();
+}
+function switchRecord(next) {
+  if (!active || $('recordSelect').disabled || !Number.isSafeInteger(next) || !active.index.records[next]) return;
+  if (current === next) { resetJump(); return; }
   if (hasDraft() && !confirm('Switch records and discard the draft annotation label?')) {
     $('recordSelect').value = String(current);
+    status('Stayed on record ' + fmt(current + 1) + '. Your draft label was kept.');
     return;
   }
   $('labelInput').value = '';
   current = next; page = 0;
+  syncRecordSelector();
   selection = [1, Math.min(20, record().length)];
   syncRange(); refresh();
+  status('Showing record ' + fmt(current + 1) + ' of ' + fmt(active.index.records.length) + '.');
+}
+$('recordSelect').onchange = () => switchRecord(Number($('recordSelect').value));
+function changeGroup(button, other, step) {
+  const restore = document.activeElement === button;
+  switchRecord(groupStart() + step * RECORD_GROUP);
+  if (restore && button.disabled && !other.disabled) other.focus();
+}
+$('jumpPrev').onclick = () => changeGroup($('jumpPrev'), $('jumpNext'), -1);
+$('jumpNext').onclick = () => changeGroup($('jumpNext'), $('jumpPrev'), 1);
+$('jumpBy').onchange = () => { resetJump(); $('jumpValue').focus(); };
+$('jumpValue').oninput = () => {
+  if ($('jumpValue').hasAttribute('aria-invalid')) {
+    $('jumpValue').removeAttribute('aria-invalid');
+    jumpHint();
+  }
+};
+$('jumpGo').onclick = () => {
+  if (!active || $('recordSelect').disabled) return;
+  const input = $('jumpValue'), term = input.value.trim(), records = active.index.records;
+  const byId = $('jumpBy').value === 'id';
+  const next = byId ? records.findIndex(row => row.id === term) : (/^[0-9]+$/.test(term) ? Number(term) - 1 : -1);
+  if (!Number.isSafeInteger(next) || next < 0 || next >= records.length) {
+    input.setAttribute('aria-invalid', 'true');
+    display('jumpHint', byId ? 'Enter an exact ID from this file, including capitalization.' :
+      'Enter a record number from 1 to ' + fmt(records.length) + ' without separators.');
+    input.focus();
+    return;
+  }
+  input.removeAttribute('aria-invalid');
+  switchRecord(next);
+};
+$('jumpValue').onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); $('jumpGo').click(); }
 };
 async function draw() {
   const seq = ++paint, r = record(); if (!r) return;
@@ -236,7 +313,8 @@ $('exportWorkspaceBtn').onclick = () => {
 };
 $('exportReportBtn').onclick = () => {
   try { const report = makeReport({ filename:active.filename, ...active.index },active.history.items);
-    download(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}),`${fileStem(active.filename)}.report.json`);
+    const text = JSON.stringify(report, null, report.records.length > 10_000 ? 0 : 2);
+    download(new Blob([text + '\n'], {type:'application/json'}),`${fileStem(active.filename)}.report.json`);
     exportStatus('Report download requested.' + (hasDraft() ? ' Draft label excluded.' : ''));
   } catch(e) { exportStatus(`Could not export report: ${e.message}`, true); }
 };

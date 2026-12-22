@@ -2,7 +2,7 @@
   "name": "DNAse",
   "edition": "Hosted web",
   "siteVersion": 13,
-  "build": "dnase-web-20261222.4",
+  "build": "dnase-web-20261222.5",
   "date": "2026-12-22",
   "site": "https://dnase.vercel.app/",
   "guide": "https://dnase.vercel.app/guide",
@@ -17,10 +17,10 @@
     "0.1.0",
     "0.2.0"
   ],
-  "standalone": "https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0",
+  "standalone": "https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.1",
   "usage": "Free for research and education. Guest access. No clinical interpretation.",
   "storage": "One optional local draft up to 1 MiB. Keep the matching file. Account sign-in cannot restore files. Drafts and downloads are unencrypted.",
-  "integrity": "The 0.2.0 workspace covers original bytes and metadata. Older notes have no saved checksum. JSON report verification covers the report up to 32 MiB. Only a workspace can restore the file.",
+  "integrity": "The 0.2.0 workspace covers original bytes and metadata. Older notes have no saved checksum. Workbench JSON report verification supports original exports up to 320 MiB. Only a workspace can restore the file.",
   "inputCeiling": {
     "bytes": 9007199254740991,
     "records": null,
@@ -32,7 +32,7 @@
     "fromBuild": "dnase-web-20261216.1",
     "fromManifestDated": "2026-12-16",
     "repeatedOnThisBuild": false,
-    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.4, whose file reading and workspace export code is different. They are not a measurement of this release.",
+    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.5, whose file reading and workspace export code is different. They are not a measurement of this release.",
     "figures": {
       "scope": "Local Windows Chromium 148. Browser download, disk check, then browser reopen and full-file hash of a container with inert bytes and two fictional notes. Excludes domain processing, hosted UI and physical mobile devices.",
       "timingsInSeconds": [
@@ -67,12 +67,12 @@
   "fileCount": 59,
   "files": {
     "app.js": {
-      "sha256": "afd23ae02b38ec154b81968ac3755823587a289bcf244c5a843f263a1d64b540",
-      "bytes": 62825
+      "sha256": "d6febd21cdbc18c593acb88da877280627344b1208f9dfbec27b90a2dc2ecf04",
+      "bytes": 62643
     },
     "backup-worker.js": {
-      "sha256": "dd747bb27bcc7dcdf1c55a8d3003024f18432a8954efac8bf2769c434752e110",
-      "bytes": 2480
+      "sha256": "48ef96d030e19899b853af50bc6d7e260c02b49feaa39169e9493f02cb6112a7",
+      "bytes": 2683
     },
     "browser-io.js": {
       "sha256": "047cf0095511f9e7bb5631bbb9e3e2e8a1d44a8d25dcab2eff22416c422b4c52",
@@ -83,8 +83,8 @@
       "bytes": 2814
     },
     "care.js": {
-      "sha256": "b372e56dfd84e7e9ad2b0101ea5682c6e634b26cbc287665141bed2dd30ef575",
-      "bytes": 12316
+      "sha256": "35113cb4c0114aab687af5bb394efb42a544b07eea62fbac83244f038e0ced64",
+      "bytes": 12341
     },
     "core/align.js": {
       "sha256": "19423e228c78632229e4a5f28011bb19f4753b29865e9a4ae7619ea54a6e766e",
@@ -155,12 +155,12 @@
       "bytes": 10529
     },
     "core/workspace-format.md": {
-      "sha256": "c0e8324d0fa10b333608f81153bb147779846b9c685e23990795388f0493ad90",
-      "bytes": 12623
+      "sha256": "f3282f3fe1dfeb62dd0b67cc62166256c73213fb2a0695d6a9fbc9115d9b2b99",
+      "bytes": 12979
     },
     "core/workspace.js": {
-      "sha256": "8805f03de2757c4b28ea6dbbb0eab5b42699d54fb7d04c9addc3abb942a24632",
-      "bytes": 42323
+      "sha256": "3ead828be734a3224f77e1a26570a20b7635a117c0ddc49db1e10af03c25013b",
+      "bytes": 48931
     },
     "device-draft.js": {
       "sha256": "d09d1eacbb958a333c29e1d66984e4bbbbc719419a917060b421270a2b6f5562",
@@ -175,20 +175,20 @@
       "bytes": 874
     },
     "file-list.js": {
-      "sha256": "f71932bc4d666bd74240c0ee04cbc00735ce2801388c650eee8d5ac372bd05e4",
-      "bytes": 10857
+      "sha256": "c05b96c1e53bc95e608a01fb3acf654525e4387930b6e7454e4ba5c54f27a188",
+      "bytes": 14490
     },
     "files.css": {
       "sha256": "349c5364384361d4cf21b769c1e75e1b448e24bf58bfc5385001a8697f4923e9",
       "bytes": 5643
     },
     "files.html": {
-      "sha256": "19a487bd024687e3cc490b464db3dcc0f52b16e387f615c1d61488ba21497cfd",
-      "bytes": 15934
+      "sha256": "4d42a13a1f64bbf8da939a23c5c73e66414c064a885165d3d9f28945732ae0a8",
+      "bytes": 16014
     },
     "files.js": {
-      "sha256": "40ad6558b575895af167d8f22654b3e443db780a47be85ab500e7a65310c7929",
-      "bytes": 27125
+      "sha256": "324a25ed376f200cb209120035645aa41104993577b73717bda43d0341208c71",
+      "bytes": 29747
     },
     "fonts/hanken-OFL.txt": {
       "sha256": "bb93c61eef5b10204ac305aeb3d204ce74c22c40aa8398f9e2c3bdab2263f2d1",
@@ -211,8 +211,8 @@
       "bytes": 4867
     },
     "guide.html": {
-      "sha256": "ddd3268e93ad5687b547c5e973773530fbb38ff022bcc40d55037e6dbe37c7a4",
-      "bytes": 47217
+      "sha256": "1163f70d2f1bb2a6e321223aa0501fdc3905b3849028b4ceaf195fc49d627557",
+      "bytes": 47395
     },
     "helix.webp": {
       "sha256": "0075787e5e4892c8fb8e6f7449f50068f6749fcef9c217326b4754cb460f46fb",
@@ -271,8 +271,8 @@
       "bytes": 325
     },
     "styles.css": {
-      "sha256": "4dec54169bf12daada666596d5b830d040e5145123a41a220614b301c3df3770",
-      "bytes": 27240
+      "sha256": "7cfb243aef87a9912e7b667a75a3e419a2e0bb9eea4935f1ea541ba7ab398fac",
+      "bytes": 27335
     },
     "theme.js": {
       "sha256": "c5b37daa3fe38c4883fa3b5aad2f5026d985fe19432891f3fb3ea273e23ed5a0",
