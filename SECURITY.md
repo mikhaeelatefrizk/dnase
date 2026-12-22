@@ -4,7 +4,7 @@ Do not post personal genomic data, sensitive record identifiers or unpublished r
 
 ## Local files and browser drafts
 
-The GitHub release v0.1.0 keeps work in the open tab until you export it. The [hosted web edition](https://dnase.vercel.app/guide#privacy) also offers an optional draft in this browser profile. Both editions read selected files locally.
+The standalone workbench keeps work in the open tab until you export it. The [hosted web edition](https://dnase.vercel.app/guide#privacy) also offers an optional draft in this browser profile. Both editions read selected files locally.
 
 On a shared device, anyone using the same browser profile may be able to access the draft. It can include unfinished text, saved notes, selection and an input checksum. Pausing or closing the tab may leave the draft in place. **Remove draft** clears the saved copy. Manage downloaded files separately.
 
@@ -16,6 +16,6 @@ Account access provides no DNAse file sync or backup. Removing the listing leave
 
 ## Checking and sharing exports
 
-Hosted build `dnase-web-20261216.1` writes schema `0.2.0` with SHA-256 checksums for exported metadata and reports. The hosted reader also accepts older `0.1.0` workspaces and flags their metadata as unchecked. Check older notes against a trusted copy. Keep an older compatible backup if you still use the standalone release.
+The web edition writes schema `0.2.0` with SHA-256 checksums for exported metadata and reports. The hosted reader also accepts older `0.1.0` workspaces and flags their metadata as unchecked. Check older notes against a trusted copy. Keep an older compatible backup if you still use the standalone release.
 
 A matching checksum can help detect accidental changes. It cannot confirm authorship or protect confidentiality. Drafts and downloads are unencrypted. Review the full original and annotations in a workspace and the filenames, identifiers and notes in a report before sharing. Use a trusted browser and device.
