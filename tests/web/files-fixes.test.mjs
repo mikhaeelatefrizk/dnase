@@ -560,7 +560,18 @@ test('file queue: checks 10,001 inert files, jumps to the last row and exports a
   assert.ok(sizeReads < 20 * files.length, 'summary rescanned the file queue');
   assert.equal($('saveList').disabled, false);
   $('saveList').click();
+  const firstAttempt = page.FakeWorker.all.at(-1);
+  $('prev').click();
+  assert.equal($('names').disabled, true, 'paging cannot change the choice during an export');
+  firstAttempt.onerror(new Event('error'));
   const worker = page.FakeWorker.all.at(-1);
+  assert.ok(firstAttempt.dead && worker !== firstAttempt);
+  firstAttempt.onmessage({data:{type:'saved',bytes:new Uint8Array([7])}});
+  firstAttempt.onerror(new Event('error'));
+  assert.equal(worker, page.FakeWorker.all.at(-1));
+  assert.equal(worker.dead, false);
+  assert.equal(page.blobs.length, 0);
+  $('next').click();
   assert.match(worker.url, /file-list\.js$/);
   assert.equal(worker.options.type, 'module');
   assert.equal($('cancelList').hidden, false);
@@ -573,13 +584,21 @@ test('file queue: checks 10,001 inert files, jumps to the last row and exports a
   assert.equal($('names').disabled, false);
   worker.onmessage({data:{type:'saved',bytes:new Uint8Array([9])}});
   assert.equal(page.blobs.length, 0);
+  worker.onerror(new Event('error'));
+  assert.equal(worker, page.FakeWorker.all.at(-1), 'cancelled retry cannot restart');
   $('saveSums').click();
+  const failedSums = page.FakeWorker.all.at(-1);
+  failedSums.onerror(new Event('error'));
+  assert.ok(failedSums.dead);
+  assert.equal(page.FakeWorker.all.at(-1).sent[0].mode, 'sums');
   function drain(w) {
     w.pos ??= 0;
     w.session ??= L.listSession(data => w.onmessage({data}));
     while (w.pos<w.sent.length) w.session({data:w.sent[w.pos++]});
   }
   drain(page.FakeWorker.all.at(-1));
+  assert.equal(page.blobs.length, 1);
+  assert.equal($('names').disabled, false);
   assert.match(await page.blobs[0].text(), /private-queue-name\.txt/);
   const file = fileOf('# header\n'+(B+'  from-list.txt\n').repeat(files.length), 'other.txt');
   await $('expectedList').onchange({target:{files:[file],value:''}});
@@ -606,7 +625,11 @@ test('file queue: checks 10,001 inert files, jumps to the last row and exports a
   }
   $('saveList').click();
   assert.equal(compare.dead, true);
+  const anonymous = page.FakeWorker.all.at(-1);
+  anonymous.onerror(new Event('error'));
+  assert.ok(anonymous.dead);
   drain(page.FakeWorker.all.at(-1));
+  assert.equal(page.blobs.length, 2, 'each completed action produces just one file');
   const list = page.blobs.at(-1);
   const text = await list.text();
   assert.equal(L.decodeList(text).length, files.length);
@@ -947,6 +970,65 @@ test('size mismatch: the same filename and checksum still require the exact list
   page.$('digest').value = digest;
   page.$('compare').click();
   assert.match(result.textContent, /Exact match/);
+});
+test('a list startup retry reads a fresh buffer after transfer and ignores old events', async t => {
+  const page = await checked(t, [['one.txt', 'first']]);
+  const raw = ' '.repeat(2 * 1024 * 1024) + L.encodeList([{digest:digestOf('first'), size:5}]);
+  await page.load(raw, 'batch.json');
+  await settle();
+  const original = page.FakeWorker.all.at(-1);
+  const buffer = original.sent[0].bytes.buffer;
+  structuredClone(buffer, {transfer:[buffer]});
+  assert.equal(buffer.byteLength, 0);
+  const startupError = new Event('error', {cancelable:true});
+  original.onerror(startupError);
+  assert.ok(startupError.defaultPrevented && original.dead);
+  const retry = page.FakeWorker.all.at(-1);
+  assert.notEqual(retry, original);
+  await settle();
+  assert.equal(retry.sent[0].bytes.byteLength, raw.length);
+  original.onmessage({data:{type:'next'}});
+  original.onmessageerror();
+  assert.equal(original.sent.length, 1);
+  assert.ok(!retry.dead);
+  const send = L.listSession(data => retry.onmessage({data}));
+  for (const data of retry.sent) send({data});
+  assert.match(page.$('result').textContent, /Exact match/);
+  assert.ok(retry.dead);
+  assert.equal(page.blobs.length, 0);
+});
+
+test('list retry is bounded, preserves completed files and never replays active operations', async t => {
+  const page = await checked(t, [['one.txt', 'first']]);
+  const latest = () => page.FakeWorker.all.at(-1);
+  const load = async () => {
+    await page.load(' '.repeat(2 * 1024 * 1024) + digestOf('first'), 'batch.txt');
+    await settle();
+    return latest();
+  };
+  const first = await load();
+  first.onerror(new Event('error'));
+  const second = latest();
+  assert.notEqual(first, second);
+  second.onerror(new Event('error'));
+  await settle();
+  assert.equal(latest(), second);
+  assert.ok(second.dead && page.$('cancelList').hidden);
+  assert.match(page.$('result').textContent, /could not start.*unchanged.*connection/);
+  assert.equal(page.$('saveList').disabled, false);
+  const active = await load();
+  active.onmessage({data:{type:'next'}});
+  active.onerror(new Event('error'));
+  assert.ok(active.dead && latest() === active);
+  const badMessage = await load();
+  badMessage.onmessageerror();
+  assert.ok(badMessage.dead && latest() === badMessage);
+  const invalid = await load();
+  invalid.onmessage({data:{type:'error', message:'Invalid comparison list.'}});
+  assert.ok(invalid.dead && latest() === invalid);
+  assert.match(page.$('result').textContent, /Invalid comparison list/);
+  assert.match(await page.load(digestOf('first')), /Exact match/);
+  assert.equal(page.blobs.length, 0);
 });
 test('size mismatch: the worker can return the extra file first alongside matching rows', async t => {
   const page = await checked(t, [['one.txt', 'first'], ['two.txt', 'last']]);

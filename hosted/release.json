@@ -2,7 +2,7 @@
   "name": "DNAse",
   "edition": "Hosted web",
   "siteVersion": 13,
-  "build": "dnase-web-20261222.12",
+  "build": "dnase-web-20261222.13",
   "date": "2026-12-22",
   "site": "https://dnase.vercel.app/",
   "guide": "https://dnase.vercel.app/guide",
@@ -32,7 +32,7 @@
     "fromBuild": "dnase-web-20261216.1",
     "fromManifestDated": "2026-12-16",
     "repeatedOnThisBuild": false,
-    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.12, whose file reading and workspace export code is different. They are not a measurement of this release.",
+    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.13, whose file reading and workspace export code is different. They are not a measurement of this release.",
     "figures": {
       "scope": "Local Windows Chromium 148. Browser download, disk check, then browser reopen and full-file hash of a container with inert bytes and two fictional notes. Excludes domain processing, hosted UI and physical mobile devices.",
       "timingsInSeconds": [
@@ -155,11 +155,11 @@
       "bytes": 10529
     },
     "core/workspace-format.md": {
-      "sha256": "77941d8699d4e0866963139f4c23c263b9f1d59dfe10399f4be88032ff6b3bbb",
+      "sha256": "b6b1ef4f1c27939adcb46fd1b9c2eeb568c1ad61a225a13dffd25893dbb7b5cf",
       "bytes": 13721
     },
     "core/workspace.js": {
-      "sha256": "2111fc976573ace7731ef3210dba9e8b2ab0cfe2fc58434d6a6f53eb98c469ca",
+      "sha256": "b5d540381e284cd3023977696e0808326bc58b9eb2430fc2ab7b80f09b07f8b9",
       "bytes": 53858
     },
     "device-draft.js": {
@@ -187,8 +187,8 @@
       "bytes": 16240
     },
     "files.js": {
-      "sha256": "1f309eb1753c57c2579711149632d063672df6a2499940ad2a437ca11371cc0a",
-      "bytes": 34588
+      "sha256": "8aa537d3ef391b9c2b55e91ec93b772acedf03f90db3f5524ec3a595f666b56d",
+      "bytes": 35605
     },
     "fonts/hanken-OFL.txt": {
       "sha256": "bb93c61eef5b10204ac305aeb3d204ce74c22c40aa8398f9e2c3bdab2263f2d1",
