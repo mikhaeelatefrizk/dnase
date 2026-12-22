@@ -149,6 +149,11 @@
         <h2>Sequence tools</h2>
       </header>
       <p><a data-theme-link href="./tools.html">Sequence tools</a> reads FASTA with DNA, RNA or protein, and FASTQ. Sequences may be on one line or wrapped. Line endings may be LF, CRLF or CR, and a UTF-8 byte-order mark is accepted and reported. Files may be plain or gzip-compressed, including multi-member gzip and bgzip. Gzip is recognised by its first two bytes, not by the file name, and the CRC-32 and length of every gzip member are checked. A damaged or cut-short gzip file is refused and gives no partial result.</p>
+      <h3>Check GenBank files</h3>
+      <p>Choose <a href="./tools.html#inspect" data-theme-link>Inspect GenBank records</a> for plain UTF-8 files. The report checks structure and recorded lengths. It shows the first 20 issues and includes up to 10,000 in the download. Records are read in order, with a limit of 10,000 records. Each record can contain up to 150,000 lines or 8,388,608 characters of metadata, whichever comes first. Record IDs in reports are limited to 256 characters and issue text to 512 characters. Complex annotations can still exhaust memory. Check the report for omissions before relying on a count. It contains identifiers and may include text from the input. No remote records are retrieved.</p>
+      <h3>Compare two sequences</h3>
+      <p>In <a href="./tools.html#compare" data-theme-link>Compare two sequences</a>, choose the sequence type and whether to compare both entire strings, just the best region or both strings with free end gaps. Identity counts identical letters across all displayed columns including gaps. U and T count as identical for DNA and RNA. Protein comparison uses BLOSUM62. Coordinates are one-based and inclusive. An empty local match has no identity percentage. Scores describe a pair with these settings and have no clinical interpretation.</p>
+      <p>Each input takes one plain sequence or one FASTA record, up to 100,000 letters. Their lengths multiplied together may not exceed 100 million. Shorten the inputs if the page reports that limit. A downloaded alignment contains letters from the inputs. Clear both removes the pair and its result from this tab.</p>
       <h3>Analyse a file</h3>
       <p>The file is read in pieces of 2 MiB in the background and only running totals are kept, so the file does not have to fit in memory. The results give the number of records, total letters, the shortest, median, longest and mean length, N50 and L50, GC with its denominator, counts of each letter, lowercase letters, ambiguity codes and invalid characters, the 16 dinucleotide counts and CpG observed/expected. For an even number of records the median is the upper of the two middle lengths. Median, N50 and L50 are left out for a file with more than 5,000,000 distinct record lengths.</p>
       <p>CpG observed/expected is the number of CG pairs × the number of A, C, G and T/U letters ÷ (C letters × G letters), from the totals of the whole file. It does not locate CpG islands. k-mers of 1 to 8 letters can be counted on the strand as written. A window with a letter other than A, C, G, T or U is skipped, and no window spans two records.</p>
@@ -198,9 +203,9 @@
         <h2>What is not supported yet</h2>
       </header>
       <ul>
-        <li><b>Alignment.</b> No sequence alignment, no alignment viewer and no reading of aligned FASTA. There is no variant calling.</li>
+        <li><b>Alignment.</b> The comparison tool accepts two unaligned records. Multiple alignment, aligned FASTA import and variant calling are unavailable.</li>
         <li><b>BAM, CRAM and BCF.</b> They are recognised by their first bytes on Large files and not decoded: no headers, alignments, coverage or variant lists from them.</li>
-        <li><b>GenBank, EMBL and 2bit files.</b> They can be shown as text or bytes on Large files, and nothing more.</li>
+        <li><b>GenBank, EMBL and 2bit files.</b> GenBank inspection covers plain files only. EMBL and 2bit files can be shown as text or bytes on Large files.</li>
         <li><b>SAM, VCF, BED and GFF3 as data.</b> Large files summarises the start of such a file. The workbench imports and exports BED and GFF3 annotations for the open FASTA. Nothing reads a whole VCF or SAM file.</li>
         <li><b>Compression other than gzip.</b> bzip2, xz, Zstandard and ZIP are not read. The workbench does not open gzip. Sequence tools and Large files do.</li>
         <li><b>FASTQ beyond statistics and conversion.</b> No filtering, trimming, adapter detection, per-position quality or duplicate detection.</li>

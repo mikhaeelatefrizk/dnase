@@ -1,0 +1,5 @@
+# The tests compare these inputs byte for byte with reference values. sample.fasta mixes LF and CRLF,
+# sample.messy.fasta also has CR-only lines and a byte-order mark, and the gzip, BAM, BCF and CRAM files
+# are binary. Git must store and check them out unchanged on every system, so the repository's
+# "* text=auto" does not apply here.
+* -text

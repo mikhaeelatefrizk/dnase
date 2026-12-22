@@ -1,0 +1,15 @@
+.tools-jump{display:flex;gap:.25rem 1.35rem;flex-wrap:wrap;margin-top:1.25rem}
+.tools-jump a{color:var(--gold);text-decoration:underline;text-underline-offset:.28em;display:flex;min-height:44px;align-items:center;font-weight:600}
+#tools :is(#inspect,#compare){min-width:0;overflow-wrap:anywhere}
+#tools #compare textarea{font:1rem/1.55 monospace;resize:vertical;min-height:7rem;white-space:pre-wrap;overflow-wrap:anywhere}
+#tools .inspection{padding:clamp(.8rem,2vw,1.5rem);border-inline-start:3px solid var(--gold);background:var(--base);min-width:0}
+#tools :is(#compareLines,.inspect-table){max-height:26rem;max-width:100%;overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);margin:1rem 0;font-variant-numeric:tabular-nums}
+#tools #compareLines{padding:.9rem;white-space:pre;font:400 .93rem/1.55 monospace}
+#tools .inspect-table table{border-collapse:collapse;width:100%;text-align:start;font-size:1rem}
+#tools .inspect-table :is(th,td){padding:.6rem;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}
+#tools .inspect-table th{background:var(--raise);position:sticky;top:0}
+#tools .inspect-table td:nth-child(2){white-space:normal;min-width:8rem;max-width:22rem;unicode-bidi:isolate}
+#tools #inspectIssues{padding-inline-start:1.5rem}
+#tools #inspectIssues:empty{display:none}
+#tools .inspection :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:38rem){.tools-jump{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem .7rem}.tools-jump a{line-height:1.28;padding:.5rem 0}#tools #compare .fields{grid-template-columns:1fr}}

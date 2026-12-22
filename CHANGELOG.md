@@ -1,5 +1,13 @@
 # Changes
 
+## Hosted web release 13 · 2026-12-22
+
+- Inspect plain GenBank records locally. Review declared and observed lengths, check for truncation, and save an optional metadata report.
+- Compare two existing sequences with cancellable, read-only background processing. Clear stale output on input changes and omit input headers from the downloaded alignment.
+- Validate the release manifest, every approved asset and all four routes. Test all three browser engines against the staged web edition.
+- Retain workspace schema 0.2.0 and compatibility with 0.1.0. The standalone release is unchanged.
+- Exclude experimental WebAssembly binaries while redistribution and provenance remain under review.
+
 ## Unreleased
 
 - Kept draft labels with their record. Cancelling or rejecting an import preserves the draft. Successful replacement clears it.

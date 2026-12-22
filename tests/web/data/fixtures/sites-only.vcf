@@ -1,0 +1,5 @@
+##fileformat=VCFv4.3
+##INFO=<ID=AC,Number=A,Type=Integer,Description="Allele count">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+20	100	.	A	C	.	.	AC=2
+20	200	.	G	T	.	.

@@ -1,0 +1,40 @@
+{
+  "note": "Offline test data. Matrix files and example records are retained as received.",
+  "files": [
+    {
+      "file": "proteins.fasta",
+      "bytes": 1361,
+      "sha256": "cf6fc0a776aa83f78956eb19d350cc595cee64e3fbb4968384e1e6fa826c5765",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=protein&id=NP_000549.1,NP_000509.1,NP_005359.1,NP_000230.1,NP_002280.1,NP_061820.1,NP_990612.1&rettype=fasta&retmode=text&tool=test-fixtures",
+      "why": "real protein pairs for the alignment checks: globins, lysozymes, alpha-lactalbumin, cytochrome c"
+    },
+    {
+      "file": "matrices/BLOSUM62",
+      "bytes": 2122,
+      "sha256": "85510d3846ee6d5f4778e425cf8daf6e0dbb889b306f2d13434e1254780efb40",
+      "url": "https://ftp.ncbi.nlm.nih.gov/blast/matrices/BLOSUM62",
+      "why": "official NCBI matrix file behind hosted/core/matrices.js"
+    },
+    {
+      "file": "matrices/BLOSUM45",
+      "bytes": 2122,
+      "sha256": "19a077d5060a94a6212ad609df303a240463873a69694e9f576c5762fbffdb09",
+      "url": "https://ftp.ncbi.nlm.nih.gov/blast/matrices/BLOSUM45",
+      "why": "official NCBI matrix file behind hosted/core/matrices.js"
+    },
+    {
+      "file": "matrices/PAM250",
+      "bytes": 2068,
+      "sha256": "936cc5ef23e0262c5fdaf74d5d81f58848eb74cca0d5bef0f396d27b1689704e",
+      "url": "https://ftp.ncbi.nlm.nih.gov/blast/matrices/PAM250",
+      "why": "official NCBI matrix file behind hosted/core/matrices.js"
+    },
+    {
+      "file": "matrices/NUC.4.4",
+      "bytes": 1171,
+      "sha256": "c603e46f9a159fb451632cdf9f9c687bae7daadb30fb2645f5fd09cace707490",
+      "url": "https://ftp.ncbi.nlm.nih.gov/blast/matrices/NUC.4.4",
+      "why": "official NCBI IUPAC nucleotide matrix (EMBOSS EDNAFULL) behind hosted/core/matrices.js"
+    }
+  ]
+}

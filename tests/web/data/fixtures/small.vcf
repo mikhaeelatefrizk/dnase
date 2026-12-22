@@ -1,0 +1,14 @@
+##fileformat=VCFv4.2
+##source=synthetic-fixture
+##contig=<ID=chr1,length=248956422>
+##contig=<ID=chr2,length=242193529>
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele frequency">
+##FILTER=<ID=q10,Description="Quality below 10">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype quality">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	NA00001	NA00002	NA00003
+chr1	14370	rs6054257	G	A	29	PASS	DP=14;AF=0.5	GT:GQ	0|0:48	1|0:48	1/1:43
+chr1	17330	.	T	A	3	q10	DP=11;AF=0.017	GT:GQ	0|0:49	0|1:3	0/0:41
+chr2	1110696	rs6040355	A	G,T	67	PASS	DP=10;AF=0.333,0.667	GT:GQ	1|2:21	2|1:2	2/2:35
+chr2	1230237	.	T	.	47	PASS	DP=13	GT:GQ	0|0:54	0|0:48	0/0:61
