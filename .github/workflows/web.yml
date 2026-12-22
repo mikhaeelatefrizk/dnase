@@ -1,0 +1,53 @@
+name: Web tests
+# The hosted site's test suite (tests/web) and the release copy. The job fails when hosted/release.json does not
+# match the files in hosted/: run `npm run release:build` locally and commit the hosted/release.json it writes.
+on:
+  pull_request:
+  push:
+    branches: [main, release-13]
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        # Node 24 only: the suite has not been run on Node 22 yet.
+        node: ['24']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build the release copy (.release/site) and check that hosted/release.json is current
+        run: npm run release:check
+      - name: Run the web tests
+        if: ${{ !cancelled() }}
+        run: npm run test:web
+      - name: Run offline core and worker checks
+        if: ${{ !cancelled() }}
+        run: npm run test:cores
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Test the staged web application with isolated browsers
+        run: |
+          python -m pip install -r scripts/browser-requirements.txt
+          python -m playwright install --with-deps chromium firefox webkit
+          python -B scripts/web_ui_smoke.py --root .release/site
+          python -B scripts/web_tools_smoke.py --root .release/site
+          python -B scripts/web_lifecycle_smoke.py --root .release/site
+      - name: Check that the release step and the tests changed and added nothing under hosted/
+        if: ${{ !cancelled() }}
+        run: |
+          git diff --exit-code -- hosted
+          added="$(git ls-files --others --exclude-standard -- hosted)"
+          if [ -n "$added" ]; then echo "Files added under hosted/:"; echo "$added"; exit 1; fi

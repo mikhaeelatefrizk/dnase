@@ -11,3 +11,11 @@ Playwright is a development-only browser testing tool, installed separately. It 
 ## Illustration
 
 The [decorative double helix](docs/helix.webp) on the DNAse welcome screen was generated with OpenAI. It is an illustrative engraving and does not depict an experimental structure or sequence data.
+
+## Data sources and reference checks
+
+DNAse's JavaScript in `hosted/core/genbank.js`, `align.js` and the table reader in `matrices.js` is project code. The embedded tables retain the headers from the [NCBI BLAST matrix collection](https://ftp.ncbi.nlm.nih.gov/blast/matrices/), National Center for Biotechnology Information, U.S. National Library of Medicine. The table sources are BLOSUM45 and BLOSUM62 ([Henikoff and Henikoff, 1992](https://pmc.ncbi.nlm.nih.gov/articles/PMC50453/)), PAM250 (Dayhoff, Schwartz and Orcutt, *Atlas of Protein Sequence and Structure*, 1978, pp. 345–352) and NUC.4.4 (Todd Lowe, 1992).
+
+`tests/cores/data/sources.json` records the public NCBI record identifiers, source URLs and SHA-256 checksums for the downloaded test files and tables. See [NCBI policies and disclaimers](https://www.ncbi.nlm.nih.gov/home/about/policies/). NCBI imposes no use or distribution restrictions of its own on molecular database records. Contributors may retain rights. DNAse's license covers its own code.
+
+The core tests also include synthetic and hand-written examples. The web test fixtures come from the DNAse release 12 test suite. [Biopython](https://pubmed.ncbi.nlm.nih.gov/19304878/) provided reference values for both suites. It is a development tool and is not bundled in the website.

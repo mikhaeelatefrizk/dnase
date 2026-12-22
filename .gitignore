@@ -10,3 +10,4 @@ __pycache__/
 /benchmark-output/
 /test-results/
 /playwright-report/
+/.release/

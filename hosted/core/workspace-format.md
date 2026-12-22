@@ -1,6 +1,6 @@
 # DNAse portable workspace and report format
 
-This guide applies to hosted build `dnase-web-20261219.1`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
+This guide applies to hosted build `dnase-web-20261222.1`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
 
 **Keep private copies private.** These downloads are unencrypted. Checksums can detect accidental changes. Someone able to rewrite a file can also regenerate its checksums. A passing check cannot establish authorship, independent validation, scientific accuracy or a trusted timestamp.
 
@@ -31,7 +31,7 @@ The framing remains unchanged. New metadata uses the following key order. Placeh
 ```json
 {
   "version": "0.2.0",
-  "build": "dnase-web-20261219.1",
+  "build": "dnase-web-20261222.1",
   "createdUTC": "2026-12-16T01:23:45.000Z",
   "filename": "example.txt",
   "sha256": "<64 lowercase hexadecimal characters>",

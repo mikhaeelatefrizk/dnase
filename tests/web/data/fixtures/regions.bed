@@ -1,0 +1,7 @@
+browser position chr7:127471196-127495720
+track name="synthetic" description="fixture"
+# a comment
+chr7	127471196	127472363	Pos1	0	+
+chr7	127472363	127473530	Pos2	0	+
+chr7	127473530	127474697	Neg1	0	-
+chr7	0	100	first100	960	+

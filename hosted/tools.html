@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./portfolio.css">
   <script defer src="./navigation.js"></script>
   <link rel="stylesheet" href="./tools.css">
+  <link rel="stylesheet" href="./inspect.css">
   <link rel="canonical" href="https://dnase.vercel.app/tools">
   <meta property="og:type" content="website">
   <meta property="og:title" content="DNAse · Sequence tools">
@@ -34,7 +35,9 @@
   <a href="#tools"><span class="index-num">01</span><span>Sequence tools</span></a>
   <a href="#analyse"><span class="index-num">02</span><span>Analyse a file</span></a>
   <a href="#sequence"><span class="index-num">03</span><span>Work with a sequence</span></a>
-  <a href="#privacy"><span class="index-num">04</span><span>Privacy & limits</span></a>
+  <a href="#inspect"><span class="index-num">04</span><span>Inspect GenBank</span></a>
+  <a href="#compare"><span class="index-num">05</span><span>Compare sequences</span></a>
+  <a href="#privacy"><span class="index-num">06</span><span>Privacy & limits</span></a>
 </nav>
 <a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
 <button class="theme-switch" type="button" aria-label="Switch to dark theme">
@@ -54,7 +57,9 @@
   <a href="#tools"><span class="index-num">01</span><span>Sequence tools</span></a>
   <a href="#analyse"><span class="index-num">02</span><span>Analyse a file</span></a>
   <a href="#sequence"><span class="index-num">03</span><span>Work with a sequence</span></a>
-  <a href="#privacy"><span class="index-num">04</span><span>Privacy & limits</span></a>
+  <a href="#inspect"><span class="index-num">04</span><span>Inspect GenBank</span></a>
+  <a href="#compare"><span class="index-num">05</span><span>Compare sequences</span></a>
+  <a href="#privacy"><span class="index-num">06</span><span>Privacy & limits</span></a>
 </nav>
 <a class="back" data-theme-link href="https://mikhaeelwahba.vercel.app/?theme=light#projects"><span aria-hidden="true">←</span> All projects</a>
 <div class="index-foot"><a data-theme-link href="./#workbench">Sequence workbench</a><a href="#tools" aria-current="page">Sequence tools</a><a data-theme-link href="./files.html">Large files</a><a data-theme-link href="./guide.html">Guide</a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></div></div>
@@ -65,6 +70,7 @@
   </div>
   <header class="tool-intro"><div class="eyeline">Local tools</div><h1>Sequence tools</h1>
     <p>Summarise, search, clean up or filter a FASTA or FASTQ file of any size, or work with a pasted DNA or RNA sequence. Files are read on this device and are not uploaded. No sign-in required.</p>
+    <nav class="tools-jump" aria-label="Choose a task"><a href="#analyse">Analyse a file</a><a href="#sequence">Pasted sequence</a><a href="#inspect">GenBank records</a><a href="#compare">Compare two sequences</a></nav>
   </header>
   <noscript>This page needs JavaScript to read files on your device.</noscript>
 
@@ -236,6 +242,69 @@
     </div>
   </section>
 
+  <section id="inspect" tabindex="-1" aria-labelledby="inspectTitle">
+    <h2 id="inspectTitle">Inspect GenBank records</h2>
+    <p>Check a plain GenBank file for incomplete records, length differences and formatting issues. Your browser reads one record at a time.</p>
+    <p class="hint">Up to 10,000 records. See the <a data-theme-link href="./guide.html#tools">guide</a> for limits on annotation size. Decompress a copy of any compressed files first.</p>
+    <div class="controls row">
+      <button type="button" class="solid" id="inspectChoose" disabled>Choose GenBank file</button>
+      <input type="file" id="inspectFile" hidden aria-label="Choose a GenBank file">
+      <button type="button" id="inspectSample" disabled>Try a sample</button>
+      <button type="button" id="inspectStop" hidden>Stop reading</button>
+      <button type="button" id="inspectClear" hidden>Clear report</button>
+    </div>
+    <p id="inspectStatus" class="notice" role="status" tabindex="-1"></p>
+    <div class="inspection" id="inspectReport" hidden>
+      <h3 id="inspectHeading" tabindex="-1">File report</h3>
+      <p id="inspectSummary"></p>
+      <div class="inspect-table" role="region" tabindex="0" aria-label="GenBank record details">
+        <table><thead><tr><th scope="col">Record</th><th scope="col">ID</th><th scope="col">Declared</th><th scope="col">Read</th><th scope="col">Unit</th><th scope="col">Features</th><th scope="col">Closing marker</th></tr></thead>
+          <tbody id="inspectRows"></tbody></table>
+      </div>
+      <p id="inspectRange" class="hint" role="status"></p>
+      <div class="controls" id="inspectPager" hidden>
+        <button type="button" id="inspectPrev">Previous records</button>
+        <button type="button" id="inspectNext">Next records</button>
+      </div>
+      <ol id="inspectIssues"></ol>
+      <p class="hint">The JSON report contains record identifiers and issue details. Review it before sharing.</p>
+      <button type="button" id="inspectSave">Download report</button>
+    </div>
+  </section>
+
+  <section id="compare" tabindex="-1" aria-labelledby="compareTitle">
+    <h2 id="compareTitle">Compare two sequences</h2>
+    <p>See how two existing sequences line up. Paste plain letters or one FASTA record in each box. Your inputs stay on this device.</p>
+    <div class="fields">
+      <div><label for="compareA">Sequence A</label><textarea id="compareA" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="compareLimit"></textarea></div>
+      <div><label for="compareB">Sequence B</label><textarea id="compareB" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="compareLimit"></textarea></div>
+    </div>
+    <p class="hint" id="compareLimit">Up to 100,000 letters each. The two lengths multiplied together must be at most 100 million. Each box accepts up to 500,000 characters in total. Whitespace is ignored. Existing gaps are refused.</p>
+    <div class="fields">
+      <div><label for="compareType">Sequence type</label>
+        <select id="compareType"><option value="dna">DNA or RNA</option><option value="protein">Protein</option></select></div>
+      <div><label for="compareMode">Comparison</label>
+        <select id="compareMode"><option value="global">End to end</option><option value="local">Best matching region</option><option value="semiglobal">Free end gaps</option></select></div>
+    </div>
+    <p class="hint" id="compareMethod"></p>
+    <div class="controls row">
+      <button type="button" class="solid" id="compareStart" disabled>Compare</button>
+      <button type="button" id="compareSample" disabled>Try an example pair</button>
+      <button type="button" id="compareStop" hidden>Stop comparison</button>
+      <button type="button" id="compareClear">Clear both</button>
+    </div>
+    <p id="compareStatus" class="notice" role="status" tabindex="-1"></p>
+    <div class="inspection" id="compareReport" hidden>
+      <h3 id="compareHeading" tabindex="-1">Pairwise alignment</h3>
+      <p id="compareSummary"></p>
+      <p id="compareCoordinates"></p>
+      <pre id="compareLines" tabindex="0" aria-label="Alignment preview"></pre>
+      <p id="compareLegend" class="hint">A vertical bar marks identity, a colon other positive scores, a dot other substitutions and a dash a gap.</p>
+      <p class="hint">The text download includes the aligned letters. It does not include FASTA headings.</p>
+      <button type="button" id="compareSave">Download alignment</button>
+    </div>
+  </section>
+
   <section id="privacy" tabindex="-1" aria-labelledby="privacyHeading">
     <h2 id="privacyHeading">Privacy &amp; limits</h2>
     <details open><summary>What stays on this device?</summary>
@@ -257,9 +326,10 @@
     <details><summary>Which formats are supported?</summary>
       <p><b>Read:</b> FASTA with DNA, RNA or protein, and FASTQ, with sequences on one line or wrapped, with LF, CRLF or CR line endings, with or without a UTF-8 byte-order mark, plain or gzip-compressed. Multi-member gzip and bgzip files are read to the end. Gzip is recognised by its first two bytes, not by the file name, and the CRC-32 and length of every gzip member are checked.</p>
       <p><b>Protein:</b> a FASTA file is read as protein when E, F, I, L, P and Q together are more than 10% of its sequence characters. It then gets record and length statistics and amino-acid counts. GC, CpG, dinucleotides, k-mers and motif search are for DNA and RNA only. A protein file with fewer of those letters is read as DNA or RNA and its other letters are counted as invalid. Aligned FASTA is not supported: gap characters are counted as invalid. The sequence box takes DNA and RNA only, and says when pasted text looks like protein.</p>
-      <p><b>Not read:</b> BAM, CRAM, SAM, VCF, BED, GFF, GenBank, 2bit, UTF-16 text, and bzip2, xz, Zstandard or ZIP compression. FASTQ qualities are always read as Phred+33. Older Phred+64 files are not detected.</p>
-      <p><b>Written:</b> FASTA only, as plain text with LF line endings. Clean up or filter FASTA does not check that letters are valid codes. It stops when a sequence line holds a control character or a “&gt;”. Output is not compressed.</p>
-      <p><b>Not done:</b> filtering or trimming of FASTQ, adapter detection, per-position quality, duplicate detection, CpG island prediction, primer design, alignment and variant calling. For annotating one DNA FASTA use the <a data-theme-link href="./#workbench">sequence workbench</a>. To look inside any file byte by byte or to compare checksums use <a data-theme-link href="./files.html">Large files</a>.</p>
+      <p><b>Not read:</b> BAM, CRAM, SAM, VCF, BED, GFF, 2bit, UTF-16 text, and bzip2, xz, Zstandard or ZIP compression. FASTQ qualities are always read as Phred+33. Older Phred+64 files are not detected.</p>
+      <p><b>GenBank.</b> Use <a href="#inspect">Inspect GenBank records</a> for plain text records. This report contains metadata and checks, without sequence output.</p>
+      <p><b>Written by file conversion:</b> FASTA only, as plain text with LF line endings. Clean up or filter FASTA does not check that letters are valid codes. It stops when a sequence line holds a control character or a “&gt;”. Output is not compressed.</p>
+      <p><b>Not done:</b> filtering or trimming of FASTQ, adapter detection, per-position quality, duplicate detection, CpG island prediction, primer design, multiple alignment and variant calling. For annotating one DNA FASTA use the <a data-theme-link href="./#workbench">sequence workbench</a>. To look inside any file byte by byte or to compare checksums use <a data-theme-link href="./files.html">Large files</a>.</p>
     </details>
     <details><summary>How are the numbers defined?</summary>
       <p><b>GC</b> is (G + C) divided by (A + C + G + T + U). Ambiguity codes such as N and invalid characters are left out of both parts. <b>Lengths</b> count every character on a sequence line except spaces and tabs.</p>
@@ -276,4 +346,5 @@
   </section>
 </main>
 <script type="module" src="./tools.js"></script>
+<script type="module" src="./inspect.js"></script>
 </body></html>

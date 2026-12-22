@@ -2,3 +2,16 @@
 docs/examples/atlas.fasta text eol=lf
 docs/core/vendor/*.js -whitespace
 *.png binary
+hosted/** text eol=lf
+hosted/**/*.woff2 binary
+hosted/*.webp binary
+hosted/core/vendor/*.js -whitespace
+tests/cores/data/** -text
+tests/cores/*.js text eol=lf
+tests/web/*.mjs text eol=lf
+scripts/*.mjs text eol=lf
+# Upstream table padding and deliberately irregular test fixtures are data.
+hosted/core/matrices.js -whitespace
+tests/cores/data/matrices/* -whitespace
+tests/cores/data/proteins.fasta -whitespace
+tests/web/data/*.fasta -whitespace

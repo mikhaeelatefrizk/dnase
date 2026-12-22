@@ -1,0 +1,9 @@
+@HD	VN:1.6	SO:coordinate
+@SQ	SN:chr1	LN:248956422
+@SQ	SN:chr2	LN:242193529
+@SQ	SN:chrM	LN:16569
+@RG	ID:run1	SM:sampleA	PL:ILLUMINA
+@PG	ID:bwa	PN:bwa	VN:0.7.17
+@CO	synthetic fixture
+read1	0	chr1	100	60	8M	*	0	0	ACGTACGT	IIIIIIII
+read2	16	chr2	250	60	8M	*	0	0	TTGCAAGC	IIIIIIII

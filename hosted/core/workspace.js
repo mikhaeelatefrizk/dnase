@@ -2,7 +2,7 @@ import { sha256 as hash256 } from './vendor/sha256.js';
 
 // The schema revision and the producer build have independent lifecycles.
 export const VERSION = '0.2.0';
-export const BUILD = 'dnase-web-20261219.1';
+export const BUILD = 'dnase-web-20261222.1';
 const LEGACY_VERSION = '0.1.0';
 
 const MAX_ANNOTATIONS = 1000;
@@ -857,10 +857,22 @@ export function toGff3(annotations, records) {
   return lines.join('\n') + '\n';
 }
 
+// A malformed 8 MiB import can contain over four million short lines.
+// Read only the lines actually requested and leave the remainder untouched.
+function* featureLines(text) {
+  const separator = /\r\n?|\n/g;
+  let offset = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+  for (let match; (match = separator.exec(text));) {
+    yield text.slice(offset, match.index);
+    offset = separator.lastIndex;
+  }
+  if (offset < text.length) yield text.slice(offset);
+}
+
 const wholeNumber = text => /^\d{1,16}$/.test(text) ? Number(text) : NaN;
 
 function bedFeature(line, number) {
-  const columns = line.includes('\t') ? line.split('\t') : line.trim().split(/\s+/);
+  const columns = line.includes('\t') ? line.split('\t', 6) : line.trim().split(/\s+/, 6);
   if (columns.length < 3) return { reason: 'fewer than 3 columns' };
   const [recordId, startText, endText, name, , strandText] = columns.map(column => column.trim());
   const start0 = wholeNumber(startText), end = wholeNumber(endText);
@@ -872,7 +884,7 @@ function bedFeature(line, number) {
 }
 
 function gffFeature(line) {
-  const columns = line.split('\t');
+  const columns = line.split('\t', 10);
   if (columns.length !== 9) return { reason: 'not 9 tab-separated columns' };
   const start = wholeNumber(columns[3]), end = wholeNumber(columns[4]);
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return { reason: 'start or end is not a whole number' };
@@ -902,9 +914,11 @@ export function parseFeatures(text, { format, records, existing = [], newId = ()
   if (!['bed', 'gff3'].includes(format)) fail('format must be "bed" or "gff3"');
   if (text.length > MAX_FEATURE_TEXT) throw new RangeError('A BED or GFF3 file is at most 8 MiB here.');
   const byId = recordMap(normalizeRecords(records));
-  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
   if (format === 'gff3') {
-    const first = lines.find(line => line.trim() !== '');
+    let first;
+    for (const candidate of featureLines(text)) {
+      if (candidate.trim()) { first = candidate; break; }
+    }
     if (!first || !/^##gff-version\s+3(?:\.|\s|$)/.test(first)) {
       fail('The first line of a GFF3 file must be "##gff-version 3". GFF2 and GTF files are not read.');
     }
@@ -912,9 +926,9 @@ export function parseFeatures(text, { format, records, existing = [], newId = ()
   const seen = new Set(existing.map(featureKey));
   let room = MAX_ANNOTATIONS - existing.length;
   const annotations = [], skipped = [];
-  let features = 0, stopped = null;
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i], number = i + 1;
+  let features = 0, stopped = null, number = 0;
+  for (const line of featureLines(text)) {
+    number += 1;
     if (format === 'gff3' && /^##FASTA\s*$/.test(line)) break;
     if (line.trim() === '' || line.startsWith('#')) continue;
     if (format === 'bed' && /^(?:track|browser)(?:\s|$)/.test(line)) continue;
