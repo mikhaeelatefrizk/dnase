@@ -2,6 +2,9 @@
 
 ## Hosted web release 13 · 2026-12-22
 
+- The second build removes the fixed 8 GiB source cutoff for the web workbench and workspace files. Exact byte offsets and available resources still constrain file size. The standalone edition is unchanged.
+- Space file offsets according to source size and store full block checksums compactly. Reject incomplete workspace reads and writes.
+
 - Inspect plain GenBank records locally. Review declared and observed lengths, check for truncation, and save an optional metadata report.
 - Compare two existing sequences with cancellable, read-only background processing. Clear stale output on input changes and omit input headers from the downloaded alignment.
 - Validate the release manifest, every approved asset and all four routes. Test all three browser engines against the staged web edition.

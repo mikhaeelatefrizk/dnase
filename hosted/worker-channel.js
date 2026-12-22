@@ -36,6 +36,12 @@ export function workerChannel(worker, onProgress, onFailure, options = {}) {
   worker.addEventListener('messageerror', () => fail('The browser could not read a worker response.'));
   worker.onmessage = ({ data }) => {
     if (closed || !data) return;
+    // Very large reads can take minutes to advance by a whole percentage.
+    // A completed chunk resets the watchdog without repeating an announcement.
+    if (data.type === 'activity') {
+      if (requests.size) monitor();
+      return;
+    }
     if (data.type === 'progress') {
       if (!requests.size) return;
       monitor();

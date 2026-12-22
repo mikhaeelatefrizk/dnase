@@ -63,10 +63,18 @@ export async function inspectFile(file, progress = () => {}) {
 
 if (typeof self !== 'undefined' && typeof document === 'undefined') {
   self.onmessage = async ({ data }) => {
-    let last = -1;
+    let last = -1, lastSignal = performance.now();
     const progress = fraction => {
       const now = Math.floor(fraction * 100);
-      if (now > last) { last = now; self.postMessage({ kind: 'progress', percent: now }); }
+      const time = performance.now();
+      if (now > last) {
+        last = now;
+        lastSignal = time;
+        self.postMessage({ kind: 'progress', percent: now });
+      } else if (time - lastSignal >= 10000) {
+        lastSignal = time;
+        self.postMessage({ kind: 'activity' });
+      }
     };
     try {
       const report = data.kind === 'inspect' ? await inspectFile(data.file, progress)

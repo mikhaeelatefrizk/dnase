@@ -56,6 +56,7 @@ function task(kind, start, finish, dispose) {
       };
       worker.onmessage = ({ data }) => {
         if (active !== worker) return;
+        if (data.kind === 'activity') { arm(); return; }
         if (data.kind === 'progress') {
           arm();
           status.textContent = (kind === 'inspect' ? 'Reading… ' : 'Comparing… ') + data.percent + '%';

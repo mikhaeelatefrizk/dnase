@@ -89,12 +89,15 @@
     close.focus({ preventScroll: true });
     open.setAttribute('aria-expanded', 'true');
   });
-  close.addEventListener('click', () => menu.close());
-  menu.addEventListener('close', () => open.setAttribute('aria-expanded', 'false'));
+  // The native close event can arrive a frame later, even after reopening.
+  function syncMenu() { open.setAttribute('aria-expanded', String(menu.open)); }
+  function closeMenu() { menu.close(); syncMenu(); }
+  close.addEventListener('click', closeMenu);
+  menu.addEventListener('close', syncMenu);
   menu.addEventListener('click', event => {
     const link = event.target.closest('a');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    menu.close();
+    closeMenu();
     if (link.getAttribute('href').startsWith('#')) {
       requestAnimationFrame(() => {
         const target = document.getElementById(link.hash.slice(1));
@@ -112,7 +115,7 @@
     }
   });
   matchMedia('(min-width:64rem)').addEventListener('change', event => {
-    if (event.matches && menu.open) menu.close();
+    if (event.matches && menu.open) closeMenu();
   });
 
   const sections = [...document.querySelectorAll('.rail-links a')].map(link =>

@@ -2,12 +2,15 @@ import { SHA256, sha256 } from './vendor/sha256.js';
 import { parseMotif, reverseComplement, wrap } from './seqtools.js';
 
 export const FASTA_LIMITS = Object.freeze({
-  maxBytes: 8 * 1024 ** 3,
+  maxBytes: Number.MAX_SAFE_INTEGER,
   maxRecords: 10_000,
   maxHeaderBytes: 8_192,
   maxIdentifierBytes: 128,
   maxRangeBases: 4_096,
   checkpointBases: 4_096,
+  // Scale the spacing with the source so long records do not accumulate
+  // an unbounded array of offsets. Each record also needs its first offset.
+  checkpointBudget: 1_048_576,
   readChunkBytes: 64 * 1024,
   // The file is read and hashed in blocks of this many bytes while it is indexed. Every later
   // read takes whole blocks and compares each with its hash before using a byte of it.
@@ -50,9 +53,6 @@ function assertBlob(blob) {
   if (!Number.isSafeInteger(blob.size) || blob.size < 0) {
     throw new TypeError('Blob size must be a non-negative safe integer');
   }
-  if (blob.size > FASTA_LIMITS.maxBytes) {
-    fail(`FASTA exceeds the ${FASTA_LIMITS.maxBytes / 2 ** 30} GiB uncompressed limit`);
-  }
 }
 
 async function readBytes(blob, start, end) {
@@ -71,9 +71,27 @@ async function readBytes(blob, start, end) {
 async function blockDigest(bytes) {
   const subtle = globalThis.crypto?.subtle;
   if (subtle) {
-    try { return hex(new Uint8Array(await subtle.digest('SHA-256', bytes))); } catch { /* fall through */ }
+    try { return new Uint8Array(await subtle.digest('SHA-256', bytes)); } catch { /* fall through */ }
   }
-  return hex(sha256(bytes));
+  return sha256(bytes);
+}
+
+// Keep the complete 32-byte digest of every 1 MiB block. Pages avoid both
+// per-block hex strings and a single giant allocation from an untrusted size.
+const BLOCKS_PER_PAGE = 1024;
+const DIGEST_BYTES = 32;
+function addDigest(pages, block, digest, total) {
+  const page = Math.floor(block / BLOCKS_PER_PAGE);
+  const slot = block % BLOCKS_PER_PAGE;
+  if (!slot) pages.push(new Uint8Array(Math.min(total - block, BLOCKS_PER_PAGE) * DIGEST_BYTES));
+  pages[page].set(digest, slot * DIGEST_BYTES);
+}
+
+function matchesDigest(pages, block, digest) {
+  const page = pages[Math.floor(block / BLOCKS_PER_PAGE)];
+  const offset = (block % BLOCKS_PER_PAGE) * DIGEST_BYTES;
+  return !!page && digest.length === DIGEST_BYTES &&
+    digest.every((value, i) => page[offset + i] === value);
 }
 
 function hex(bytes) {
@@ -133,8 +151,8 @@ function parseHeader(bytes, lineStart, lineLength, identifiers) {
   return { id, description, offset: lineStart };
 }
 
-function makeRecord(header) {
-  // Float64 counters preserve every integer across the full 8 GiB input ceiling.
+function makeRecord(header, spacing) {
+  // Float64 counters preserve every integer across the supported range of exact byte offsets.
   const counts = new Float64Array(IUPAC_SYMBOLS.length);
   return {
     id: header.id,
@@ -148,6 +166,7 @@ function makeRecord(header) {
     _checkCodes: [],
     _headerOffset: header.offset,
     _nextCheckpoint: 1,
+    _spacing: spacing,
     _sequenceStart: null,
   };
 }
@@ -161,7 +180,8 @@ function finishRecord(state, recordNumber) {
   const gc = counts.G + counts.C;
   state.gcPercent = state.canonical === 0 ? null : (gc / state.canonical) * 100;
   const index = {
-    checkpoints: state._checkpoints,
+    spacing: state._spacing,
+    checkpoints: Float64Array.from(state._checkpoints),
     checkCodes: Uint8Array.from(state._checkCodes),
     sequenceStart: state._sequenceStart,
     length: state.length,
@@ -192,7 +212,7 @@ function addSequenceByte(state, byte, byteOffset) {
   if (position === state._nextCheckpoint) {
     state._checkpoints.push(byteOffset);
     state._checkCodes.push(code);
-    state._nextCheckpoint += FASTA_LIMITS.checkpointBases;
+    state._nextCheckpoint += state._spacing;
   }
   state.counts[code] += 1;
   state.length += 1;
@@ -227,6 +247,8 @@ export async function indexFasta(blob, onProgress = () => {}) {
   let current = null;
   let recordNumber = 0;
   const blocks = [];
+  const totalBlocks = Math.ceil(blob.size / FASTA_LIMITS.indexChunkBytes);
+  const spacing = Math.max(FASTA_LIMITS.checkpointBases, Math.ceil(blob.size / FASTA_LIMITS.checkpointBudget));
 
   await onProgress(0);
   const endLine = () => {
@@ -236,7 +258,7 @@ export async function indexFasta(blob, onProgress = () => {}) {
       if (recordNumber > FASTA_LIMITS.maxRecords) {
         fail(`FASTA exceeds the ${FASTA_LIMITS.maxRecords}-record limit`, lineStart);
       }
-      current = makeRecord(parseHeader(header, lineStart, lineLength, identifiers));
+      current = makeRecord(parseHeader(header, lineStart, lineLength, identifiers), spacing);
     }
     // A line with no data (empty, or spaces/tabs only) is ignored.
     lineLength = 0;
@@ -248,7 +270,7 @@ export async function indexFasta(blob, onProgress = () => {}) {
     const end = Math.min(blob.size, offset + FASTA_LIMITS.indexChunkBytes);
     const bytes = await readBytes(blob, offset, end);
     hash.update(bytes);
-    blocks.push(await blockDigest(bytes));
+    addDigest(blocks, offset / FASTA_LIMITS.indexChunkBytes, await blockDigest(bytes), totalBlocks);
     if (offset === 0 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
       fail('File starts with a UTF-8 byte-order mark. Save it as UTF-8 without BOM', 0);
     }
@@ -307,8 +329,8 @@ export async function indexFasta(blob, onProgress = () => {}) {
 }
 
 function findCheckpoint(index, start) {
-  const slot = Math.floor((start - 1) / FASTA_LIMITS.checkpointBases);
-  return {position: 1 + slot * FASTA_LIMITS.checkpointBases, byteOffset: index.checkpoints[slot], code: index.checkCodes[slot]};
+  const slot = Math.floor((start - 1) / index.spacing);
+  return {position: 1 + slot * index.spacing, byteOffset: index.checkpoints[slot], code: index.checkCodes[slot]};
 }
 
 const CHANGED = 'The file content differs from the indexed file. Open the file again.';
@@ -330,7 +352,7 @@ function assertSameFile(blob, index) {
 async function verifiedBlock(blob, index, block) {
   const start = block * FASTA_LIMITS.indexChunkBytes;
   const bytes = await readBytes(blob, start, Math.min(blob.size, start + FASTA_LIMITS.indexChunkBytes));
-  if (await blockDigest(bytes) !== index.blocks[block]) throw new FastaError(CHANGED);
+  if (!matchesDigest(index.blocks, block, await blockDigest(bytes))) throw new FastaError(CHANGED);
   return bytes;
 }
 
@@ -616,6 +638,7 @@ export function fastaSession(post, wrapSource = source => source) {
   let searchRun = 0;
   let intervalRun = 0;
   let snapshotRun = 0;
+  const reader = input => wrapSource(input, { onActivity: () => post({ type: 'activity' }) });
   const progress = (tag, fraction, state) => {
     const percent = Math.floor(fraction * 100);
     if (percent !== state.last) post({ type: 'progress', percent, chunkBytes: tag });
@@ -625,7 +648,7 @@ export function fastaSession(post, wrapSource = source => source) {
     const { type, request } = data;
     try {
       if (type === 'open') {
-        source = wrapSource(data.source);
+        source = reader(data.source);
         const state = { last: -1 };
         indexed = await indexFasta(source, fraction => {
           const percent = Math.floor(fraction * 100);
@@ -641,7 +664,7 @@ export function fastaSession(post, wrapSource = source => source) {
         // Does not need an open index: the expected SHA-256 and size come with the request.
         const run = ++snapshotRun;
         const state = { last: -1 };
-        const result = await sourceSnapshot(wrapSource(data.source), {
+        const result = await sourceSnapshot(reader(data.source), {
           sha256: data.sha256, size: data.size, keepBytes: data.keepBytes,
           onProgress: fraction => progress('export', fraction, state), stopped: () => run !== snapshotRun });
         post({ type: 'snapshot', request, result });

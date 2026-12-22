@@ -2,7 +2,7 @@ import { sha256 as hash256 } from './vendor/sha256.js';
 
 // The schema revision and the producer build have independent lifecycles.
 export const VERSION = '0.2.0';
-export const BUILD = 'dnase-web-20261222.1';
+export const BUILD = 'dnase-web-20261222.2';
 const LEGACY_VERSION = '0.1.0';
 
 const MAX_ANNOTATIONS = 1000;
@@ -11,7 +11,7 @@ const MAX_ID_BYTES = 128;
 const MAX_LABEL_BYTES = 160;
 const MAX_FILENAME_BYTES = 512;
 const MAX_METADATA_BYTES = 1024 * 1024;
-const MAX_SOURCE_BYTES = 8 * 1024 ** 3;
+const MAX_SOURCE_BYTES = Number.MAX_SAFE_INTEGER;
 const MAX_COORDINATE = MAX_SOURCE_BYTES;
 const MAGIC_TEXT = 'DNASEWS1';
 const textEncoder = new TextEncoder();
@@ -174,7 +174,7 @@ function validateBlob(value, name) {
   if (
     !value ||
     typeof value.size !== 'number' ||
-    !Number.isSafeInteger(value.size) ||
+    !Number.isSafeInteger(value.size) || value.size < 0 ||
     typeof value.slice !== 'function' ||
     typeof value.arrayBuffer !== 'function'
   ) {
@@ -507,9 +507,6 @@ export function verifyReportIntegrity(report) {
 function metadataFor(sourceBlob, options) {
   if (!isObject(options)) fail('workspace metadata options must be an object');
   validateBlob(sourceBlob, 'sourceBlob');
-  if (sourceBlob.size > MAX_SOURCE_BYTES) {
-    throw new RangeError(`sourceBlob exceeds the ${MAX_SOURCE_BYTES}-byte limit`);
-  }
   const fields = checkedFields({ filename: options.filename, sha256: options.sha256,
     sourceBytes: sourceBlob.size, annotations: options.annotations });
   return seal('dnase.workspace.v1', {
@@ -527,11 +524,15 @@ export function packWorkspace(sourceBlob, options) {
   if (metadataBytes.byteLength > MAX_METADATA_BYTES) {
     throw new RangeError(`workspace metadata exceeds the ${MAX_METADATA_BYTES}-byte limit`);
   }
+  const expected = HEADER_BYTES + metadataBytes.byteLength + sourceBlob.size;
+  if (!Number.isSafeInteger(expected)) throw new RangeError('The workspace is too large for exact byte offsets. Save notes instead.');
   const lengthBytes = new Uint8Array(4);
   new DataView(lengthBytes.buffer).setUint32(0, metadataBytes.byteLength, false);
-  return new Blob([MAGIC, lengthBytes, metadataBytes, sourceBlob], {
+  const packed = new Blob([MAGIC, lengthBytes, metadataBytes, sourceBlob], {
     type: 'application/vnd.dnase.workspace',
   });
+  if (packed.size !== expected) fail('The browser could not assemble the full workspace. Save notes instead.');
+  return packed;
 }
 
 function parseMetadata(value, bytes) {
@@ -578,6 +579,7 @@ export async function unpackWorkspace(blob) {
   validateBlob(blob, 'workspace blob');
   if (blob.size < HEADER_BYTES) fail('truncated workspace header');
   const header = new Uint8Array(await blob.slice(0, HEADER_BYTES).arrayBuffer());
+  if (header.byteLength !== HEADER_BYTES) fail('truncated workspace header');
   for (let index = 0; index < MAGIC.length; index += 1) {
     if (header[index] !== MAGIC[index]) fail('invalid workspace magic');
   }
@@ -586,6 +588,7 @@ export async function unpackWorkspace(blob) {
   const sourceOffset = HEADER_BYTES + metadataLength;
   if (sourceOffset > blob.size) fail('truncated workspace metadata');
   const metadataBytes = new Uint8Array(await blob.slice(HEADER_BYTES, sourceOffset).arrayBuffer());
+  if (metadataBytes.byteLength !== metadataLength) fail('truncated workspace metadata');
   let parsed;
   try {
     parsed = JSON.parse(textDecoder.decode(metadataBytes));
@@ -595,9 +598,10 @@ export async function unpackWorkspace(blob) {
   const metadata = parseMetadata(parsed, metadataBytes);
   const sourceBytes = blob.size - sourceOffset;
   if (sourceBytes !== metadata.sourceBytes) fail('workspace source is truncated or has trailing bytes');
-  if (sourceBytes > MAX_SOURCE_BYTES) fail('workspace source exceeds the size limit');
+  const sourceBlob = blob.slice(sourceOffset, blob.size);
+  if (sourceBlob.size !== sourceBytes) fail('workspace source is truncated or has trailing bytes');
   return {
-    sourceBlob: blob.slice(sourceOffset, blob.size),
+    sourceBlob,
     sourceBytes,
     version: parsed.version,
     build: parsed.build ?? null,

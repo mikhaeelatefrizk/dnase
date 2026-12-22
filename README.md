@@ -8,6 +8,10 @@ The public workbench and guide use the [portfolio](https://mikhaeelwahba.vercel.
 
 ![DNAse welcome screen with a gold and charcoal double helix and an Open workbench link](assets/workbench.png)
 
+## Independent review
+
+Qualified reviewers can [submit a scoped review](https://github.com/mikhaeelatefrizk/dnase/issues/new?template=independent-review.md) of the [hosted build](https://dnase.vercel.app/release.json). The form is public. Use synthetic examples and omit all identifying or sensitive data. Record the independent reference and acceptance criterion before testing. Automated checks and development fixtures alone do not establish independent scientific validation. DNAse is for research and education.
+
 ## Choose your edition
 
 Both workbenches are free and work without sign-in. The hosted web edition is at [dnase.vercel.app](https://dnase.vercel.app) and its source is kept in [`hosted/`](hosted). The [hosted guide](https://dnase.vercel.app/guide) describes it. Its [release manifest](https://dnase.vercel.app/release.json) lists the SHA-256 and size of every published file.
@@ -18,7 +22,7 @@ Release 12 of the web edition added a **Sequence tools** page (FASTA and FASTQ s
 
 | Feature | Hosted web edition | GitHub release |
 | --- | --- | --- |
-| Version | Release 13, build `dnase-web-20261222.1` | Standalone v0.1.0 |
+| Version | Release 13, build `dnase-web-20261222.2` | Standalone v0.1.0 |
 | Workspace and report schema | `0.2.0` | `0.1.0` |
 | Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
 | Opening a workspace | Reads both schemas | Use `0.1.0` files |
@@ -33,7 +37,7 @@ Choose **Calculate checksums** to read every original byte in chunks of up to 2 
 
 The queue is local to this tab. Pause keeps the current position. Stop keeps completed checksums and restarts the unfinished file on the next run. Browser and device limits apply.
 
-On Windows, an earlier build of the hosted file tools was tested locally with a 9 GiB + 113 byte punctuation file in Chromium, WebKit and Firefox. All three SHA-256 results matched an independent disk read. This measures file handling. Sequence analysis retains the 8 GiB and 10,000-record limits.
+On Windows, an earlier build of the hosted file tools was tested locally with a 9 GiB + 113 byte punctuation file in Chromium, WebKit and Firefox. All three SHA-256 results matched an independent disk read. This measures file handling. The hosted workbench reads files in chunks, with up to 10,000 records. Working capacity depends on local resources.
 
 ## Try it in one minute
 
@@ -68,7 +72,7 @@ Not supported: FASTQ, BAM/CRAM, VCF, GenBank, GFF/BED import, compressed files, 
 
 ## Data handling
 
-**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. The sequence workbench accepts up to 8 GiB and 10,000 records. A device may run out of resources sooner.
+**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. Both workbenches accept up to 10,000 records. The standalone edition has an 8 GiB limit. The web edition can index larger files if the browser and device support them. Older versions cannot reopen a workspace whose source exceeds 8 GiB. Keep your original file and export notes separately.
 
 **On the hosted site**, select **Remember this draft** on a trusted device to keep one unencrypted draft of up to 1 MiB in this browser profile. It stores saved notes, the unfinished label, selection and file checksum. Keep the matching original file. Pausing leaves the stored copy in place. **Remove draft** clears that copy and leaves your open work and downloads intact. Clearing site data can erase the draft.
 
