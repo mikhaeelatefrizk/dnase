@@ -15,7 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = distDir;
 const script = path.join(repoDir, 'scripts', 'make-release.mjs');
 const SITE = 'https://dnase.vercel.app';
-const BUILD = 'dnase-web-20261222.6';
+const BUILD = 'dnase-web-20261222.7';
 const PAGES = { 'index.html': '/', 'tools.html': '/tools', 'files.html': '/files', 'guide.html': '/guide' };
 const TEXT = /\.(html|css|js|mjs|json|md|txt|xml|svg|fasta)$/;
 
@@ -237,7 +237,7 @@ test('build: the build string is the same everywhere it is written', () => {
   assert.match(read('guide.html'), /published with an earlier build, <code>dnase-web-20261216\.1<\/code>/);
   assert.ok(seen >= 4, 'workspace.js, workspace-format.md (twice) and release.json state it');
   assert.equal(JSON.parse(read('release.json')).build, BUILD);
-  assert.match(read('core/workspace-format.md'), /applies to hosted build `dnase-web-20261222\.6`/);
+  assert.ok(read('core/workspace-format.md').includes('applies to hosted build `' + BUILD + '`'));
   // Pages and reports take it from the one constant.
   for (const name of ['care.js', 'tools.js', 'tools-worker.js']) assert.ok(/import \{[^}]*\bBUILD\b[^}]*\} from '\.\/core\/workspace\.js'/.test(read(name)), name + ' imports BUILD');
   for (const name of fs.readdirSync(here).filter(name => name.endsWith('.mjs'))) {
@@ -409,4 +409,19 @@ test('policy: every page keeps the strict content security policy and has nothin
       assert.equal(script[2].trim(), '', page);
     }
   }
+});
+
+test('Public pages explain device limits and offer a voluntary public review', () => {
+  for (const page of ['guide.html', 'tools.html', 'release.json']) {
+    assert.doesNotMatch(read(page), /\bfiles? of any size\b|\bunlimited file sizes?\b/i);
+  }
+  for (const page of ['guide.html', 'tools.html']) {
+    assert.match(read(page), /browser, [^.]*memory and [^.]*disk space/i);
+  }
+  const guide = read('guide.html');
+  const form = 'https://github.com/mikhaeelatefrizk/dnase/issues/new?template=independent-review.md';
+  assert.ok(guide.includes('href="' + form + '"'));
+  assert.match(guide, /is public\. Use synthetic examples only\./);
+  assert.match(guide, /Independent scientific validation is still pending/);
+  assert.ok(fs.existsSync(path.join(repoDir, '.github', 'ISSUE_TEMPLATE', 'independent-review.md')));
 });

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>DNAse · Sequence tools</title>
-  <meta name="description" content="Summarise, search, clean up and filter FASTA and FASTQ files of any size, and work with DNA or RNA sequences in your browser. Files are not uploaded.">
+  <meta name="description" content="Summarise, search, clean up and filter FASTA and FASTQ files in chunks, and work with DNA or RNA sequences in your browser. Files are not uploaded.">
   <link rel="icon" href="./icon.svg">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f3f1ec">
@@ -20,11 +20,11 @@
   <link rel="canonical" href="https://dnase.vercel.app/tools">
   <meta property="og:type" content="website">
   <meta property="og:title" content="DNAse · Sequence tools">
-  <meta property="og:description" content="Summarise, search, clean up and filter FASTA and FASTQ files of any size, and work with DNA or RNA sequences in your browser. Files are not uploaded.">
+  <meta property="og:description" content="Summarise, search, clean up and filter FASTA and FASTQ files in chunks, and work with DNA or RNA sequences in your browser. Files are not uploaded.">
   <meta property="og:url" content="https://dnase.vercel.app/tools">
   <meta property="og:site_name" content="DNAse">
   <meta name="twitter:card" content="summary">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://dnase.vercel.app/tools","name":"DNAse · Sequence tools","isPartOf":{"@type":"WebSite","url":"https://dnase.vercel.app/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"}},"description":"Summarise, search, clean up and filter FASTA and FASTQ files of any size, and work with DNA or RNA sequences in your browser. Files are not uploaded.","inLanguage":"en"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://dnase.vercel.app/tools","name":"DNAse · Sequence tools","isPartOf":{"@type":"WebSite","url":"https://dnase.vercel.app/","name":"DNAse","creator":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba"}},"description":"Summarise, search, clean up and filter FASTA and FASTQ files in chunks, and work with DNA or RNA sequences in your browser. Files are not uploaded.","inLanguage":"en"}</script>
 </head>
 <body>
 <a class="skip" href="#tools">Skip to sequence tools</a>
@@ -69,14 +69,14 @@
     <nav aria-label="Project links"><a data-theme-link href="./#workbench">Sequence workbench</a><a href="#tools" aria-current="page">Sequence tools</a><a data-theme-link href="./files.html">Large files</a><a data-theme-link href="./guide.html">Guide</a><a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">Standalone source<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></nav>
   </div>
   <header class="tool-intro"><div class="eyeline">Local tools</div><h1>Sequence tools</h1>
-    <p>Summarise, search, clean up or filter a FASTA or FASTQ file of any size, or work with a pasted DNA or RNA sequence. Files are read on this device and are not uploaded. No sign-in required.</p>
+    <p>Summarise, search, clean up or filter a FASTA or FASTQ file, or work with a pasted DNA or RNA sequence. Files are read on this device and are not uploaded. No sign-in required.</p>
     <nav class="tools-jump" aria-label="Choose a task"><a href="#analyse">Analyse a file</a><a href="#sequence">Pasted sequence</a><a href="#inspect">GenBank records</a><a href="#compare">Compare two sequences</a></nav>
   </header>
   <noscript>This page needs JavaScript to read files on your device.</noscript>
 
   <section id="analyse" tabindex="-1" aria-labelledby="analyseTitle">
     <h2 id="analyseTitle">Analyse a file</h2>
-    <p>FASTA or FASTQ, plain or gzip-compressed. The file is read in pieces of 2 MiB, so it does not have to fit in memory. A protein FASTA file is recognised and reported as protein.</p>
+    <p>FASTA or FASTQ, plain or gzip-compressed. The file is read in pieces of 2 MiB, so it does not have to fit in memory. Your browser, free memory and disk space still limit processing and downloads. A protein FASTA file is recognised and reported as protein.</p>
     <div id="dropzone">
       <div><h3>Choose a file</h3><p>Drop one file here or use the picker.</p></div>
       <div class="controls"><button type="button" class="solid" id="choose" disabled>Choose a file</button><button type="button" id="demo" disabled>Try an example</button></div>

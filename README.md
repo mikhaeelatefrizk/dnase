@@ -18,11 +18,11 @@ Both workbenches are free and work without sign-in. The hosted web edition is at
 
 **Release 13** adds [GenBank inspection](https://dnase.vercel.app/tools#inspect) for plain files and [comparison of two sequences](https://dnase.vercel.app/tools#compare). Processing stays in the browser. The JSON report contains identifiers and issue details. The text alignment includes the compared letters. Both are optional local downloads. See the [guide](https://dnase.vercel.app/guide#tools) for limits and [HOSTED.md](HOSTED.md) for release checks. This edition does not distribute third-party WebAssembly engines.
 
-Release 12 of the web edition added a **Sequence tools** page (FASTA and FASTQ statistics for files of any size, plain or gzip; motif positions; k-mers; FASTQ quality; FASTQ to FASTA; FASTA clean-up and filtering; and, for a pasted sequence, reverse complement, translation in 12 genetic codes, open reading frames, restriction sites, GC skew, molecular weight and melting temperature). The workbench gains motif search on both strands, interval tools, BED and GFF3 export and import, and a record table. Results are descriptive and not for clinical use.
+Release 12 of the web edition added a **Sequence tools** page (streaming statistics for plain or gzip-compressed FASTA and FASTQ files; motif positions; k-mers; FASTQ quality; FASTQ to FASTA; FASTA clean-up and filtering; and, for a pasted sequence, reverse complement, translation in 12 genetic codes, open reading frames, restriction sites, GC skew, molecular weight and melting temperature). The workbench gains motif search on both strands, interval tools, BED and GFF3 export and import, and a record table. Results are descriptive and not for clinical use.
 
 | Feature | Hosted web edition | GitHub release |
 | --- | --- | --- |
-| Version | Release 13, build `dnase-web-20261222.6` | Standalone v0.1.1 |
+| Version | Release 13, build `dnase-web-20261222.7` | Standalone v0.1.1 |
 | Workspace and report schema | `0.2.0` | `0.1.0` |
 | Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
 | Opening a workspace | Reads both schemas | Use `0.1.0` files |
