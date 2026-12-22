@@ -182,6 +182,23 @@ def exercise(browser, base, root, total, wide):
         assert packed.endswith(raw)
         backup = root / 'inert-many.dnase'
         backup.write_bytes(packed)
+        # A successful export request is not proof that the saved file can
+        # be restored. Reject a damaged copy without clearing the open work.
+        expect(loc('#exportStatus')).to_contain_text('Older builds may reject this collection.')
+        expect(loc('#exportStatus')).to_contain_text('Verify download')
+        altered = root / 'truncated.dnase'
+        altered.write_bytes(packed[:-1])
+        loc('#verifyInput').set_input_files(str(altered))
+        expect(loc('#copyStatus')).to_contain_text('Could not verify', timeout=90000)
+        expect(loc('#reopenCopy')).to_be_hidden()
+        expect(loc('#digest')).to_have_text(digest)
+        expect(loc('#annotationList')).to_contain_text('qa_note')
+        loc('#verifyInput').set_input_files(str(backup))
+        expect(loc('#copyStatus')).to_contain_text('Workspace verified against the open file and added notes.', timeout=90000)
+        expect(loc('#reopenCopy')).to_be_visible()
+        expect(loc('#exportStatus')).to_contain_text('Workspace verified')
+        expect(loc('#digest')).to_have_text(digest)
+        expect(loc('#annotationList')).to_contain_text('qa_note')
         loc('#deviceDraft summary').click()
         loc('#rememberDraft').click()
         expect(loc('#draftMessage')).to_contain_text('Draft saved', timeout=15000)
@@ -258,6 +275,7 @@ def exercise(browser, base, root, total, wide):
         assert not errors, errors
         print(json.dumps(dict(stage='workbench', skippedRows=bad_rows, laterLabel=True, undo=True, build=build, engine=browser.browser_type.name,
                               rows=total, report=True, draft=True, backup=True, rejectedDuplicate=True,
+                              historicalWarning=True, truncatedRejected=True, copyRechecked=True,
                               duplicateNoteRejected=True, renamedNotes=True, noteRestored=True, reportHint=True,
                               public=base.startswith('https:'), passed=True)), flush=True)
 

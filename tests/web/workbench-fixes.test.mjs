@@ -1051,7 +1051,7 @@ test('round 3 HIGH page: a file that changed while the browser keeps serving it 
   await $('exportWorkspaceBtn').click();
   assert.equal(page.downloads.length, 1);
   assert.equal(page.downloads[0].name, 'live.dnase');
-  assert.equal($('exportStatus').textContent, 'Workspace download requested. The bytes in it were checked against the SHA-256 of the file you opened. Confirm the file was saved before closing.');
+  assert.equal($('exportStatus').textContent, 'Workspace download requested. The source matched its SHA-256 before the download. Once the file is saved, use Verify download to check the copy.');
   assert.equal($('exportCancel').hidden, true);
 
   // The file changes on disk: one base, same size, still readable.
@@ -1230,7 +1230,7 @@ test('round 3 LOW page: a gzip file is named as gzip and sent to Sequence tools,
   annotate(9, 12, 'stranded');
   await settle();
   await $('exportWorkspaceBtn').click();
-  assert.match($('exportStatus').textContent, /It holds an annotation with a strand\. Web builds before release 12 refuse such a file and call it damaged, although it is intact\. Open it in this build\.$/);
+  assert.match($('exportStatus').textContent, /This workspace has a strand annotation\. Web builds before release 12 can report an integrity error for this format\. Keep the file and check it in the current web edition\.$/);
 });
 
 test('round 3 LOW page: a 1,000-line import leaves earlier edits undoable, and a full history says when it drops a step', async () => {

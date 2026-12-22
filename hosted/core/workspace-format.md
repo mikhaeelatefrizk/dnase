@@ -1,6 +1,6 @@
 # DNAse portable workspace and report format
 
-This guide applies to hosted build `dnase-web-20261222.11`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
+This guide applies to hosted build `dnase-web-20261222.12`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
 
 **Keep private copies private.** These downloads are unencrypted. Checksums can detect accidental changes. Someone able to rewrite a file can also regenerate its checksums. A passing check cannot establish authorship, independent validation, scientific accuracy or a trusted timestamp.
 
@@ -24,14 +24,14 @@ Exporting preserves saved annotations in order. An unfinished label must be adde
 | 0–7 | Eight ASCII bytes `DNASEWS1` |
 | 8–11 | Four-byte unsigned big-endian metadata length |
 | 12 onward | Exactly that many bytes of UTF-8 JSON metadata, at most 1 MiB |
-| Following metadata | The original bytes, exactly `sourceBytes` long. The total container size including the header must be a safe integer. Earlier readers have an 8 GiB source limit |
+| Following metadata | The original bytes, exactly `sourceBytes` long. The total container size including the header must be a safe integer. Web builds before Release 13 build 2 and standalone v0.1.0 have an 8 GiB source limit |
 
 The framing remains unchanged. New metadata uses the following key order. Placeholder strings illustrate the format.
 
 ```json
 {
   "version": "0.2.0",
-  "build": "dnase-web-20261222.11",
+  "build": "dnase-web-20261222.12",
   "createdUTC": "2026-12-16T01:23:45.000Z",
   "filename": "example.txt",
   "sha256": "<64 lowercase hexadecimal characters>",
@@ -48,7 +48,7 @@ The framing remains unchanged. New metadata uses the following key order. Placeh
 
 The actual binary header uses compact `JSON.stringify` output with no indentation, padding or byte-order mark. The new reader rejects duplicate fields, unexpected fields and alternate encodings of checked metadata. The example above has extra whitespace for readability.
 
-Basenames are limited to 512 UTF-8 bytes, identifiers to 128 and labels to 160. Up to 1,000 annotations may be stored. Each annotation has a unique ID, a record ID, an ordered 1-based inclusive range and a label. It may also have `"strand": "+"` or `"strand": "-"` as its last key. The key is left out when the strand is not stated, so a file without strands is byte-for-byte what earlier 0.2.0 builds wrote. A workspace, notes file or report that does contain a strand is refused by builds older than the one that added it, with an integrity message, because they compare the metadata with their own encoding. A new or renamed label must contain at least one visible character; spaces, zero-width characters and filler characters alone are refused. The Arabic, Syriac and Kaithi number and abbreviation signs (U+0600 to U+0605, U+06DD, U+070F, U+0890, U+0891, U+08E2, U+110BD, U+110CD) are format characters that draw a glyph, and count as visible. Labels already stored in a file stay readable. The range must fit its record. Record membership is checked during restoration. Filenames cannot contain path separators or a drive prefix. The text fields support ordinary Unicode including Arabic.
+Basenames are limited to 512 UTF-8 bytes, identifiers to 128 and labels to 160. Up to 1,000 annotations may be stored. Each annotation has a unique ID, a record ID, an ordered 1-based inclusive range and a label. It may also have `"strand": "+"` or `"strand": "-"` as its last key. The key is left out when the strand is not stated, so omitting it preserves the earlier field order. Readers can still reject files that exceed their size or record limits. Web builds before release 12 can report an integrity error on a workspace with a strand. They do not support separate notes files. Earlier report readers have not been checked for compatibility with this version. A new or renamed label must contain at least one visible character; spaces, zero-width characters and filler characters alone are refused. The Arabic, Syriac and Kaithi number and abbreviation signs (U+0600 to U+0605, U+06DD, U+070F, U+0890, U+0891, U+08E2, U+110BD, U+110CD) are format characters that draw a glyph, and count as visible. Labels already stored in a file stay readable. The range must fit its record. Record membership is checked during restoration. Filenames cannot contain path separators or a drive prefix. The text fields support ordinary Unicode including Arabic.
 
 ## Notes file
 
@@ -123,4 +123,4 @@ Standalone reports in schema `0.1.0` have no saved report checksum. At every fil
 
 ## Older copies
 
-Valid `0.1.0` workspaces remain readable. Their stored fingerprint still protects the original bytes when independently verified. Earlier metadata has no checksum, so a structurally valid change to a label may be impossible to detect. The reader returns `null` for missing build and timestamp and computes a comparison revision from the data it found. Keep the original, inspect the notes and save a new copy. Older readers may reject schema `0.2.0`.
+The web edition accepts schema `0.1.0` workspaces that pass current checks. Their stored fingerprint still protects the original bytes when independently verified. Earlier metadata has no checksum, so a structurally valid change to a label may be impossible to detect. The reader returns `null` for missing build and timestamp and computes a comparison revision from the data it found. Keep the original, inspect the notes and save a new copy. Older readers may reject schema `0.2.0`.

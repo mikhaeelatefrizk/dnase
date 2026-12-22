@@ -675,8 +675,13 @@ $('exportWorkspaceBtn').onclick = async () => {
     const b = packCheckedWorkspace(a.source, check, {filename:a.filename,sha256:a.index.sha256,annotations});
     download(b,`${fileStem(a.filename)}.dnase`);
     run.requested = true;
-    const stranded = annotations.some(item => item.strand)
-      ? ' It holds an annotation with a strand. Web builds before release 12 refuse such a file and call it damaged, although it is intact. Open it in this build.' : '';
+    // Historical reader limits are compatibility warnings only. The saved
+    // browser download still needs its own verification.
+    const compatibility =
+      (a.index.records.length > 10_000 || a.source.size > 8 * 1024 ** 3
+        ? ' Older builds may reject this collection. Reopen it in the current web edition.' : '') +
+      (annotations.some(item => item.strand)
+        ? ' This workspace has a strand annotation. Web builds before release 12 can report an integrity error for this format. Keep the file and check it in the current web edition.' : '');
     const draft = hasDraft() ? ' Draft label excluded.' : '';
     if (large) {
       // The browser copies a file of this size from disk while it saves. Read it once more, so that
@@ -689,9 +694,9 @@ $('exportWorkspaceBtn').onclick = async () => {
         return;
       }
       exportStatus('Workspace download requested. The original file matched its SHA-256 before the request and again after it. ' +
-        'A file over 256 MiB is copied from disk by the browser, so leave the original unchanged until the download has finished, then check the saved file with Verify download.' + stranded + draft);
+        'A file over 256 MiB is copied from disk by the browser, so leave the original unchanged until the download has finished, then check the saved file with Verify download.' + compatibility + draft);
     } else {
-      exportStatus('Workspace download requested. The bytes in it were checked against the SHA-256 of the file you opened. Confirm the file was saved before closing.' + stranded + draft);
+      exportStatus('Workspace download requested. The source matched its SHA-256 before the download. Once the file is saved, use Verify download to check the copy.' + compatibility + draft);
     }
     care.exported();
     // Browser downloads can be cancelled; keep the unsaved-change guard active.
