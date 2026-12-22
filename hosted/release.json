@@ -2,7 +2,7 @@
   "name": "DNAse",
   "edition": "Hosted web",
   "siteVersion": 13,
-  "build": "dnase-web-20261222.10",
+  "build": "dnase-web-20261222.11",
   "date": "2026-12-22",
   "site": "https://dnase.vercel.app/",
   "guide": "https://dnase.vercel.app/guide",
@@ -32,7 +32,7 @@
     "fromBuild": "dnase-web-20261216.1",
     "fromManifestDated": "2026-12-16",
     "repeatedOnThisBuild": false,
-    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.10, whose file reading and workspace export code is different. They are not a measurement of this release.",
+    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.11, whose file reading and workspace export code is different. They are not a measurement of this release.",
     "figures": {
       "scope": "Local Windows Chromium 148. Browser download, disk check, then browser reopen and full-file hash of a container with inert bytes and two fictional notes. Excludes domain processing, hosted UI and physical mobile devices.",
       "timingsInSeconds": [
@@ -155,11 +155,11 @@
       "bytes": 10529
     },
     "core/workspace-format.md": {
-      "sha256": "ddffcec3306b075685dc9f9350d8446181821bc5c13a38eb45ca082c3ac43cb9",
+      "sha256": "07fc1e34ba38d70a37fd9377ebfd74153c27b6eee02c2a749cdda7bfc4f3d241",
       "bytes": 13587
     },
     "core/workspace.js": {
-      "sha256": "392d5102089017259f1d802402f377a8973678f2108e18c848824147eb302519",
+      "sha256": "5cba6f697703b9525b0e39fa07f875d14caa086aca24cae7c0ecc0a0716c4443",
       "bytes": 53858
     },
     "device-draft.js": {
@@ -235,8 +235,8 @@
       "bytes": 2488
     },
     "inspect.js": {
-      "sha256": "ac9656b12e4d44142c5ba4118f08e1abc14197fa787bf9e61b4f02b0cb9574e9",
-      "bytes": 17519
+      "sha256": "9e9f4a150a4c9780d9d286e9572b6a68dd7718a81b1c4643c9a65f6892655a3b",
+      "bytes": 17652
     },
     "navigation.js": {
       "sha256": "cd46b79a5aa3635a104261c179c6bd6e2c6fd5622d482cd48dc358fc0950219f",
