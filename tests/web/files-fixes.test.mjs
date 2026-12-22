@@ -431,13 +431,18 @@ test('LF-5: GNU "sha256sum -c" accepts the export and detects a changed file', t
       return { name, size: Buffer.byteLength(body), digest: digestOf(body) };
     });
     fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), L.encodeSums(entries));
-    const ok = spawnSync('sha256sum', ['-c', '--strict', 'SHA256SUMS.txt'], { cwd: dir, encoding: 'utf8' });
+    const opts = { cwd: dir, encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } };
+    const ok = spawnSync('sha256sum', ['-c', '--strict', 'SHA256SUMS.txt'], opts);
     assert.equal(ok.status, 0, ok.stdout + ok.stderr);
     assert.equal((ok.stdout.match(/: OK/g) || []).length, 4);
     fs.writeFileSync(path.join(dir, 'two words.txt'), 'changed\n');
-    const bad = spawnSync('sha256sum', ['-c', 'SHA256SUMS.txt'], { cwd: dir, encoding: 'utf8' });
+    const bad = spawnSync('sha256sum', ['-c', '--strict', 'SHA256SUMS.txt'], opts);
     assert.equal(bad.status, 1);
-    assert.match(bad.stdout, /two words\.txt: FAILED/);
+    // Coreutils versions differ in how they quote a filename containing spaces.
+    const failed = bad.stdout.split(/\r?\n/).filter(line => line.endsWith(': FAILED'));
+    assert.equal(failed.length, 1);
+    assert.match(failed[0], /^(?:'two words\.txt'|two words\.txt): FAILED$/);
+    assert.equal((bad.stdout.match(/: OK/g) || []).length, 3);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
