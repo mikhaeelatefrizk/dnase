@@ -73,7 +73,7 @@ export const VERCEL = {
 };
 
 const PAGES = {
-  '/': 'Sequence workbench. Opens one plain DNA FASTA file of up to 8 GiB and 10,000 records. Motif search on both strands, interval copy, FASTA download, base counts and translation, annotations with optional strand, BED and GFF3 export and import, a record table with N50 and L50, workspace, report and notes-only export.',
+  '/': 'Sequence workbench. Reads one plain DNA FASTA file in chunks with up to 10,000 records, subject to device resources. Motif search on both strands, interval copy, FASTA download, base counts and translation, annotations with optional strand, BED and GFF3 export and import, a record table with N50 and L50, workspace, report and notes-only export.',
   '/tools': 'Sequence tools. Read-only GenBank file inspection and pairwise comparison of two supplied sequences on this device. FASTA and FASTQ statistics for files of any size, plain or gzip. Motif positions, dinucleotide counts and CpG observed/expected, k-mers, FASTQ quality, protein FASTA length statistics and amino-acid counts, FASTQ to FASTA, FASTA clean-up and filtering. For a pasted sequence: reverse complement, translation, open reading frames, motif search, restriction sites, GC and GC skew in windows, molecular weight and melting temperature.',
   '/files': 'Large files. Browse the bytes of any file, sample the first 32 KiB as text or a table, with gzip and bgzip decompressed on the device. Summaries of VCF, SAM headers, GFF3 and BED from the sample. BAM, CRAM and BCF are recognised and not decoded. SHA-256 checksums, JSON and SHA256SUMS lists, and comparison against a list.',
   '/guide': 'Guide. What each page does, the accepted formats, the limits, what is not supported, and privacy.',
@@ -220,7 +220,12 @@ function build(stage) {
     ...keep('usage'),
     ...keep('storage'),
     ...keep('integrity'),
-    ...keep('inputCeiling'),
+    inputCeiling: {
+      bytes: Number.MAX_SAFE_INTEGER,
+      records: 10000,
+      note: 'Exact byte addressing limit only. Browser, time, memory and disk limits may be much lower. Workspace headers also need space.',
+      scope: 'Sequence workbench only. The file tools are independent.',
+    },
     ...earlierMeasurements(before, buildId),
     digestAlgorithm: 'SHA-256',
     scope: 'SHA-256 and size in bytes of every file of the site as published, with LF line endings in text files. ' +

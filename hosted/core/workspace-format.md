@@ -1,6 +1,6 @@
 # DNAse portable workspace and report format
 
-This guide applies to hosted build `dnase-web-20261222.1`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
+This guide applies to hosted build `dnase-web-20261222.2`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
 
 **Keep private copies private.** These downloads are unencrypted. Checksums can detect accidental changes. Someone able to rewrite a file can also regenerate its checksums. A passing check cannot establish authorship, independent validation, scientific accuracy or a trusted timestamp.
 
@@ -24,14 +24,14 @@ Exporting preserves saved annotations in order. An unfinished label must be adde
 | 0–7 | Eight ASCII bytes `DNASEWS1` |
 | 8–11 | Four-byte unsigned big-endian metadata length |
 | 12 onward | Exactly that many bytes of UTF-8 JSON metadata, at most 1 MiB |
-| Following metadata | The original bytes, exactly `sourceBytes` long, at most 8 GiB |
+| Following metadata | The original bytes, exactly `sourceBytes` long. The total container size including the header must be a safe integer. Earlier readers have an 8 GiB source limit |
 
 The framing remains unchanged. New metadata uses the following key order. Placeholder strings illustrate the format.
 
 ```json
 {
   "version": "0.2.0",
-  "build": "dnase-web-20261222.1",
+  "build": "dnase-web-20261222.2",
   "createdUTC": "2026-12-16T01:23:45.000Z",
   "filename": "example.txt",
   "sha256": "<64 lowercase hexadecimal characters>",

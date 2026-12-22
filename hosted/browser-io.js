@@ -3,12 +3,13 @@
 const MIN = 64 * 1024;
 const MAX = 1024 * 1024;
 
-export function adaptiveSource(source, {signal, onBudget, now = () => performance.now()} = {}) {
+export function adaptiveSource(source, {signal, onBudget, onActivity, now = () => performance.now()} = {}) {
   if (!source || !Number.isSafeInteger(source.size) || source.size < 0 || typeof source.slice !== 'function') {
     throw new TypeError('Choose a readable local file.');
   }
   let chunkBytes = typeof globalThis.scheduler?.yield === 'function' ? 256 * 1024 : 128 * 1024;
   let quick = 0;
+  let lastActivity;
   const abort = () => {
     if (signal?.aborted) throw new DOMException('Read cancelled.', 'AbortError');
   };
@@ -25,12 +26,19 @@ export function adaptiveSource(source, {signal, onBudget, now = () => performanc
       const limit = chunkBytes;
       const size = Math.min(limit, end - offset);
       const before = now();
+      lastActivity ??= before;
       const part = await source.slice(offset, offset + size).arrayBuffer();
       abort();
       if (!(part instanceof ArrayBuffer) || part.byteLength !== size) {
         throw new Error('The file changed or could not be read completely. Select it again.');
       }
-      const elapsed = now() - before;
+      const finished = now();
+      const elapsed = finished - before;
+      // Only verified reads keep the worker alive. A stalled read must still time out.
+      if (onActivity && finished - lastActivity >= 10000) {
+        lastActivity = finished;
+        onActivity();
+      }
       // Ignore tiny tail reads when increasing the budget. A slow read always
       // reduces pressure, even if the underlying file is nearly exhausted.
       if (elapsed > 35) { chunkBytes = Math.max(MIN, limit / 2); quick = 0; }

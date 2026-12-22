@@ -235,6 +235,17 @@ def layout(page, width, height):
         check(box and box['x'] >= -1 and box['x']+box['width']<=width+1, f'{label} dialog outside viewport')
         check(menu.evaluate('el=>el.scrollWidth-el.clientWidth')<=1, f'{label} dialog overflow')
         if width == 320:
+            # Run both transitions within a single turn before the queued native close event.
+            check(page.evaluate("""() => {
+                const dialog = document.querySelector('#mobile-index');
+                const button = document.querySelector('#open-index');
+                document.querySelector('#close-index').click();
+                const closed = !dialog.open && button.getAttribute('aria-expanded') === 'false';
+                button.click();
+                return closed && dialog.open && button.getAttribute('aria-expanded') === 'true';
+            }"""), 'Mobile menu state was stale during close and reopen')
+            page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
+            expect(opener).to_have_attribute('aria-expanded', 'true')
             items = menu.locator('a:visible,button:visible')
             items.first.focus()
             page.keyboard.press('Shift+Tab')

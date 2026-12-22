@@ -48,7 +48,7 @@ Line wrapping is arbitrary, including fully unwrapped megabase or gigabase conti
 
 | Item | Limit |
 | --- | ---: |
-| Plain, uncompressed input | 8 GiB (`8,589,934,592` bytes) |
+| Plain, uncompressed input | An exact, nonnegative safe-integer byte count, subject to browser and device resources |
 | Records | 10,000 |
 | Complete header line | 8,192 UTF-8 bytes, excluding `LF`/`CRLF` |
 | Identifier | 128 bytes |
@@ -70,13 +70,13 @@ Each record has `id`, `description`, `length`, counts for all 15 IUPAC symbols, 
 - Counts and summaries are case-insensitive. `sha256` is lowercase hexadecimal SHA-256 over the exact original raw bytes, including line endings, blank lines, trailing spaces and final newline state. Two files with the same sequences and different blank lines have different fingerprints.
 - `description` is the decoded header text after the identifier, or an empty string.
 
-`readRange(blob, record, start, end)` uses 1-based inclusive sequence coordinates, rejects windows longer than 4,096 bases, and returns uppercase IUPAC symbols. The index stores sparse checkpoints every 4,096 bases as byte offsets into the original file; private index data is non-enumerable and is not a biological annotation. `readRange()` skips line ends, blank lines and trailing spaces/tabs.
+`readRange(blob, record, start, end)` uses 1-based inclusive sequence coordinates, rejects windows longer than 4,096 bases, and returns uppercase IUPAC symbols. The index records byte offsets every 4,096 bases through 4 GiB. For larger files the spacing is the file size in bytes divided by 1,048,576 and rounded up. This bounds the number of offsets at 1,048,576 plus one per record. Private index data is non-enumerable. `readRange()` skips line ends, blank lines and trailing spaces/tabs.
 
 ## Checking that the Blob is the indexed file
 
 Byte offsets only mean something for the bytes that were indexed. Some browsers refuse to read a `File` once the file behind it changed on disk. Others, Firefox among them, keep reading and return the new bytes. The engine therefore does not rely on the browser.
 
-While indexing, `indexFasta()` keeps the SHA-256 of every 1 MiB block of the file, next to the SHA-256 of the whole file. A file of 8 GiB has 8,192 block hashes.
+While indexing, `indexFasta()` keeps the SHA-256 of every 1 MiB block of the file, next to the SHA-256 of the whole file. A file of 8 GiB has 8,192 block hashes. Digests use 32 bytes per block, allocated in pages of up to 1,024 blocks as the file is read.
 
 What every later read does. This covers `readRange()`, `intervalText()`, `intervalCounts()` and `searchRecord()`, and so the page view, Find, and every interval tool of the workbench:
 

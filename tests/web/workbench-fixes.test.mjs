@@ -1120,7 +1120,12 @@ function hugeFileOf(name) {
   const pattern = new Uint8Array(line.length * 17300);
   for (let at = 0; at < pattern.length; at += line.length) pattern.set(line, at);
   const size = header.length + lines * line.length;
-  const file = { name, size, changedAt: -1,
+  // Keep real Blob semantics for workspace assembly. A plain object becomes
+  // the text "[object Object]" in a Blob constructor and silently loses data.
+  const chunk = new Blob([pattern]);
+  const whole = Math.floor((size - header.length) / chunk.size);
+  const file = Object.assign(new Blob([header, ...Array(whole).fill(chunk),
+    chunk.slice(0, size - header.length - whole * chunk.size)]), { name, changedAt: -1,
     slice: (a = 0, b = size) => ({ arrayBuffer: () => new Promise(resolve => setImmediate(() => {
       const out = new Uint8Array(b - a);
       for (let i = a; i < Math.min(b, header.length); i += 1) out[i - a] = header[i];
@@ -1129,11 +1134,14 @@ function hugeFileOf(name) {
       if (file.changedAt >= a && file.changedAt < b) out[file.changedAt - a] = 0x4e;
       resolve(out.buffer);
     })) }),
-    arrayBuffer: () => Promise.reject(new Error('too large for one read')) };
+    arrayBuffer: () => Promise.reject(new Error('too large for one read')) });
+  assert.equal(file.size, size);
   return file;
 }
 
 test('round 3 HIGH page: over 256 MiB the file is checked before and after the download request, with progress and cancel', async () => {
+  // A filtered run can start while the initial example is still loading.
+  await until(() => !$('importBtn').disabled, 'the previous load to finish');
   const huge = hugeFileOf('huge.fasta');
   assert.equal(huge.size > F.FASTA_LIMITS.snapshotBytes, true);
   choose(huge);
@@ -1167,6 +1175,7 @@ test('round 3 HIGH page: over 256 MiB the file is checked before and after the d
   seen.length = 0;
   await $('exportWorkspaceBtn').click();
   assert.equal(page.downloads.length, 1);
+  assert.equal((await W.unpackWorkspace(page.downloads[0].blob)).sourceBytes, huge.size);
   assert.match(shown, /^Workspace download requested\. The original file matched its SHA-256 before the request and again after it\. A file over 256 MiB is copied from disk by the browser, so leave the original unchanged until the download has finished, then check the saved file with Verify download\.$/);
   assert.equal(seen[0], 'Checking the original file against its SHA-256…');
   assert.equal(seen.some(value => /^Workspace download requested\. Checking the original file once more while the browser saves it… \d0%$/.test(value)), true);
