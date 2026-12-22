@@ -534,9 +534,9 @@ export function reportDownload(report) {
   return blob;
 }
 
-// Reject duplicate fields or alternate object representations in large exports.
+// Reject duplicate fields or alternate object representations at every size.
 // JSON.parse validates structure and escaping. Whitespace may vary between tokens.
-function parseExportPart(raw) {
+export function parseExportPart(raw) {
   const value = JSON.parse(raw);
   const compact = JSON.stringify(value);
   let j = 0, quoted = false, escaped = false;

@@ -1,5 +1,5 @@
 // Check portable files independently of the open reader. No file ever leaves this worker.
-import { unpackWorkspace, verifyReportIntegrity, verifyLargeReport } from './core/workspace.js';
+import { unpackWorkspace, verifyReportIntegrity, verifyLargeReport, parseExportPart } from './core/workspace.js';
 import { SHA256 } from './core/vendor/sha256.js';
 
 async function checkFile(blob) {
@@ -7,7 +7,9 @@ async function checkFile(blob) {
     if (blob.size > 32 * 1024 * 1024) {
       return verifyLargeReport(blob, percent => self.postMessage({ type:'progress', percent }));
     }
-    const report = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await blob.arrayBuffer()));
+    const bytes = await blob.arrayBuffer();
+    if (bytes.byteLength !== blob.size) throw Error('The report could not be read in full.');
+    const report = parseExportPart(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
     // A notes file is recognised by its content, so a renamed one is still named correctly.
     if (report?.kind === 'dnase-notes') return { kind:'notes' };
     const state = verifyReportIntegrity(report);

@@ -49,3 +49,44 @@ test('large-file reader also checks formatted exports and fails on incomplete or
   await assert.rejects(W.verifyLargeReport({size:W.REPORT_BYTES+1,slice:assert.fail}));
   assert.equal(W.verifyReportIntegrity(JSON.parse(raw)),'verified');
 });
+
+test('the backup worker rejects repeated fields without echoing the contents on either side of 32 MiB', async t => {
+  const posts = [];
+  const previous = globalThis.self;
+  t.after(() => { if (previous === undefined) delete globalThis.self; else globalThis.self = previous; });
+  globalThis.self = {postMessage: value => posts.push(value)};
+  await import(new URL('backup-worker.js', distURL));
+  const check = async (...parts) => {
+    posts.length = 0;
+    const file = new File(parts, 'copy.json');
+    await self.onmessage({data:{file,request:42}});
+    const answer = posts.at(-1);
+    assert.equal(answer.request, 42);
+    return answer;
+  };
+  const make = records => JSON.stringify(W.makeReport({...options,records},notes));
+  const alter = raw => raw.replace('"id":"first"', '"id":"secret-label","id":"first"');
+  const original = make([row]);
+  const ambiguous = alter(original);
+  assert.notEqual(ambiguous,original);
+  assert.deepEqual(JSON.parse(ambiguous), JSON.parse(original));
+  const reject = async (...parts) => {
+    const answer = await check(...parts);
+    assert.equal(answer.type,'error');
+    assert.doesNotMatch(JSON.stringify(posts),/secret-label/);
+  };
+  assert.equal((await check(original)).result.state,'verified');
+  await reject(ambiguous);
+  const description = 'x'.repeat(3900);
+  const raw = make(Array.from({length:8000},(_,i)=>({...row,id:i ? 'item'+i : 'first',description})));
+  const changed = alter(raw);
+  const limit = 32 * 1024**2;
+  // Modest trailing whitespace puts otherwise identical exports on either side
+  // of the boundary without exceeding the separate cap on trailer size.
+  for (const size of [limit-1,limit,limit+1]) {
+    const pad = text => ' '.repeat(size-Buffer.byteLength(text));
+    assert.equal((await check(raw,pad(raw))).result.state,'verified');
+    await reject(changed,pad(changed));
+  }
+  assert.equal((await check('{"kind":"dnase-notes"}')).result.kind,'notes');
+});

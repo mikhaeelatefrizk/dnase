@@ -111,7 +111,7 @@ For each metadata, report or revision digest, respectively, encode `JSON.stringi
 
 `verifyReportIntegrity(parsedReport)` accepts an already parsed JSON object. It returns `verified` or `legacy-unchecked` and throws on an invalid check. It verifies the envelope and checksum. It cannot verify the original bytes or recompute the report's conclusions. It does not restore a workspace.
 
-Workbench reports can be up to 320 MiB. The checker reads original web exports over 32 MiB in 256 KiB chunks and checks their saved revision and checksum. Large exports must keep the field order and representation used by DNAse. Formatting a copy in another application can make verification fail. Keep the original download.
+Workbench reports can be up to 320 MiB. The checker reads original web exports over 32 MiB in 256 KiB chunks and checks their saved revision and checksum. All exports must keep the field order and representation used by DNAse. Duplicate fields are rejected. Formatting a copy in another application can make verification fail. Keep the original download.
 
 ## Older copies
 

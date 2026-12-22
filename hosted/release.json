@@ -71,8 +71,8 @@
       "bytes": 62643
     },
     "backup-worker.js": {
-      "sha256": "4ff9b5f60b34dccbce55c37f1c456314202f26b7685c090ffae9ab53e79f5c24",
-      "bytes": 2542
+      "sha256": "48ef96d030e19899b853af50bc6d7e260c02b49feaa39169e9493f02cb6112a7",
+      "bytes": 2683
     },
     "browser-io.js": {
       "sha256": "047cf0095511f9e7bb5631bbb9e3e2e8a1d44a8d25dcab2eff22416c422b4c52",
@@ -155,12 +155,12 @@
       "bytes": 10529
     },
     "core/workspace-format.md": {
-      "sha256": "5deb6f15649017bb2644aac4c1298aa61d38ef3cd2e531ad209a7b9766fb0568",
-      "bytes": 12950
+      "sha256": "f3282f3fe1dfeb62dd0b67cc62166256c73213fb2a0695d6a9fbc9115d9b2b99",
+      "bytes": 12979
     },
     "core/workspace.js": {
-      "sha256": "17612347b8cea3470122882e81f188f2d88e87fa1ede17343ec239fc59cf6301",
-      "bytes": 48927
+      "sha256": "3ead828be734a3224f77e1a26570a20b7635a117c0ddc49db1e10af03c25013b",
+      "bytes": 48931
     },
     "device-draft.js": {
       "sha256": "d09d1eacbb958a333c29e1d66984e4bbbbc719419a917060b421270a2b6f5562",
@@ -211,8 +211,8 @@
       "bytes": 4867
     },
     "guide.html": {
-      "sha256": "d34f25f79d9cf224a037a5a8744bc8089729458d029c8a7c3216cde1b179bd9d",
-      "bytes": 47352
+      "sha256": "1163f70d2f1bb2a6e321223aa0501fdc3905b3849028b4ceaf195fc49d627557",
+      "bytes": 47395
     },
     "helix.webp": {
       "sha256": "0075787e5e4892c8fb8e6f7449f50068f6749fcef9c217326b4754cb460f46fb",
