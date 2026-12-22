@@ -1,6 +1,6 @@
 # DNAse portable workspace and report format
 
-This guide applies to hosted build `dnase-web-20261222.4`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
+This guide applies to hosted build `dnase-web-20261222.5`. The schema is `0.2.0`. Build and schema identify different things. A file's creation time comes from the device clock. Treat it as a convenience for identifying copies.
 
 **Keep private copies private.** These downloads are unencrypted. Checksums can detect accidental changes. Someone able to rewrite a file can also regenerate its checksums. A passing check cannot establish authorship, independent validation, scientific accuracy or a trusted timestamp.
 
@@ -31,7 +31,7 @@ The framing remains unchanged. New metadata uses the following key order. Placeh
 ```json
 {
   "version": "0.2.0",
-  "build": "dnase-web-20261222.4",
+  "build": "dnase-web-20261222.5",
   "createdUTC": "2026-12-16T01:23:45.000Z",
   "filename": "example.txt",
   "sha256": "<64 lowercase hexadecimal characters>",
@@ -110,6 +110,8 @@ For each metadata, report or revision digest, respectively, encode `JSON.stringi
 `makeReport(input, annotations)` preserves the existing summary fields and adds `build`, `createdUTC`, `sourceBytes`, `revision` and `integrity`. Each entry in `records` carries `description`, the FASTA header text after the identifier, when the index supplied one. Reports written before this field existed still verify. Pass `input.sourceBytes` for a comparable revision. Both length and revision are `null` if omitted. A test may pass `input.createdUTC`.
 
 `verifyReportIntegrity(parsedReport)` accepts an already parsed JSON object. It returns `verified` or `legacy-unchecked` and throws on an invalid check. It verifies the envelope and checksum. It cannot verify the original bytes or recompute the report's conclusions. It does not restore a workspace.
+
+Workbench reports can be up to 320 MiB. The checker reads original web exports over 32 MiB in 256 KiB chunks and checks their saved revision and checksum. Large exports must keep the field order and representation used by DNAse. Formatting a copy in another application can make verification fail. Keep the original download.
 
 ## Older copies
 

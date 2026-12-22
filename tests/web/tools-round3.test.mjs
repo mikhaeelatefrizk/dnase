@@ -290,8 +290,8 @@ test('the Large files page offers no TSV or CSV download, so it has no spreadshe
   const files = read('files.js');
   const calls = [...files.matchAll(/\bdownload\((.*)\);$/gm)].map(m => m[1] + ')').filter(call => !call.startsWith('raw,type,name'));
   assert.equal(calls.length, 2, 'two downloads: ' + calls.join(' | '));
-  assert.match(calls[0], /^encodeList\(.*'application\/json','dnase-checksums-'\+stamp\(\)\+'\.json'\)$/);
-  assert.match(calls[1], /^encodeSums\(list\),'text\/plain;charset=utf-8','SHA256SUMS-'\+stamp\(\)\+'\.txt'\)$/);
+  assert.match(calls[0], /^raw,'application\/json','dnase-checksums-'\+stamp\(\)\+'\.json'\)$/);
+  assert.match(calls[1], /^raw,'text\/plain;charset=utf-8','SHA256SUMS-'\+stamp\(\)\+'\.txt'\)$/);
   for (const name of ['files.js', 'file-list.js', 'sample-worker.js']) {
     const source = read(name);
     assert.ok(!/tab-separated-values/.test(source), name + ' writes no TSV');

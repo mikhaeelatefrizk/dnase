@@ -15,7 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = distDir;
 const script = path.join(repoDir, 'scripts', 'make-release.mjs');
 const SITE = 'https://dnase.vercel.app';
-const BUILD = 'dnase-web-20261222.4';
+const BUILD = 'dnase-web-20261222.5';
 const PAGES = { 'index.html': '/', 'tools.html': '/tools', 'files.html': '/files', 'guide.html': '/guide' };
 const TEXT = /\.(html|css|js|mjs|json|md|txt|xml|svg|fasta)$/;
 
@@ -237,7 +237,7 @@ test('build: the build string is the same everywhere it is written', () => {
   assert.match(read('guide.html'), /published with an earlier build, <code>dnase-web-20261216\.1<\/code>/);
   assert.ok(seen >= 4, 'workspace.js, workspace-format.md (twice) and release.json state it');
   assert.equal(JSON.parse(read('release.json')).build, BUILD);
-  assert.match(read('core/workspace-format.md'), /applies to hosted build `dnase-web-20261222\.4`/);
+  assert.match(read('core/workspace-format.md'), /applies to hosted build `dnase-web-20261222\.5`/);
   // Pages and reports take it from the one constant.
   for (const name of ['care.js', 'tools.js', 'tools-worker.js']) assert.ok(/import \{[^}]*\bBUILD\b[^}]*\} from '\.\/core\/workspace\.js'/.test(read(name)), name + ' imports BUILD');
   for (const name of fs.readdirSync(here).filter(name => name.endsWith('.mjs'))) {
@@ -385,7 +385,7 @@ test('guide: describes release 13 and agrees with the pages it describes', () =>
   assert.match(tools, /over 256 MiB, or over 64 MiB compressed/);
   assert.match(tools, /up to 100,000 windows/);
   assert.match(tools, /up to 5,000,000 lengths/);
-  assert.match(files, /up to 4 MiB/);
+  assert.match(files, /up to 32 MiB/);
   assert.match(index, /256 MiB estimated memory budget/);
   assert.match(text, /complete report can be up to 128 MiB/);
   for (const page of [files, tools, index, text]) {

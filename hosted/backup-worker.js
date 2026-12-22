@@ -1,10 +1,12 @@
 // Check portable files independently of the open reader. No file ever leaves this worker.
-import { unpackWorkspace, verifyReportIntegrity } from './core/workspace.js';
+import { unpackWorkspace, verifyReportIntegrity, verifyLargeReport } from './core/workspace.js';
 import { SHA256 } from './core/vendor/sha256.js';
 
 async function checkFile(blob) {
   if (/\.json$/i.test(blob.name)) {
-    if (blob.size > 32 * 1024 * 1024) throw Error('Report exceeds the 32 MiB verification limit.');
+    if (blob.size > 32 * 1024 * 1024) {
+      return verifyLargeReport(blob, percent => self.postMessage({ type:'progress', percent }));
+    }
     const report = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await blob.arrayBuffer()));
     // A notes file is recognised by its content, so a renamed one is still named correctly.
     if (report?.kind === 'dnase-notes') return { kind:'notes' };

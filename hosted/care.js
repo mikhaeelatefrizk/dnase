@@ -1,4 +1,4 @@
-import {BUILD, VERSION, workspaceRevision, hasVisibleText} from './core/workspace.js';
+import {BUILD, VERSION, REPORT_BYTES, workspaceRevision, hasVisibleText} from './core/workspace.js';
 import {workerChannel} from './worker-channel.js';
 
 const $ = id => document.getElementById(id);
@@ -184,8 +184,8 @@ export function mountCare({current, opening, reopen}) {
       return;
     }
     if (opening() || task) return;
-    if (!/\.(?:json|dnase)$/i.test(file.name) || (/\.json$/i.test(file.name) && file.size>32*1024*1024)) {
-      result('Choose a workspace or report.', 'Verification accepts a .dnase file or a JSON report up to 32 MiB.',true);
+    if (!/\.(?:json|dnase)$/i.test(file.name) || (/\.json$/i.test(file.name) && file.size>REPORT_BYTES)) {
+      result('Choose a workspace or report.', 'Verification accepts a .dnase file or a workbench JSON report up to 320 MiB.',true);
       show('retryCheck',true);
       focusResult();
       return;

@@ -9,7 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 from web_ui_smoke import site
 
 
-def exercise(browser, base, root, total):
+def exercise(browser, base, root, total, wide):
     ctx = browser.new_context(viewport={'width': 360, 'height': 740}, has_touch=True,
                               service_workers='block', accept_downloads=True)
     ctx.set_default_timeout(30000)
@@ -38,7 +38,11 @@ def exercise(browser, base, root, total):
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
 
     name = 'inert-many.fa'
-    raw = b''.join(f'>ID{i}\nN\n'.encode() for i in range(1, total + 1))
+    filler = ' ' + 'x' * 3200 if wide else ''
+    def label(i):
+        return 'ID1' + 'x' * 125 if i == 1 else f'ID{i}'
+
+    raw = b''.join(f'>{label(i)}{filler}\nN\n'.encode() for i in range(1, total + 1))
     source = root / name
     source.write_bytes(raw)
     digest = hashlib.sha256(raw).hexdigest()
@@ -52,6 +56,11 @@ def exercise(browser, base, root, total):
         expect(loc('#recordSelect option')).to_have_count(100)
         expect(loc('#recordsBody tr')).to_have_count(100)
         assert_fit()
+        # WebKit can let the full native option label widen the page.
+        expect(loc('#recordSelect option:checked')).to_contain_text(label(1))
+        page.set_viewport_size({'width': 704, 'height': 740})
+        assert_fit()
+        page.set_viewport_size({'width': 360, 'height': 740})
         loc('#jumpValue').fill(str(total + 1))
         loc('#jumpGo').click()
         expect(loc('#jumpValue')).to_have_attribute('aria-invalid', 'true')
@@ -59,7 +68,7 @@ def exercise(browser, base, root, total):
         loc('#jumpValue').fill(str(total))
         loc('#jumpValue').press('Enter')
         expect(loc('#recordSelect')).to_have_value(str(total - 1))
-        expect(loc('#recordSelect option:checked')).to_have_text(f'ID{total}')
+        expect(loc('#recordSelect option:checked')).to_contain_text(f'ID{total}')
         expect(loc('#recordsBody tr[aria-current="true"]')).to_have_count(1)
         expect(loc('#recordLength')).to_have_text('1')
         loc('#labelInput').fill('qa_note')
@@ -83,12 +92,25 @@ def exercise(browser, base, root, total):
         report = json.loads(report_bytes)
         assert report['build'] == build and report['sha256'] == digest
         assert len(report['records']) == total
-        assert all(row['id'] == f'ID{i}' for i, row in enumerate(report['records'], 1))
+        assert all(row['id'] == label(i) for i, row in enumerate(report['records'], 1))
         assert report['annotations'][0]['recordId'] == f'ID{total}'
-        if len(report_bytes) <= 32 * 1024**2:
-            loc('#verifyInput').set_input_files(dict(name='verified.json', mimeType='application/json',
-                                                     buffer=report_bytes))
-            expect(loc('#copyStatus')).to_contain_text('Report verified against', timeout=45000)
+        saved = root / 'verified.json'
+        saved.write_bytes(report_bytes)
+        if wide:
+            assert len(report_bytes) > 32 * 1024**2
+        loc('#verifyInput').set_input_files(str(saved))
+        expect(loc('#copyStatus')).to_contain_text('Report verified against', timeout=90000)
+        if wide:
+            damaged = root / 'damaged.json'
+            with damaged.open('wb') as fh:
+                fh.write(report_bytes.replace(b'xxxxxxxxx', b'xxxxxxxxZ', 1))
+            loc('#verifyInput').set_input_files(str(damaged))
+            expect(loc('#copyStatus')).to_contain_text('Could not verify', timeout=90000)
+            expect(loc('#digest')).to_have_text(digest)
+            expect(loc('#annotationList')).to_contain_text('qa_note')
+            print(json.dumps(dict(stage='large report', build=build, engine=browser.browser_type.name,
+                                  bytes=len(report_bytes), verified=True, damagedRejected=True,
+                                  public=base.startswith('https:'), passed=True)), flush=True)
         del report_bytes, report
         packed = save('#exportWorkspaceBtn')
         assert packed.endswith(raw)
@@ -116,7 +138,7 @@ def exercise(browser, base, root, total):
         loc('#jumpGo').click()
         expect(loc('#annotationList')).to_contain_text('qa_note')
         bad = root / 'inert-many-duplicate.fa'
-        bad.write_bytes(raw + b'>ID1\nN\n')
+        bad.write_bytes(raw + b'>ID2\nN\n')
         loc('#fileInput').set_input_files(str(bad))
         expect(loc('#status')).to_contain_text('Duplicate identifier', timeout=60000)
         expect(loc('#digest')).to_have_text(digest)
@@ -195,14 +217,17 @@ def main():
     target.add_argument('--public', action='store_true')
     parser.add_argument('--engine', choices=['chromium', 'firefox', 'webkit'])
     parser.add_argument('--rows', type=int, default=10026)
+    parser.add_argument('--wide', action='store_true', help='Verify a report above 32 MiB and detect a changed byte')
     args = parser.parse_args()
+    if args.wide and args.rows > 12000:
+        parser.error('The wide-header fixture supports up to 12,000 labels.')
     if not 10001 <= args.rows <= 100000:
         parser.error('The regression fixture requires 10,001 to 100,000 labels.')
     with site(args.root) as base, sync_playwright() as pw:
         for name in ([args.engine] if args.engine else ['chromium', 'firefox', 'webkit']):
             with tempfile.TemporaryDirectory(prefix='dnase-records-') as folder:
                 with getattr(pw, name).launch() as browser:
-                    exercise(browser, base, Path(folder), args.rows)
+                    exercise(browser, base, Path(folder), args.rows, args.wide)
 
 
 if __name__ == '__main__':

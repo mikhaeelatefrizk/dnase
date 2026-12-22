@@ -19,7 +19,7 @@ test('Malformed hashes and tampered checksum lists are rejected', () => {
   assert.throws(() => decodeList('not-a-hash'));
   const good = encodeList([{digest:hash('test'), size:4}]);
   assert.throws(() => decodeList(good.replace('"size":4', '"size":3,"size":4')));
-  assert.throws(() => decodeList('x'.repeat(4 * 1024 * 1024 + 1)), RangeError);
+  assert.throws(() => decodeList('x'.repeat(32 * 1024 * 1024 + 1)), RangeError);
 });
 test('Browser reads are bounded, abortable and exact', async () => {
   const controller = new AbortController();
