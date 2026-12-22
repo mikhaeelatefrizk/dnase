@@ -74,7 +74,6 @@
     <input type="file" id="repick" hidden aria-label="Replacement for an unreadable file">
   </div>
   <noscript>This page needs JavaScript to read files on your device.</noscript>
-  <p class="notice" id="status" role="status" tabindex="-1">Loading the file tools…</p>
   <section id="queue" tabindex="-1" aria-labelledby="queueTitle">
     <header class="split"><h2 id="queueTitle" tabindex="-1">Check files</h2><span id="total">No files selected</span></header>
     <p id="summary">Preview a small part immediately or calculate a SHA-256 checksum by reading the entire file in chunks.</p>
@@ -84,7 +83,14 @@
       <button id="failedFile" hidden>Show unreadable file</button>
       <button id="clear" disabled>Clear files</button>
     </div>
-    <div id="activity" hidden><p id="activeFile"></p><progress id="progress" max="1" value="0" aria-label="Current file read progress"></progress><p id="rate"></p></div>
+    <div id="rate" tabindex="-1">
+      <p class="notice" id="status" role="status" tabindex="-1">Loading the file tools…</p>
+      <div id="activity" hidden>
+        <p id="activeFile"></p>
+        <progress id="progress" max="1" value="0" aria-label="Current file read progress"></progress>
+        <p id="speed"></p>
+      </div>
+    </div>
     <ol id="list" aria-label="Selected files"></ol>
     <div id="pages" hidden>
       <div class="controls" role="group" aria-label="File pages"><button id="prev">Previous</button><span id="position"></span><button id="next">Next</button></div>

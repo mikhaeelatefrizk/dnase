@@ -257,6 +257,7 @@
     <div class="inspection" id="inspectReport" hidden>
       <h3 id="inspectHeading" tabindex="-1">File report</h3>
       <p id="inspectSummary"></p>
+      <p class="hint" id="inspectScroll" hidden>Scroll sideways in the table to see more columns.</p>
       <div class="inspect-table" id="inspectTable" role="region" tabindex="0" aria-label="GenBank record details" aria-describedby="inspectRange">
         <table><thead><tr><th scope="col">Record</th><th scope="col">ID</th><th scope="col">Declared</th><th scope="col">Read</th><th scope="col">Unit</th><th scope="col">Features</th><th scope="col">Closing marker</th></tr></thead>
           <tbody id="inspectRows"></tbody></table>
@@ -274,7 +275,8 @@
           <button type="button" id="inspectGo" aria-controls="inspectTable">Go to page</button>
         </div>
       </div>
-      <ol id="inspectIssues"></ol>
+      <h4 id="inspectIssuesHeading" hidden></h4>
+      <ol id="inspectIssues" aria-labelledby="inspectIssuesHeading"></ol>
       <p class="hint">The JSON report includes all records and every detected issue. Review identifiers and issue details before sharing.</p>
       <button type="button" id="inspectSave">Download report</button>
     </div>

@@ -47,11 +47,12 @@ test('table distinguishes clipped labels on every page and sends the original Bl
   const result = structuredClone(await inspectFile(file(ids)));
   const elements = new Map(), reads = [];
   let download, done;
-  function element() {
+  function element(tag) {
     return {
+      tag,
       dataset: {}, children: [], addEventListener() {}, setAttribute() {}, removeAttribute() {},
       focus() { document.activeElement = this; }, click() {}, remove() {},
-      append(child) { this.children.push(child); },
+      append(...children) { this.children.push(...children); },
       replaceChildren(...children) { this.children = children; }
     };
   }
@@ -61,7 +62,8 @@ test('table distinguishes clipped labels on every page and sends the original Bl
   }
   const stubs = {
     document: { getElementById: get, createElement: element, body: element() },
-    window: { addEventListener() {} },
+    window: { addEventListener() {}, removeEventListener() {} },
+    requestAnimationFrame: () => 1, cancelAnimationFrame() {},
     Worker: class {
       terminate() {}
       postMessage() { this.onmessage({ data: { kind: 'done', report: result } }); }
@@ -84,7 +86,19 @@ test('table distinguishes clipped labels on every page and sends the original Bl
   t.mock.method(URL, 'createObjectURL', blob => { download = blob; return 'blob:memory'; });
   t.mock.method(globalThis, 'setTimeout', () => 1);
   await import('../../hosted/inspect.js');
-  const label = i => get('inspectRows').children[i].children[1].textContent;
+  const cell = i => get('inspectRows').children[i].children[1];
+  const label = i => {
+    if (!cell(i).children.length) return cell(i).textContent;
+    const [prefix, details] = cell(i).children;
+    assert.equal(prefix.tag, 'bdi');
+    assert.equal(details.tag, 'details');
+    const [summary, text] = details.children;
+    assert.equal(summary.tag, 'summary');
+    assert.equal(text.tag, 'bdi');
+    assert.ok(prefix.textContent.endsWith('…'));
+    assert.ok(prefix.textContent.isWellFormed());
+    return text.textContent;
+  };
   const next = () => new Promise(resolve => { done = resolve; get('inspectNext').onclick(); });
   get('inspectFile').onchange({ target: { files: [file(ids)] } });
   assert.match(get('inspectSummary').textContent, /full identifiers/);
@@ -93,6 +107,10 @@ test('table distinguishes clipped labels on every page and sends the original Bl
   assert.equal(label(2), 'a�b� [record 3 preview]');
   assert.equal(label(4), 'x'.repeat(255) + '… [record 5 preview]');
   assert.equal(label(5), ids[5]);
+  assert.equal(cell(0).children[1].children[0].textContent, 'ID preview');
+  assert.equal(cell(5).children[1].children[0].textContent, 'Full ID');
+  assert.equal(cell(5).children[0].textContent, '😀'.repeat(16) + '…');
+  assert.equal(get('inspectIssuesHeading').hidden, true);
   await next();
   assert.equal(label(0), prefix + '… [record 26 preview]');
   assert.equal(label(4), 'before�after [record 30 preview]');

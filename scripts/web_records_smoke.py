@@ -6,7 +6,61 @@ import json
 import tempfile
 
 from playwright.sync_api import expect, sync_playwright
-from web_ui_smoke import site
+from web_ui_smoke import quiet, site
+
+
+def check_issue_pager(page):
+    # Recreate the short last page that moved a focused button behind the
+    # fixed header in iPhone Safari. Playwright's visibility alone misses it.
+    loc = page.locator
+    original = page.viewport_size
+    page.set_viewport_size({'width': 440, 'height': 810})
+    quiet(page)
+    assert loc('#inspectTable').evaluate('el => el.scrollWidth > el.clientWidth')
+    expect(loc('#inspectScroll')).to_be_visible()
+    expect(loc('#inspectTable')).to_have_attribute('aria-describedby', 'inspectRange inspectScroll')
+
+    def check_page(button, target, first, last):
+        loc(button).evaluate("""b => {
+            b.scrollIntoView({block:'center', behavior:'instant'});
+            b.focus({preventScroll:true});
+        }""")
+        page.keyboard.press('Enter')
+        expect(loc('#inspectRange')).to_have_text(f'Showing {first:,}–{last:,} of 10,026')
+        quiet(page)
+        expect(loc(target)).to_be_focused()
+        positions = page.evaluate("""target => {
+            const header = document.querySelector('.topbar').getBoundingClientRect().bottom;
+            return ['#inspectRange', target].map(selector => {
+                const node = document.querySelector(selector);
+                const r = node.getBoundingClientRect();
+                const hit = document.elementFromPoint(r.x+r.width/2, r.y+r.height/2);
+                return {selector, header, top:r.top, bottom:r.bottom, height:innerHeight,
+                    visible:r.top>=header && r.bottom<=innerHeight && node.contains(hit)};
+            });
+        }""", target)
+        assert all(item['visible'] for item in positions), positions
+
+    check_page('#inspectLast', '#inspectPrev', 10026, 10026)
+    expect(loc('#inspectRows tr').last.locator('td').first).to_have_text('10,026')
+    expect(loc('#inspectIssuesHeading')).to_be_visible()
+    expect(loc('#inspectIssuesHeading')).to_have_text('First 20 issues in the file')
+    check_page('#inspectPrev', '#inspectPrev', 10001, 10025)
+    check_page('#inspectNext', '#inspectPrev', 10026, 10026)
+    check_page('#inspectFirst', '#inspectNext', 1, 25)
+
+    # Change focus in the same task, before the real FileReader can finish.
+    assert loc('#inspectLast').evaluate("""button => {
+        button.focus({preventScroll:true});
+        button.click();
+        document.getElementById('inspectGo').focus({preventScroll:true});
+        return document.getElementById('inspectTable').getAttribute('aria-busy')==='true'
+            && document.activeElement.id==='inspectGo';
+    }""")
+    expect(loc('#inspectRange')).to_have_text('Showing 10,026–10,026 of 10,026')
+    quiet(page)
+    expect(loc('#inspectGo')).to_be_focused()
+    page.set_viewport_size(original)
 
 
 def exercise(browser, base, root, total, wide):
@@ -223,15 +277,20 @@ def exercise(browser, base, root, total, wide):
         loc('#inspectFile').set_input_files(dict(name='empty-labels.gb', mimeType='text/plain', buffer=noisy))
         expect(loc('#inspectSummary')).to_contain_text('10,026 issues', timeout=30000)
         expect(loc('#inspectIssues li')).to_have_count(20)
-        loc('#inspectLast').click()
+        check_issue_pager(page)
         expect(loc('#inspectRows tr').last.locator('td').first).to_have_text('10,026')
         assert_fit()
         noisy_report = json.loads(save('#inspectSave'))
         assert len(noisy_report['records']) == len(noisy_report['issues']) == invalid_count
         assert noisy_report['problemsDropped'] == 0
         assert all(item['record'] == i for i, item in enumerate(noisy_report['issues'], 1))
+        loc('#inspectClear').click()
+        expect(loc('#inspectIssuesHeading')).to_be_hidden()
+        assert loc('#inspectScroll').evaluate('el => el.hidden')
+        expect(loc('#inspectTable')).to_have_attribute('aria-describedby', 'inspectRange')
         print(json.dumps(dict(stage='issue export', engine=browser.browser_type.name, build=build,
                               rows=invalid_count, visible=20, exported=invalid_count, dropped=0,
+                              pagerWidth=440, pagerUnobscured=True, preservedFocus=True, scrollHint=True,
                               public=base.startswith('https:'), passed=True)), flush=True)
         # Shared long prefixes, an astral symbol at the display boundary,
         # and a page whose full JSON is bigger than the bounded page read.
@@ -247,13 +306,25 @@ def exercise(browser, base, root, total, wide):
         for number in (1,26,51,26,1):
             loc('#inspectPage').fill(str((number-1)//25+1))
             loc('#inspectGo').click()
-            cell = loc('#inspectRows tr').first.locator('td').nth(1)
-            expect(cell).to_have_text(f'{shared}… [record {number} preview]')
+            cells = loc('#inspectRows tr').first.locator('td')
+            expect(cells.first).to_have_text(str(number))
+            disclosure = cells.nth(1).locator('details')
+            preview = disclosure.locator('bdi')
+            assert not disclosure.evaluate('el => el.open')
+            expect(preview).to_be_hidden()
+            toggle = disclosure.locator('summary')
+            expect(toggle).to_have_accessible_name(f'ID preview for record {number}')
+            toggle.click()
+            expect(preview).to_be_visible()
+            expect(preview).to_have_text(f'{shared}… [record {number} preview]')
+            assert_fit()
+            toggle.click()
+            expect(preview).to_be_hidden()
             assert_fit()
         checked = json.loads(save('#inspectSave'))
         assert [r['id'] for r in checked['records']] == names
         print(json.dumps(dict(stage='long identifiers',engine=browser.browser_type.name,
-                              build=build,rows=51,exact=True,public=base.startswith('https:'),
+                              build=build,rows=51,exact=True,disclosure=True,public=base.startswith('https:'),
                               passed=True)),flush=True)
         loc('#inspectFile').set_input_files(dict(name='invalid.gb', mimeType='text/plain',
                                                   buffer=b'\xff\xfe\xff\xfe'))

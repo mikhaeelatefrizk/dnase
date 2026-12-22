@@ -27,10 +27,11 @@
 #files label{display:block;font-weight:600;margin:1rem 0 .5rem}
 #files .opt{display:flex;align-items:center;gap:.6rem;cursor:pointer}
 #names{flex:none;width:1.2rem;height:1.2rem;margin:0;accent-color:var(--gold)}
-#files .notice{margin:.9rem 0 1.5rem;min-height:1.55rem}
+#files #rate{margin-block:1rem;overflow-wrap:anywhere}
+#files .notice{margin:0;min-height:1.55rem}
 #files :is(.feedback,#activity,#preview){background:var(--base);padding:1.2rem;margin-top:1rem;border-inline-start:3px solid var(--gold)}
 #files [data-error=yes]{color:var(--ink);font-weight:600;border-inline-start:3px solid var(--gold);padding-inline-start:.8rem}
-#files :is(#total,#rate,.count,.size){font-variant-numeric:tabular-nums;color:var(--dim);font-size:.93rem}
+#files :is(#total,#speed,.count,.size){font-variant-numeric:tabular-nums;color:var(--dim);font-size:.93rem}
 #files #activity p{margin:.15rem 0}
 #files progress{width:100%;height:.8rem;accent-color:var(--gold)}
 #files ol{list-style:none;margin:0;padding:0}
