@@ -155,7 +155,9 @@ function update(){
   $('clear').disabled=!available||busy();
   show('failedFile',!busy()&&errors>0);
   $('failedFile').textContent=errors>1?'Show next unreadable file':'Show unreadable file';
-  for(const id of ['loadList','saveList','saveSums','names'])$(id).disabled=!ready;
+  for(const id of ['loadList','saveList','saveSums'])$(id).disabled=!ready;
+  // Paging updates the controls while a download may still be preparing.
+  $('names').disabled=!ready||listSaving;
   $('compare').disabled=$('digest').disabled=!ready||entries.length!==1;
   for(const id of ['pause','stop'])show(id,busy());
   show('activity',!!job);
@@ -492,13 +494,14 @@ function report(text,error=false){
 }
 // Large list operations run off the UI thread. Only a page of differences
 // crosses back to the document, and a changed selection cancels all replies.
-let listWorker=null, listTimer, listReader=null;
+let listWorker=null, listTimer, listReader=null, listSaving=false;
 function stopList(){
   ++compareId;
   clearTimeout(listTimer);
   listWorker?.terminate();
   listWorker=null;
   listReader?.abort();listReader=null;
+  listSaving=false;
   $('names').disabled=$('saveList').disabled;
   $('cancelList').hidden=true;
 }
@@ -602,24 +605,43 @@ function listError(mode,error){
   if(error.code==='size')return report('The checksum list would exceed 32 MiB. Try a smaller batch or a JSON list without filenames.',true);
   report('Could not save the checksum list. Check the filenames or try a smaller batch.',true);
 }
-function backgroundList(mode,names,file){
+function backgroundList(mode,names,file,retried=false){
   const rows={};
   let offset=0;
   const ticket=compareId;
   function failed(){
     if(ticket!==compareId)return;
     stopList();
-    report('The list operation stopped. Your checksums are unchanged. Try a smaller batch.',true);
+    report('The list operation stopped. Your checksums are unchanged. Try again or use a smaller batch.',true);
+  }
+  function unavailable(){
+    if(ticket!==compareId)return;
+    stopList();
+    report('The list helper could not start. Your completed checksums are unchanged. Check your connection and try again.',true);
   }
   function arm(){
     clearTimeout(listTimer);
     listTimer=setTimeout(failed,120000);
   }
+  let worker,responded=false;
+  try{worker=listWorker=new Worker(new URL('./file-list.js',import.meta.url),{type:'module'});}
+  catch{return unavailable();}
   try{
-    const worker=listWorker=new Worker(new URL('./file-list.js',import.meta.url),{type:'module'});
-    worker.onerror=worker.onmessageerror=failed;
+    worker.onmessageerror=failed;
+    worker.onerror=event=>{
+      if(ticket!==compareId||worker!==listWorker)return;
+      if(responded)return failed();
+      event.preventDefault();
+      if(retried)return unavailable();
+      // A long local check can outlive the connection used to load this module.
+      // Retire the entire attempt before retrying. A comparison must read the
+      // File again because its first buffer may already have been transferred.
+      stopList();
+      backgroundList(mode,names,file,true);
+    };
     worker.onmessage=({data})=>{
       if(ticket!==compareId||worker!==listWorker)return;
+      responded=true;
       clearTimeout(listTimer);
       try{
         if(data.type==='next'){
@@ -654,7 +676,8 @@ function backgroundList(mode,names,file){
         }
       }catch{failed();}
     };
-    message('result',mode==='check'?'Comparing the list on this device…':'Preparing the list on this device…');
+    message('result',retried?'Restarting the list helper…':
+      mode==='check'?'Comparing the list on this device…':'Preparing the list on this device…');
     $('cancelList').hidden=false;
     arm();
     if(mode==='check'){
@@ -672,6 +695,7 @@ function backgroundList(mode,names,file){
       };
       reader.readAsArrayBuffer(file);
     }else{
+      listSaving=true;
       $('names').disabled=true;
       worker.postMessage({type:'start',mode,names});
     }
