@@ -10,6 +10,8 @@
 //   string. Lines end with LF, CRLF or CR. options: onRecord(record) is called
 //   as each record ends; keepRecords: false does not collect them;
 //   keepSequence: false keeps only the length of each sequence;
+//   onMetadata receives only a small summary for each record. This mode
+//   requires both collection options to be false and excludes onRecord.
 //   maxSequenceBases lowers the 256 Mi letters one record may hold in memory.
 //
 // Records
@@ -303,8 +305,11 @@ function notGenBank(line, lineNumber) {
  * anywhere. finish() returns { records, problems, problemsDropped, lines }.
  * progress() returns { lines, characters, records }.
  */
-export function createGenBankReader({ keepSequence = true, onRecord = null, keepRecords = onRecord === null, maxSequenceBases = GENBANK_LIMITS.sequenceBases } = {}) {
+export function createGenBankReader({ keepSequence = true, onRecord = null, onMetadata = null, keepRecords = onRecord === null, maxSequenceBases = GENBANK_LIMITS.sequenceBases } = {}) {
   if (onRecord !== null && typeof onRecord !== 'function') throw new TypeError('onRecord must be a function');
+  if (onMetadata !== null && (typeof onMetadata !== 'function' || onRecord !== null || keepRecords !== false || keepSequence !== false)) {
+    throw new TypeError('Metadata-only inspection requires a callback, no record collection and no sequence collection.');
+  }
   if (!Number.isSafeInteger(maxSequenceBases) || maxSequenceBases < 1 || maxSequenceBases > GENBANK_LIMITS.sequenceBases) {
     throw new TypeError(`maxSequenceBases must be a whole number from 1 to ${number(GENBANK_LIMITS.sequenceBases)}`);
   }
@@ -321,6 +326,8 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, keep
     const item = { severity, record: record ? record.index : null, id: null, line,
       message: message.length > 512 ? message.slice(0, 512) + '…' : message };
     if (problems.length >= GENBANK_LIMITS.problems) { problemsDropped += 1; return item; }
+    // Detached diagnostic text cannot pin a much larger source string.
+    if (onMetadata) item.message = [...item.message].join('');
     problems.push(item);
     if (record) record.problems.push(item);
     return item;
@@ -328,7 +335,7 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, keep
 
   function newRecord(line) {
     recordCount += 1;
-    if (recordCount > GENBANK_LIMITS.records) {
+    if (onMetadata === null && recordCount > GENBANK_LIMITS.records) {
       fail(`The file has more than ${number(GENBANK_LIMITS.records)} records. Split it into smaller files.`, { line });
     }
     return {
@@ -680,14 +687,22 @@ export function createGenBankReader({ keepSequence = true, onRecord = null, keep
     // so the missing bases are reported once and not again for every feature.
     const length = record.hasSequence && (closed || record.locusLength === null) ? record.length : record.locusLength;
     if (length !== null) checkBounds(record, length);
-    const displayId = (record.id || '').slice(0, 256);
-    for (const item of record.problems) item.id = displayId;
+    // The inspector identifies issues by row. A sliced identifier on every
+    // diagnostic could retain entire input chunks until the scan finishes.
+    if (!onMetadata) {
+      const displayId = (record.id || '').slice(0, 256);
+      for (const item of record.problems) item.id = displayId;
+    }
     for (const key of ['_numbering', '_letters', '_unnumbered', '_replacement']) delete record[key];
     rec = null;
     header = null;
     state = BETWEEN;
     strayReported = false;
     emitted += 1;
+    if (onMetadata) onMetadata({
+      record: record.index, id: record.id, declared: record.locusLength, read: record.length,
+      unit: record.unit, features: record.features.length, complete: record.complete
+    });
     if (keepRecords) records.push(record);
     if (onRecord) onRecord(record);
   }

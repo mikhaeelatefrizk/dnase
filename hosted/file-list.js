@@ -1,6 +1,5 @@
 // Portable SHA-256 lists. Callers supply already-computed hashes and handle file I/O.
 const MAX_BYTES = 4 * 1024 * 1024;
-const MAX_ENTRIES = 10000;
 const UTF8 = new TextEncoder();
 const HEX = /^[0-9a-fA-F]{64}$/;
 const SUM = /^(\\?)([0-9a-fA-F]{64}) [ *]([^\r\n]+)$/u;
@@ -33,12 +32,6 @@ function boundText(text) {
   if (typeof text !== 'string') invalid();
   if (text.length > MAX_BYTES || UTF8.encode(text).byteLength > MAX_BYTES) tooLarge();
 }
-function boundCount(n) {
-  if (n <= MAX_ENTRIES) return;
-  const error = new RangeError('A checksum list can contain at most 10,000 entries.');
-  error.code = 'entries';
-  throw error;
-}
 function record(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -55,30 +48,44 @@ function entry(value, includeName, strict) {
   }
   return result;
 }
-function normalize(entries, includeNames, strict = false) {
-  if (!Array.isArray(entries)) invalid();
-  boundCount(entries.length);
-  const result = [];
-  let length = 0;
+// The queue can supply a lazy iterator. Stop at the first oversized row
+// rather than mapping or stringifying the entire selection in advance.
+function* checkedEntries(entries, includeNames) {
+  if (!Array.isArray(entries) && typeof entries?.[Symbol.iterator] !== 'function') invalid();
   for (const value of entries) {
-    const item = entry(value, includeNames, strict);
-    length += item.name?.length || 0;
-    if (length > MAX_BYTES) tooLarge();
-    result.push(item);
+    const item = entry(value, includeNames, false);
+    if (item.name?.length > MAX_BYTES) tooLarge();
+    yield item;
   }
-  return result;
+}
+function documentWriter() {
+  let remaining = MAX_BYTES;
+  const parts = [];
+  return {
+    append(text) {
+      if (text.length > remaining) tooLarge();
+      remaining -= /[^\x00-\x7F]/.test(text) ? UTF8.encode(text).byteLength : text.length;
+      if (remaining < 0) tooLarge();
+      parts.push(text);
+    },
+    finish() { return parts.join(''); },
+  };
 }
 
 /** Export only digests and sizes unless the caller explicitly opts into filenames. */
 export function encodeList(entries, includeNames = false) {
   if (typeof includeNames !== 'boolean') invalid();
-  const items = normalize(entries, includeNames);
-  if (!items.length) invalid();
-  const text = JSON.stringify({
-    version: 1, algorithm: 'SHA-256', createdUTC: new Date().toISOString(), entries: items
-  });
-  boundText(text);
-  return text;
+  const out = documentWriter();
+  const header = { version: 1, algorithm: 'SHA-256', createdUTC: new Date().toISOString() };
+  out.append(JSON.stringify(header).slice(0, -1) + ',"entries":[');
+  let first = true;
+  for (const item of checkedEntries(entries, includeNames)) {
+    out.append((first ? '' : ',') + JSON.stringify(item));
+    first = false;
+  }
+  if (first) invalid();
+  out.append(']}');
+  return out.finish();
 }
 
 function decodeJSON(text) {
@@ -88,8 +95,8 @@ function decodeJSON(text) {
       list.algorithm !== 'SHA-256' || typeof list.createdUTC !== 'string' ||
       !Number.isFinite(Date.parse(list.createdUTC)) ||
       new Date(list.createdUTC).toISOString() !== list.createdUTC) invalid();
-  const items = normalize(list.entries, true, true);
-  if (!items.length) invalid();
+  if (!Array.isArray(list.entries) || !list.entries.length) invalid();
+  const items = list.entries.map(value => entry(value, true, true));
   // JSON.parse otherwise silently chooses the last occurrence of duplicate fields.
   // Count property separators outside strings against the validated, flat schema.
   let keys = 0, quoted = false;
@@ -145,7 +152,6 @@ export function decodeList(text) {
     start = end < 0 ? body.length : end + 1;
     number++;
     if (!line.trim() || line.startsWith('#')) continue;
-    boundCount(items.length + 1);
     const gnu = SUM.exec(line) || LOOSE.exec(line), bsd = gnu ? null : TAG.exec(line);
     if (!gnu && !bsd) unsupported(line, number);
     const escaped = (gnu || bsd)[1];
@@ -181,7 +187,6 @@ export function decodeListText(bytes) {
 export function explainListError(error) {
   const where = Number.isSafeInteger(error?.line) && error.line > 0 ? 'Line ' + error.line.toLocaleString('en-US') : '';
   switch (error?.code) {
-    case 'entries': return 'This list has more than 10,000 entries. Split it into lists of up to 10,000 entries and check each part.';
     case 'size': return 'This list is larger than 4 MiB. Split it into smaller lists and check each part.';
     case 'encoding': return 'This list is not UTF-8 text. Save it as UTF-8 text and choose it again.';
     case 'format':
@@ -198,23 +203,25 @@ export function explainListError(error) {
  * escaped and its line starts with a backslash. Filenames are always included.
  */
 export function encodeSums(entries) {
-  const items = normalize(entries, true);
-  if (!items.length || items.some(item => item.name === undefined)) invalid();
-  let text = '';
-  for (const {digest, name} of items) {
+  const out = documentWriter();
+  let empty = true;
+  for (const {digest, name} of checkedEntries(entries, true)) {
+    if (name === undefined) invalid();
+    empty = false;
     const safe = name.replace(/[\\\n\r]/g, c => c === '\\' ? '\\\\' : c === '\n' ? '\\n' : '\\r');
-    text += (safe === name ? '' : '\\') + digest + '  ' + safe + '\n';
+    out.append((safe === name ? '' : '\\') + digest + '  ' + safe + '\n');
   }
-  boundText(text);
-  return text;
+  if (empty) invalid();
+  return out.finish();
 }
 
 /** Multiset comparison. Unknown sizes are wildcards only within the same digest. */
 export function compareList(actual, expected) {
-  const have = normalize(actual, false);
-  const want = normalize(expected, false);
+  const want = Array.from(checkedEntries(expected, false));
+  let count = 0;
   const groups = new Map();
-  for (const {digest, size} of have) {
+  for (const {digest, size} of checkedEntries(actual, false)) {
+    count++;
     let group = groups.get(digest);
     if (!group) {
       group = {left: 0, counts: new Map()};
@@ -241,5 +248,5 @@ export function compareList(actual, expected) {
     group.left--;
     matched++;
   }
-  return {matched, missing: want.length - matched, extra: have.length - matched};
+  return {matched, missing: want.length - matched, extra: count - matched};
 }

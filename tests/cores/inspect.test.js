@@ -67,12 +67,28 @@ test('streaming uses bounded reads and finishes at 100 percent', async () => {
     slice(start,end) { assert.ok(end-start<=256*1024); return super.slice(start,end); }
   }
   const data=await inspectFile(new Metered([record().repeat(5000)]),v=>progress.push(v));
-  assert.equal(data.records.length,5000);
+  assert.equal(data.records.length,25);
+  assert.equal(data.recordCount,5000);
+  assert.equal(JSON.parse(await data.reportFile.text()).records.length,5000);
   assert.equal(progress.at(-1),1);
   assert.ok(progress.length>=3 && progress.every((n,i)=> !i || n>progress[i-1]));
 });
-test('excessive record counts and repeated annotations fail closed', async () => {
-  await assert.rejects(inspectFile(new Blob([record().repeat(10001)])),/10,000/);
+test('metadata-only problems refer to row numbers without retaining the source identifiers', () => {
+  const reader = createGenBankReader({ keepSequence:false, keepRecords:false, onMetadata() {} });
+  for (let i=0; i<4; i++) {
+    reader.push('LOCUS       ITEM 1 bp\nACCESSION   ID_' + i + '_' + 'x'.repeat(100000) + '\nORIGIN\n//\n');
+  }
+  const result = reader.finish();
+  assert.deepEqual(result.records, []);
+  assert.deepEqual(result.problems.map(p => [p.record, p.id]), [[1,null],[2,null],[3,null],[4,null]]);
+});
+test('only metadata-only mode can exceed the record collection limit, and annotation limits still apply', async () => {
+  const metadata = 'LOCUS       ITEM 0 bp\nORIGIN\n//\n';
+  const reader = createGenBankReader({ keepRecords:false, keepSequence:false, onRecord() {} });
+  assert.throws(() => reader.push(metadata.repeat(10001)),/10,000/);
+  for (const bad of [{keepSequence:true},{keepRecords:true},{onRecord(){}},{onMetadata:1}]) {
+    assert.throws(() => createGenBankReader({ keepSequence:false, keepRecords:false, onMetadata() {}, ...bad }),/Metadata-only/);
+  }
   const excessive = 'LOCUS       SAMPLE 8 bp\n' + '            x\n'.repeat(150001);
   await assert.rejects(inspectFile(new Blob([excessive])),/Metadata exceeds/);
 });

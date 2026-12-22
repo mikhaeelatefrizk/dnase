@@ -85,7 +85,16 @@
     </div>
     <div id="activity" hidden><p id="activeFile"></p><progress id="progress" max="1" value="0" aria-label="Current file read progress"></progress><p id="rate"></p></div>
     <ol id="list" aria-label="Selected files"></ol>
-    <div class="controls" id="pages" hidden><button id="prev">Previous</button><span id="position"></span><button id="next">Next</button></div>
+    <div id="pages" hidden>
+      <div class="controls" role="group" aria-label="File pages"><button id="prev">Previous</button><span id="position"></span><button id="next">Next</button></div>
+      <details>
+        <summary>Go to a file number</summary>
+        <label for="fileNumber">File number in this selection</label>
+        <input id="fileNumber" type="text" inputmode="numeric" maxlength="16" dir="ltr" autocomplete="off" aria-describedby="numberError">
+        <button id="jumpFile" type="button">Go to file</button>
+        <p role="alert" id="numberError"></p>
+      </details>
+    </div>
     <div id="file-peek" hidden></div>
 
 <div id="preview" hidden>
@@ -111,7 +120,7 @@
         <p>A SHA256SUMS file always contains filenames. Copies may be identifiable by their checksums. Neither list can restore your files.</p>
       </div>
       <div><h3>Check against a list</h3>
-        <p>Use a saved JSON list or a SHA256SUMS text file, up to 4 MiB and 10,000 entries. Lines written by <code>sha256sum</code> and BSD lines such as <code>SHA256 (name) = checksum</code> are read. A line with one space or a tab between the checksum and the name is read too. For one file, paste its expected SHA-256 instead.</p>
+        <p>Use a saved JSON list or a SHA256SUMS text file, up to 4 MiB. Lines written by <code>sha256sum</code> and BSD lines such as <code>SHA256 (name) = checksum</code> are read. A line with one space or a tab between the checksum and the name is read too. For one file, paste its expected SHA-256 instead.</p>
         <button id="loadList" disabled>Choose a list</button>
         <input id="expectedList" hidden type="file" aria-label="Expected checksum list">
         <label for="digest">Expected SHA-256</label>
@@ -129,14 +138,15 @@
       <p>A matching checksum is evidence of matching bytes. It cannot confirm authorship, safety or scientific accuracy. Use a list from a source you trust.</p>
     </details>
     <details><summary>How large can a file be?</summary>
-      <p>The file tools accept any exact byte size your browser can report and read safely. They read one file at a time in chunks of up to 2 MiB. You can queue up to 10,000 files. Device memory, disk access, browser limits and time still matter.</p>
+      <p>The file tools accept any exact byte size your browser can report and read safely. They read one file at a time in chunks of up to 2 MiB. The number of files you can select depends on your browser and device. Use <b>Go to a file number</b> to jump between pages.</p>
+      <p>Each saved or imported checksum list can be up to 4 MiB. Long filenames take more space. For large selections, save JSON without names or check smaller batches separately.</p>
       <p>Leave the tab open and the original files in place. Pause keeps the current position in this tab. Stop keeps completed checksums and restarts the interrupted file from the beginning next time. A reload clears the queue.</p>
     </details>
     <details><summary>Which formats can I see?</summary>
       <p><b>Browse bytes</b> jumps anywhere in the original file. <b>Sample</b> shows the beginning as UTF-8 text or a delimited table. A gzip file, including one written by bgzip, is decompressed on this device and the sample shows the first 32 KiB of its contents. A sample may end mid-row and never validates the full file. Checksums always use the original bytes, including compression.</p>
       <p><b>Sample</b> also recognises four genomics text formats from those first 32 KiB and summarises what it finds there: VCF (the file format line, the sample names and the first records), a SAM header (the @HD line, the number of @SQ lines and the reference names), GFF3 (the first feature lines) and BED (the first lines, for files named .bed). The summary states whether positions are counted from 0 or from 1. It covers the sampled part only and does not check the file against the format's specification.</p>
       <p>BAM, CRAM and BCF are recognised by their first bytes. Their contents are not decoded on this page yet, so there are no alignments, coverage or variant lists from them.</p>
-      <p>For FASTA and FASTQ statistics, use <a data-theme-link href="./tools.html">Sequence tools</a>. The <a data-theme-link href="./#workbench">sequence workbench</a> reads plain DNA FASTA in chunks with up to 10,000 records, subject to browser and device limits. See the <a href="./guide.html#learn" data-theme-link>reference desk</a> for DNA, RNA, protein and file format basics.</p>
+      <p>For FASTA and FASTQ statistics, use <a data-theme-link href="./tools.html">Sequence tools</a>. The <a data-theme-link href="./#workbench">sequence workbench</a> reads plain DNA FASTA in chunks with a 256 MiB estimated record index budget. Capacity depends on the browser and device. See the <a href="./guide.html#learn" data-theme-link>reference desk</a> for DNA, RNA, protein and file format basics.</p>
     </details>
     <details><summary>Open-source components</summary>
       <p>The page uses local copies of <a href="https://github.com/paulmillr/noble-hashes" target="_blank" rel="noopener noreferrer">noble-hashes<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a> for incremental SHA-256, <a href="https://github.com/mholt/PapaParse" target="_blank" rel="noopener noreferrer">Papa Parse 5.7.2<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a> for table samples and <a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener noreferrer">fflate 0.8.4<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a> for gzip samples. All three use the MIT licence. Files are never sent to these projects.</p>

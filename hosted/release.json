@@ -2,13 +2,13 @@
   "name": "DNAse",
   "edition": "Hosted web",
   "siteVersion": 13,
-  "build": "dnase-web-20261222.3",
+  "build": "dnase-web-20261222.4",
   "date": "2026-12-22",
   "site": "https://dnase.vercel.app/",
   "guide": "https://dnase.vercel.app/guide",
   "pages": {
-    "/": "Sequence workbench. Reads one plain DNA FASTA file in chunks with up to 10,000 records, subject to device resources. Motif search on both strands, interval copy, FASTA download, base counts and translation, annotations with optional strand, BED and GFF3 export and import, a record table with N50 and L50, workspace, report and notes-only export.",
-    "/tools": "Sequence tools. Read-only GenBank file inspection and pairwise comparison of two supplied sequences on this device. FASTA and FASTQ statistics for files of any size, plain or gzip. Motif positions, dinucleotide counts and CpG observed/expected, k-mers, FASTQ quality, protein FASTA length statistics and amino-acid counts, FASTQ to FASTA, FASTA clean-up and filtering. For a pasted sequence: reverse complement, translation, open reading frames, motif search, restriction sites, GC and GC skew in windows, molecular weight and melting temperature.",
+    "/": "Sequence workbench. Reads one plain DNA FASTA file in chunks. Jump to a record number or exact ID. The estimated index budget is 256 MiB, subject to device resources. Motif search on both strands, interval copy, FASTA download, base counts and translation, annotations with optional strand, BED and GFF3 export and import, a record table with N50 and L50, workspace, report and notes-only export.",
+    "/tools": "Sequence tools. Read-only GenBank file inspection with a 128 MiB report budget and pairwise comparison of two supplied sequences on this device. FASTA and FASTQ statistics for files of any size, plain or gzip. Motif positions, dinucleotide counts and CpG observed/expected, k-mers, FASTQ quality, protein FASTA length statistics and amino-acid counts, FASTQ to FASTA, FASTA clean-up and filtering. For a pasted sequence: reverse complement, translation, open reading frames, motif search, restriction sites, GC and GC skew in windows, molecular weight and melting temperature.",
     "/files": "Large files. Browse the bytes of any file, sample the first 32 KiB as text or a table, with gzip and bgzip decompressed on the device. Summaries of VCF, SAM headers, GFF3 and BED from the sample. BAM, CRAM and BCF are recognised and not decoded. SHA-256 checksums, JSON and SHA256SUMS lists, and comparison against a list.",
     "/guide": "Guide. What each page does, the accepted formats, the limits, what is not supported, and privacy."
   },
@@ -23,15 +23,16 @@
   "integrity": "The 0.2.0 workspace covers original bytes and metadata. Older notes have no saved checksum. JSON report verification covers the report up to 32 MiB. Only a workspace can restore the file.",
   "inputCeiling": {
     "bytes": 9007199254740991,
-    "records": 10000,
-    "note": "Exact byte addressing limit only. Browser, time, memory and disk limits may be much lower. Workspace headers also need space.",
+    "records": null,
+    "recordIndexBudget": 268435456,
+    "note": "The byte count describes addressing precision. Record capacity depends on header sizes and the estimated index budget. Browser, time, memory and disk limits may be much lower. Workspace headers also need space.",
     "scope": "Sequence workbench only. The file tools are independent."
   },
   "measurementsFromEarlierBuild": {
     "fromBuild": "dnase-web-20261216.1",
     "fromManifestDated": "2026-12-16",
     "repeatedOnThisBuild": false,
-    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.3, whose file reading and workspace export code is different. They are not a measurement of this release.",
+    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261222.4, whose file reading and workspace export code is different. They are not a measurement of this release.",
     "figures": {
       "scope": "Local Windows Chromium 148. Browser download, disk check, then browser reopen and full-file hash of a container with inert bytes and two fictional notes. Excludes domain processing, hosted UI and physical mobile devices.",
       "timingsInSeconds": [
@@ -66,8 +67,8 @@
   "fileCount": 59,
   "files": {
     "app.js": {
-      "sha256": "434eb0e5e74bb39616fc0f367a80856642ed5c5ce58c568cb025323a512a4797",
-      "bytes": 59429
+      "sha256": "afd23ae02b38ec154b81968ac3755823587a289bcf244c5a843f263a1d64b540",
+      "bytes": 62825
     },
     "backup-worker.js": {
       "sha256": "dd747bb27bcc7dcdf1c55a8d3003024f18432a8954efac8bf2769c434752e110",
@@ -90,16 +91,16 @@
       "bytes": 32721
     },
     "core/fasta.js": {
-      "sha256": "55be28d5e1f07d9d3dbf7d77e84a3c102af031bd358618117fdad82473564c2d",
-      "bytes": 30750
+      "sha256": "ab9bcba79c50f5ff06997ce0db260a1bf51d55ed3fdbe2baa41de62c91081994",
+      "bytes": 31134
     },
     "core/format.md": {
-      "sha256": "8a85663eaef7cbc5b5810ecd5b83a8f1432824807fbafad0aaa858f3dec5104b",
-      "bytes": 10863
+      "sha256": "56c18e4d5d8f7aadd5df719db47038e76e408d95135f1cef3a5e8ef8ac6e7691",
+      "bytes": 11025
     },
     "core/genbank.js": {
-      "sha256": "b89628b25bc83adc0dfc3854cd48c78da1be7f5c372ae5cece9f9c12d1274e34",
-      "bytes": 40127
+      "sha256": "a34a7730083139c83b339f2314756c4680517467623b92e5bc9e3d153e2b8cbf",
+      "bytes": 41121
     },
     "core/matrices.js": {
       "sha256": "df94b177ef93e8bd3176837832aff4ea5f2b1b610c6061ea45f642a54c9985f5",
@@ -154,16 +155,16 @@
       "bytes": 10529
     },
     "core/workspace-format.md": {
-      "sha256": "1183da53f7e3dd60a9e854c418d29c4d0bc3d3118852ae126c642df7e495d2c5",
+      "sha256": "c0e8324d0fa10b333608f81153bb147779846b9c685e23990795388f0493ad90",
       "bytes": 12623
     },
     "core/workspace.js": {
-      "sha256": "ef2929e12f168da1eac1424245489114b125d4b08336cfa338b274d334136f48",
-      "bytes": 42375
+      "sha256": "8805f03de2757c4b28ea6dbbb0eab5b42699d54fb7d04c9addc3abb942a24632",
+      "bytes": 42323
     },
     "device-draft.js": {
-      "sha256": "11c8e0969315f70c2f99bdc9223255987645e7a29c4fa1b97092a4a4d10d249d",
-      "bytes": 16592
+      "sha256": "d09d1eacbb958a333c29e1d66984e4bbbbc719419a917060b421270a2b6f5562",
+      "bytes": 17591
     },
     "examples/atlas.expected.json": {
       "sha256": "ac2a65ebc84ec416b94e87962247adf400a2fb7e92a5d7e8da963e19fcd8d89c",
@@ -174,20 +175,20 @@
       "bytes": 874
     },
     "file-list.js": {
-      "sha256": "716d84f634a4977c7e74a26fa1ddbb32bf68a9affb4a95e4e3c642d1a2c5c8fd",
-      "bytes": 10541
+      "sha256": "f71932bc4d666bd74240c0ee04cbc00735ce2801388c650eee8d5ac372bd05e4",
+      "bytes": 10857
     },
     "files.css": {
       "sha256": "349c5364384361d4cf21b769c1e75e1b448e24bf58bfc5385001a8697f4923e9",
       "bytes": 5643
     },
     "files.html": {
-      "sha256": "0cda58386dcbf2959fb7fea6bd75300a9dcd4c7e8977a3837877dd447c52b167",
-      "bytes": 15259
+      "sha256": "19a487bd024687e3cc490b464db3dcc0f52b16e387f615c1d61488ba21497cfd",
+      "bytes": 15934
     },
     "files.js": {
-      "sha256": "8af47bd2993f894101479a39d83275222c9ef1ee9ba83edceca1af1c810a876a",
-      "bytes": 25335
+      "sha256": "40ad6558b575895af167d8f22654b3e443db780a47be85ab500e7a65310c7929",
+      "bytes": 27125
     },
     "fonts/hanken-OFL.txt": {
       "sha256": "bb93c61eef5b10204ac305aeb3d204ce74c22c40aa8398f9e2c3bdab2263f2d1",
@@ -210,8 +211,8 @@
       "bytes": 4867
     },
     "guide.html": {
-      "sha256": "140c808d4fd2c2ab1748f88c7637150446e688d5960ca5f3083499696dbfbcce",
-      "bytes": 46478
+      "sha256": "ddd3268e93ad5687b547c5e973773530fbb38ff022bcc40d55037e6dbe37c7a4",
+      "bytes": 47217
     },
     "helix.webp": {
       "sha256": "0075787e5e4892c8fb8e6f7449f50068f6749fcef9c217326b4754cb460f46fb",
@@ -222,20 +223,20 @@
       "bytes": 661
     },
     "index.html": {
-      "sha256": "6146de42a173ab6f9aa15a4a103871ac3bcfe72b88092f52aa7ff3be8ef555f6",
-      "bytes": 36393
+      "sha256": "428a159ae4af15caa18ec3f263bb02350b6cbfe8a095ba13179ee623ad0de671",
+      "bytes": 37362
     },
     "inspect-worker.js": {
-      "sha256": "08207a6dd243f8f334f47f4291a4aa1a59167fd1b912e97bec3da7d1b161b032",
-      "bytes": 4657
+      "sha256": "54c1301f022af89d841fa3d927c15f78ccd12802bbf68343b79e98fdd022db0a",
+      "bytes": 7189
     },
     "inspect.css": {
-      "sha256": "29f902d21dc8e0bf8a426f654b4f297e81ef7f49bc615784092e624a54b5a856",
-      "bytes": 1628
+      "sha256": "28826d7d223666f4bfd59dd86a35b9c38bebd34b1498336cfafc53510cec7abc",
+      "bytes": 1950
     },
     "inspect.js": {
-      "sha256": "284ffc34234d020d23dde0118cfc09c479ea31be942f9d00597eb4095139a635",
-      "bytes": 8828
+      "sha256": "f2d353d0d653fc82e65c81bc61cd4439c2773bd9185bf31fbe5889ba6be5c2ec",
+      "bytes": 12178
     },
     "navigation.js": {
       "sha256": "cd46b79a5aa3635a104261c179c6bd6e2c6fd5622d482cd48dc358fc0950219f",
@@ -270,8 +271,8 @@
       "bytes": 325
     },
     "styles.css": {
-      "sha256": "4218d683cd4e96e22425656ba2653f933955f8ed24552541f2ec2fe003f85f70",
-      "bytes": 26280
+      "sha256": "4dec54169bf12daada666596d5b830d040e5145123a41a220614b301c3df3770",
+      "bytes": 27240
     },
     "theme.js": {
       "sha256": "c5b37daa3fe38c4883fa3b5aad2f5026d985fe19432891f3fb3ea273e23ed5a0",
@@ -286,8 +287,8 @@
       "bytes": 6073
     },
     "tools.html": {
-      "sha256": "19786eb286a48cce67a57df5b68c63bc38873b22624f1e367e4d455d5d0b322a",
-      "bytes": 35960
+      "sha256": "a97b2da79b688894ea753bb8415b590a91a4b97320356e710e658e24f05eb866",
+      "bytes": 36782
     },
     "tools.js": {
       "sha256": "f03a19e88cafc3ba8db2b2537610b6b37442872b5e80c3232af934da29bd3129",

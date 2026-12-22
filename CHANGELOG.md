@@ -2,6 +2,7 @@
 
 ## Hosted web release 13 · 2026-12-22
 
+- The fourth build removes the fixed 10,000-record cutoff on the hosted workbench and metadata inspector. Navigate large files by record number or exact ID. The estimated workbench index budget is 256 MiB and a complete inspection report can be up to 128 MiB. The file queue and checksum lists also accept more than 10,000 entries within available resources and the 4 MiB list size limit.
 - The third build keeps mobile section headings visible after navigating in landscape Safari. A new tap, scroll or key cancels the adjustment.
 - The second build removes the fixed 8 GiB source cutoff for the web workbench and workspace files. Exact byte offsets and available resources still constrain file size. The standalone edition is unchanged.
 - Space file offsets according to source size and store full block checksums compactly. Reject incomplete workspace reads and writes.

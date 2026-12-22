@@ -22,7 +22,7 @@ Release 12 of the web edition added a **Sequence tools** page (FASTA and FASTQ s
 
 | Feature | Hosted web edition | GitHub release |
 | --- | --- | --- |
-| Version | Release 13, build `dnase-web-20261222.3` | Standalone v0.1.0 |
+| Version | Release 13, build `dnase-web-20261222.4` | Standalone v0.1.0 |
 | Workspace and report schema | `0.2.0` | `0.1.0` |
 | Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
 | Opening a workspace | Reads both schemas | Use `0.1.0` files |
@@ -37,7 +37,7 @@ Choose **Calculate checksums** to read every original byte in chunks of up to 2 
 
 The queue is local to this tab. Pause keeps the current position. Stop keeps completed checksums and restarts the unfinished file on the next run. Browser and device limits apply.
 
-On Windows, an earlier build of the hosted file tools was tested locally with a 9 GiB + 113 byte punctuation file in Chromium, WebKit and Firefox. All three SHA-256 results matched an independent disk read. This measures file handling. The hosted workbench reads files in chunks, with up to 10,000 records. Working capacity depends on local resources.
+On Windows, an earlier build of the hosted file tools was tested locally with a 9 GiB + 113 byte punctuation file in Chromium, WebKit and Firefox. All three SHA-256 results matched an independent disk read. This measures file handling. The hosted workbench reads files in chunks. For long collections use **Go to** with a record number or exact ID. The menu and table each display up to 100 records at once.
 
 ## Try it in one minute
 
@@ -72,7 +72,7 @@ Not supported: FASTQ, BAM/CRAM, VCF, GenBank, GFF/BED import, compressed files, 
 
 ## Data handling
 
-**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. Both workbenches accept up to 10,000 records. The standalone edition has an 8 GiB limit. The web edition can index larger files if the browser and device support them. Older versions cannot reopen a workspace whose source exceeds 8 GiB. Keep your original file and export notes separately.
+**On either edition**, the browser reads the file locally. The web host can see ordinary page requests and connection metadata. The standalone edition accepts up to 10,000 records and 8 GiB. The web edition uses a 256 MiB estimated record index budget. The separate read-only inspector accepts metadata reports up to 128 MiB. Browser and device resources may constrain both tools earlier. Older versions cannot reopen a workspace whose source exceeds 8 GiB. Keep your original file and export notes separately.
 
 **On the hosted site**, select **Remember this draft** on a trusted device to keep one unencrypted draft of up to 1 MiB in this browser profile. It stores saved notes, the unfinished label, selection and file checksum. Keep the matching original file. Pausing leaves the stored copy in place. **Remove draft** clears that copy and leaves your open work and downloads intact. Clearing site data can erase the draft.
 

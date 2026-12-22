@@ -26,9 +26,30 @@ function clipLabel(text) {
   return text.slice(0, cut);
 }
 
+const draftRows = new WeakMap();
+
 export function makeDraft({index, items, current, example, label: unfinished, range}) {
   const label = clipLabel(unfinished);
-  const positions = new Map(index.records.map((item, i) => [item.id, i]));
+  // Keep positions for annotated IDs only. Empty drafts need no scan.
+  // Keep the last save's lookups for this index only. Recheck the row
+  // before reuse and drop positions for notes that have since been removed.
+  const previous = draftRows.get(index.records);
+  const positions = new Map();
+  let missing = 0;
+  for (const { recordId } of items) {
+    if (positions.has(recordId)) continue;
+    const saved = previous?.get(recordId);
+    if (saved !== undefined && index.records[saved]?.id === recordId) positions.set(recordId, saved);
+    else { positions.set(recordId, undefined); missing++; }
+  }
+  for (let row = 0; missing && row < index.records.length; row++) {
+    const id = index.records[row].id;
+    if (positions.has(id) && positions.get(id) === undefined) {
+      positions.set(id, row);
+      missing--;
+    }
+  }
+  draftRows.set(index.records, positions);
   // strand is left out of the stored note when the annotation has none.
   const notes = items.map(({id, recordId, start, end, label, strand}) =>
     ({id, row: positions.get(recordId), start, end, label, strand}));
@@ -41,17 +62,19 @@ export function makeDraft({index, items, current, example, label: unfinished, ra
   return json;
 }
 
+// A row must be a valid array index. Only the matching file establishes
+// the actual bounds. recoverNotes checks each row again before restoring.
 export function readDraft(json) {
   if (typeof json !== 'string' || json.length > MAX_BYTES || new TextEncoder().encode(json).byteLength > MAX_BYTES) fail(damaged);
   let entry;
   try { entry = JSON.parse(json); } catch { fail(damaged); }
   if (entry?.version !== 1 || !digest(entry.hash) || typeof entry.example !== 'boolean' ||
-    !safeNumber(entry.current, 0, 9999) || !Array.isArray(entry.range) || entry.range.length !== 2 ||
+    !safeNumber(entry.current, 0, 0xffff_fffe) || !Array.isArray(entry.range) || entry.range.length !== 2 ||
     !entry.range.every(x => safeNumber(x, 1, Number.MAX_SAFE_INTEGER)) || entry.range[0] > entry.range[1] ||
     // Unfinished text must stay editable. Committed labels still require 160 UTF-8 bytes.
     typeof entry.label !== 'string' || entry.label.length > MAX_DRAFT_LABEL || !Array.isArray(entry.notes) ||
     entry.notes.length > 1000 || entry.notes.some(note =>
-      !safeNumber(note?.row, 0, 9999) || !validText(note.id, 128) || !validText(note.label, 160) ||
+      !safeNumber(note?.row, 0, 0xffff_fffe) || !validText(note.id, 128) || !validText(note.label, 160) ||
       ![undefined, '+', '-'].includes(note.strand) ||
       !safeNumber(note.start, 1, Number.MAX_SAFE_INTEGER) || !safeNumber(note.end, note.start, Number.MAX_SAFE_INTEGER)) ||
     new Set(entry.notes.map(n => n.id)).size !== entry.notes.length) fail(damaged);

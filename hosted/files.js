@@ -123,28 +123,41 @@ $('closePreview').onclick=()=>{hideSample();focus(opener?.isConnected&&!opener.d
 let entries=[],page=0,job=null,run=null,selection=0,compareId=0;
 const perPage=12;
 const busy=()=>!!run;
+// Rows are paginated. Keep the summary incremental too, so checking N
+// files never rescans N rows every time a worker finishes.
+let bytes=0n,checked=0,errors=0;
+const copies=new Map();
+function account(entry,delta){
+  if(entry.error)errors+=delta;
+  if(!entry.digest)return;
+  checked+=delta;
+  const key=entry.digest+':'+entry.file.size;
+  const left=(copies.get(key)||0)+delta;
+  if(left)copies.set(key,left);
+  else copies.delete(key);
+}
 function invalidate(){
   ++selection;++compareId;
   $('result').replaceChildren();show('result',false);$('digest').value='';
   $('activeFile').textContent=$('rate').textContent='';
   show('activity',false);
+  $('fileNumber').value='';
+  clearNumberError();
 }
 function update(){
   const available=entries.length>0;
-  const ready=available&&!busy()&&entries.every(e=>!!e.digest);
+  const ready=available&&!busy()&&checked===entries.length;
   for(const id of ['choose','demo'])$(id).disabled=busy();
   $('start').disabled=!available||busy()||ready;
-  $('start').textContent=entries.some(e=>e.error)?'Retry unfinished files':'Calculate checksums';
+  $('start').textContent=errors?'Retry unfinished files':'Calculate checksums';
   $('clear').disabled=!available||busy();
   for(const id of ['loadList','saveList','saveSums','names'])$(id).disabled=!ready;
   $('compare').disabled=$('digest').disabled=!ready||entries.length!==1;
   for(const id of ['pause','stop','activity'])show(id,busy());
-  const done=entries.filter(e=>e.digest);
-  const repeats=done.length-new Set(done.map(e=>e.digest+':'+e.file.size)).size;
-  const bytes=entries.reduce((sum,e)=>sum+BigInt(e.file.size),0n);
+  const repeats=checked-copies.size;
   $('total').textContent=available?count(entries.length)+' selected · '+(bytes>BigInt(Number.MAX_SAFE_INTEGER)?count(bytes)+' bytes':size(Number(bytes))):'No files selected';
   $('summary').textContent=available?
-    count(done.length)+' of '+count(entries.length)+' checked. '+(repeats?count(repeats)+' duplicate '+(repeats===1?'copy. ':'copies. '):'')+
+    count(checked)+' of '+count(entries.length)+' checked. '+(repeats?count(repeats)+' duplicate '+(repeats===1?'copy. ':'copies. '):'')+
     (ready?'Save a list or compare your files below.':busy()?'Keep this tab open until the check finishes.':'Choose Calculate checksums to check unfinished files.'):
     'Preview a small part immediately or calculate a SHA-256 checksum by reading the entire file in chunks.';
   page=Math.max(0,Math.min(page,Math.ceil(entries.length/perPage)-1));
@@ -159,7 +172,7 @@ function render(){
     const file=entry.file,index=i+page*perPage;
     const li=el('li'),info=el('div'),buttons=el('div');
     info.className='description';buttons.className='controls';
-    const sizeLabel=el('div',count(file.size)+' bytes · '+(entry.digest?'SHA-256':entry.error|| (job?.entry===entry?'Reading':'Ready')));
+    const sizeLabel=el('div',count(file.size)+' bytes · '+(entry.digest?'SHA-256':job?.entry===entry?'Reading':entry.error||'Ready'));
     sizeLabel.className='size';
     info.append(el('bdi',readable(file.name)),sizeLabel);
     if(entry.digest)info.append(el('code',entry.digest));
@@ -192,6 +205,8 @@ function render(){
     }).disabled=busy();
     action('Remove',()=>{
       if(busy())return;
+      if(entries[index]!==entry)return;
+      account(entry,-1);bytes-=BigInt(file.size);
       entries.splice(index,1);clearViews();invalidate();render();
       status('File removed from this tab. The original is unchanged.');
       focus($('list').querySelector('button')||$('choose'));
@@ -201,17 +216,45 @@ function render(){
 }
 $('prev').onclick=()=>{--page;render();focus($('list').querySelector('button'));};
 $('next').onclick=()=>{++page;render();focus($('list').querySelector('button'));};
+function clearNumberError(){
+  $('fileNumber').removeAttribute('aria-invalid');
+  $('numberError').textContent='';
+}
+$('fileNumber').oninput=clearNumberError;
+$('jumpFile').onclick=()=>{
+  const field=$('fileNumber'),raw=field.value.trim(),number=Number(raw);
+  if(!/^[0-9]+$/.test(raw)||!Number.isSafeInteger(number)||number<1||number>entries.length){
+    field.setAttribute('aria-invalid','true');
+    $('numberError').textContent='Enter a file number from 1 to '+count(entries.length)+'.';
+    focus(field);
+    return;
+  }
+  clearNumberError();
+  page=Math.floor((number-1)/perPage);render();
+  focus($('list').querySelectorAll('li')[(number-1)%perPage].querySelector('button'));
+};
+$('fileNumber').onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('jumpFile').click();}
+};
 function add(files){
   if(busy()){status('Finish or stop the current check before adding files.',true);return;}
   if(!files.length)return;
-  if(files.length+entries.length>10000){status('Choose up to 10,000 files per batch. No files were added.',true);return;}
-  const next=Array.from(files);
-  if(next.some(f=>!(f instanceof File)||!Number.isSafeInteger(f.size)||f.size<0)){
-    status('This browser cannot read the exact file size. No files were added.',true);return;
+  if(files.length>0xffffffff-entries.length){
+    status('This browser cannot hold this many files. Choose a smaller batch. No files were added.',true);return;
+  }
+  const next=[];
+  let added=0n;
+  for(const file of files){
+    if(!(file instanceof File)||!Number.isSafeInteger(file.size)||file.size<0){
+      status('This browser cannot read the exact file size. No files were added.',true);return;
+    }
+    next.push({file});added+=BigInt(file.size);
   }
   clearViews();invalidate();
   page=Math.floor(entries.length/perPage);
-  entries.push(...next.map(file=>({file})));
+  if(!entries.length)entries=next;
+  else for(const entry of next)entries.push(entry);
+  bytes+=added;
   render();status('Files selected. Browse any byte position or choose Sample for a text or table preview.');
 }
 $('choose').onclick=()=>$('picked').click();
@@ -225,6 +268,8 @@ $('repick').onchange=e=>{
   if(!(file instanceof File)||!Number.isSafeInteger(file.size)||file.size<0){
     status('This browser cannot read the exact file size. The file was not replaced.',true);return;
   }
+  account(entries[index],-1);
+  bytes+=BigInt(file.size)-BigInt(entries[index].file.size);
   entries[index]={file};
   clearViews();invalidate();render();
   status('File '+count(index+1)+' selected again: '+readable(file.name)+', '+count(file.size)+' bytes. Choose '+$('start').textContent+' to check it.');
@@ -241,12 +286,15 @@ $('dropzone').ondragover=()=>{$('dropzone').classList.add('dragging');};
 $('dropzone').ondragleave=()=>$('dropzone').classList.remove('dragging');
 $('dropzone').ondrop=e=>{
   e.preventDefault();$('dropzone').classList.remove('dragging');
-  if([...e.dataTransfer.items].some(i=>i.webkitGetAsEntry?.()?.isDirectory)){status('Choose individual files instead of folders.',true);return;}
+  for(const item of e.dataTransfer.items)if(item.webkitGetAsEntry?.()?.isDirectory){
+    status('Choose individual files instead of folders.',true);return;
+  }
   add(e.dataTransfer.files);
 };
 $('clear').onclick=()=>{
   if(busy())return;
-  entries=[];page=0;clearViews();invalidate();$('names').checked=false;
+  entries=[];page=0;replacing=null;bytes=0n;checked=errors=0;copies.clear();
+  clearViews();invalidate();$('names').checked=false;
   $('rate').textContent=$('activeFile').textContent='';
   render();status('Cleared from this tab. Files and downloads are unchanged.');$('choose').focus();
 };
@@ -276,30 +324,33 @@ function runFile(){
   if(!run)return;
   const entry=run.items[run.index++];
   if(!entry){
-    const failed=entries.filter(e=>!e.digest).length;
+    const failed=entries.length-checked;
     endRun(failed?count(failed)+' unfinished. A file that changed, moved or was deleted after you selected it cannot be read from the old selection. Choose Select again in its row or remove it, then choose Retry unfinished files.':'All checksums are ready. Save the list or compare it with a trusted copy.',!!failed);
     return;
   }
   const active={entry,worker:null,paused:false,bytes:0,t0:performance.now(),pauseMs:0};
-  job=active;entry.error='';
+  job=active;
   const current=run;
   $('activeFile').textContent='File '+count(current.index)+' of '+count(current.items.length)+' · '+readable(entry.file.name);
   $('rate').textContent='Starting…';
   $('pause').textContent='Pause';$('pause').disabled=false;
   show('progress',true);$('progress').value=0;
-  if(current.index===1||current.index%10===0||performance.now()-current.last>500){
+  if(current.index===1||performance.now()-current.last>500){
     current.last=performance.now();
-    render();
+    if(current.index===1||!$('list').contains(document.activeElement))render();
+    else update();
   }
   const finish=(success,digest,reason)=>{
     if(job!==active||run!==current)return;
-    if(success)entry.digest=digest;
+    account(entry,-1);
+    if(success){entry.digest=digest;entry.error='';}
     else{
       entry.tries=(entry.tries||0)+1;
       entry.error=reason==='missing'?'Not found. It was moved, renamed or deleted after you selected it. Select it again.':
         reason==='changed'?'Unreadable. It changed after you selected it, or access to it was lost. Select it again.':
         entry.tries>1?'Still unreadable. Select it again or remove it.':'Reading failed. Retry, or select it again.';
     }
+    account(entry,1);
     release();
     // Only first failures count. A file that already failed stays marked and never ends a retry early.
     if(!success&&entry.tries===1&&++current.errors>=3){endRun('Stopped after three files could not be read. Check that their drive or folder is still available. Choose Select again in each unreadable row or remove it, then choose Retry unfinished files.',true);return;}
@@ -360,7 +411,9 @@ $('pause').onclick=()=>{
 };
 $('stop').onclick=()=>{if(run)endRun('Stopped. Completed checksums remain. Restart to check unfinished files from the beginning.');};
 window.addEventListener('beforeunload',event=>{if(busy()){event.preventDefault();event.returnValue='';}});
-const entriesForList=()=>entries.map(({file,digest})=>({size:file.size,name:file.name,digest}));
+function* entriesForList(){
+  for(const {file,digest} of entries)yield {size:file.size,name:file.name,digest};
+}
 function report(text,error=false){
   message('result',text,error);focus($('result'));
 }
@@ -434,7 +487,9 @@ $('saveList').onclick=()=>{
   try{
     download(encodeList(entriesForList(),$('names').checked),'application/json','dnase-checksums-'+stamp()+'.json');
     report('Download requested '+($('names').checked?'with':'without')+' filenames. Confirm it was saved and choose the downloaded list to check it.');
-  }catch{report('Could not create the list. Try excluding names or saving a smaller batch.',true);}
+  }catch(error){report(error.code==='size'?
+    'The JSON list would exceed 4 MiB. Exclude filenames or use a smaller batch.':
+    'Could not create the list. Try excluding names or saving a smaller batch.',true);}
 };
 $('saveSums').onclick=()=>{
   if($('saveSums').disabled)return;
@@ -442,7 +497,7 @@ $('saveSums').onclick=()=>{
   try{
     const list=entriesForList();
     download(encodeSums(list),'text/plain;charset=utf-8','SHA256SUMS-'+stamp()+'.txt');
-    const repeats=list.length-new Set(list.map(e=>e.name)).size;
+    const repeats=entries.length-new Set(entries.map(e=>e.file.name)).size;
     report('SHA256SUMS download requested. It contains the filenames. To check copies, run sha256sum -c on it from the folder that holds them.'+
       (repeats?' '+count(repeats)+' of the filenames '+(repeats===1?'repeats':'repeat')+' an earlier one. sha256sum finds files by name, so keep files that share a name in separate folders with separate lists.':''));
   }catch{report('Could not create the SHA256SUMS file. A filename is not valid Unicode text, or the list would exceed 4 MiB. Try a smaller batch or the JSON list.',true);}

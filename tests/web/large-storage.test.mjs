@@ -25,7 +25,9 @@ test('over 8 GiB, reading starts in bounded chunks and a short read is refused',
   }
   const ceiling = JSON.parse(siteText('release.json')).inputCeiling;
   assert.equal(ceiling.bytes, F.FASTA_LIMITS.maxBytes);
-  assert.equal(ceiling.records, F.FASTA_LIMITS.maxRecords);
+  assert.equal(ceiling.records, null);
+  assert.equal(ceiling.recordIndexBudget, F.FASTA_LIMITS.recordIndexBudget);
+  assert.equal(ceiling.recordIndexBudget, 256 * 1024 ** 2);
 });
 
 test('workspace parsing preserves a large source as a view without reading its contents', async () => {
@@ -115,4 +117,42 @@ test('activity from the reader does not appear as progress or resolve an active 
     assert.equal(await job,'done');
     assert.deepEqual(events,[]);
   } finally {channel.close();}
+});
+
+test('large draft positions survive a second save and stale rows never restore', async () => {
+  const {makeDraft, readDraft, recoverNotes} = await import(new URL('device-draft.js', distURL));
+  let gets = 0;
+  const records = Array.from({length: 12_345}, (_,i) => ({get id() { gets++; return 'ID'+i; }, length:1}));
+  const index = {records, sha256:'1'.repeat(64)};
+  const current = records.length - 1;
+  const state = {index,items:[{id:'a',recordId:'ID'+current,start:1,end:1,label:'test'}],
+    current, range:[1,1], label:'', example:false};
+  const saved = readDraft(makeDraft(state));
+  assert.equal(saved.current, current);
+  assert.equal(saved.notes[0].row, current);
+  assert.deepEqual(recoverNotes(saved, index), state.items);
+  gets = 0;
+  assert.deepEqual(readDraft(makeDraft({...state,label:'next'})).notes, saved.notes);
+  assert.ok(gets < 10, 'a label edit should reuse the known row');
+  const swapped = {records:[...records].reverse(), sha256:index.sha256};
+  assert.equal(readDraft(makeDraft({...state,index:swapped})).notes[0].row, 0);
+  assert.throws(() => recoverNotes(saved, {...index, records:records.slice(0,-1)}), /draft cannot be read/);
+  assert.throws(() => recoverNotes({...saved, current:0}, {...index, records:records.slice(0,-1)}), /draft cannot be read/);
+  assert.throws(() => recoverNotes(saved, {...index, sha256:'2'.repeat(64)}), /does not match/);
+  for (const invalid of [-1, 0xffff_ffff, 0.5, null, '10000']) {
+    assert.throws(() => readDraft(JSON.stringify({...saved,current:invalid})), /draft cannot be read/);
+    assert.throws(() => readDraft(JSON.stringify({...saved,notes:[{...saved.notes[0],row:invalid}]})), /draft cannot be read/);
+  }
+});
+
+test('the workbench retains distant records, detects a late duplicate and refuses a truncated import', async () => {
+  const fixture = Array.from({length:10003}, (_,i) => '>label'+i+'\nN\n').join('');
+  const index = await F.indexFasta(new Blob([fixture]));
+  assert.equal(index.records.length,10003);
+  assert.equal(index.sha256,createHash('sha256').update(fixture).digest('hex'));
+  const note = {id:'m',recordId:'label10002',start:1,end:1,label:'review'};
+  assert.equal(new W.History([note],index.records).items[0].recordId, note.recordId);
+  assert.throws(() => new W.History([note],index.records.slice(0,-1)), /unknown/);
+  await assert.rejects(F.indexFasta(new Blob([fixture,'>label1\nN\n'])), /Duplicate identifier/);
+  await assert.rejects(F.indexFasta(new Blob([fixture,'>incomplete'])), /empty sequence/);
 });

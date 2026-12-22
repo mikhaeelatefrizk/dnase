@@ -4,7 +4,7 @@ const count = n => n.toLocaleString('en-US');
 function save(name, mime, text) {
   const link = document.createElement('a');
   link.download = name;
-  link.href = URL.createObjectURL(new Blob([text], { type: mime }));
+  link.href = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type: mime }));
   document.body.append(link);
   link.click();
   link.remove();
@@ -80,18 +80,37 @@ function task(kind, start, finish, dispose) {
   return { run, clear };
 }
 
+let detachInspector;
 function showRecords(report) {
-  const { records, features, issues, problemsDropped } = report;
-  const total = issues.length + problemsDropped;
-  $('inspectSummary').textContent = count(records.length) + (records.length === 1 ? ' record' : ' records') +
+  const { records, features, issues, problemsDropped, reportFile, pageOffsets } = report;
+  // Keep supporting complete, in-memory reports from an earlier cached worker.
+  const length = report.recordCount ?? records.length;
+  const per = 25, pages = Math.ceil(length / per);
+  if (!Number.isSafeInteger(length) || length < 1 ||
+      (reportFile ? !(reportFile instanceof Blob) || pageOffsets?.length !== 2 * pages : records.length !== length)) {
+    throw new Error('Missing inspection data.');
+  }
+  const total = (report.issueCount ?? issues.length) + problemsDropped;
+  $('inspectSummary').textContent = count(length) + (length === 1 ? ' record' : ' records') +
     ' · ' + count(features) + ' features · ' + (total === 0 ? 'No structural issues found' :
     count(total) + (total === 1 ? ' issue' : ' issues') + (total > 20 ? ' (first 20 shown)' : '')) +
     (problemsDropped ? '. ' + count(problemsDropped) + ' additional issues omitted from the download.' : '');
-  const per = 25;
-  let page = 0;
-  function render() {
-    const begin = page * per;
-    const rows = records.slice(begin, begin + per).map(item => {
+  const table = $('inspectTable'), range = $('inspectRange'), field = $('inspectPage');
+  const prev = $('inspectPrev'), next = $('inspectNext'), first = $('inspectFirst'), last = $('inspectLast');
+  const go = $('inspectGo');
+  $('inspectPager').hidden = pages < 2;
+  $('inspectJump').hidden = pages < 3;
+  $('inspectPages').textContent = 'of ' + count(pages);
+  field.max = String(pages);
+  let page = 0, pending = null, timer;
+  function describe() {
+    return 'Showing ' + count(page * per + 1) + '–' + count(Math.min(length, (page + 1) * per)) + ' of ' + count(length);
+  }
+  function render(index, items, trigger) {
+    const begin = index * per;
+    if (!Array.isArray(items) || items.length !== Math.min(per, length - begin) ||
+        items.some((item, i) => item.record !== begin + i + 1)) throw new Error('Missing page rows.');
+    const rows = items.map(item => {
       const row = document.createElement('tr');
       for (const value of [item.record, item.id, item.declared, item.read, item.unit, item.features, item.complete ? 'Present' : 'Missing']) {
         const cell = document.createElement('td');
@@ -100,26 +119,91 @@ function showRecords(report) {
       }
       return row;
     });
+    const restore = trigger && document.activeElement === trigger;
+    page = index;
     $('inspectRows').replaceChildren(...rows);
-    $('inspectRange').textContent = 'Showing ' + count(begin + 1) + '–' + count(begin + rows.length) + ' of ' + count(records.length);
-    $('inspectPrev').disabled = !page;
-    $('inspectNext').disabled = begin + per >= records.length;
-    $('inspectPager').hidden = records.length <= per;
+    table.scrollTop = table.scrollLeft = 0;
+    range.textContent = describe();
+    field.value = String(page + 1);
+    first.disabled = prev.disabled = page === 0;
+    last.disabled = next.disabled = page === pages - 1;
+    if (restore && trigger.disabled) (page ? prev : next).focus();
   }
-  $('inspectNext').onclick = () => { page++; render(); if ($('inspectNext').disabled) $('inspectPrev').focus(); };
-  $('inspectPrev').onclick = () => { page--; render(); if (!page) $('inspectNext').focus(); };
-  render();
+  function stopRead() {
+    clearTimeout(timer);
+    table.removeAttribute('aria-busy');
+    if (pending) {
+      pending.onload = pending.onerror = pending.onabort = null;
+      pending.abort();
+      pending = null;
+    }
+  }
+  function failed() {
+    stopRead();
+    field.value = String(page + 1);
+    range.textContent = 'Unable to read that page. ' + describe() + '. Try again or reopen the file.';
+  }
+  function visit(index, trigger) {
+    if (pending || index < 0 || index >= pages) return;
+    if (!index || !reportFile) {
+      render(index, records.slice(index * per, (index + 1) * per), trigger);
+      return;
+    }
+    const start = pageOffsets[index * 2], end = pageOffsets[index * 2 + 1];
+    if (end <= start || end > reportFile.size || end - start > 128 * 1024) { failed(); return; }
+    table.setAttribute('aria-busy', 'true');
+    range.textContent = 'Loading page ' + count(index + 1) + '…';
+    try {
+      const reader = pending = new FileReader();
+      reader.onload = () => {
+        if (pending !== reader) return;
+        try {
+          const rows = JSON.parse('[' + reader.result + ']');
+          stopRead();
+          render(index, rows, trigger);
+        } catch { failed(); }
+      };
+      reader.onerror = reader.onabort = () => { if (pending === reader) failed(); };
+      timer = setTimeout(failed, 30000);
+      reader.readAsText(reportFile.slice(start, end), 'utf-8');
+    } catch { failed(); }
+  }
+  first.onclick = () => visit(0, first);
+  last.onclick = () => visit(pages - 1, last);
+  next.onclick = () => visit(page + 1, next);
+  prev.onclick = () => visit(page - 1, prev);
+  function jump(trigger) {
+    if (field.reportValidity()) visit(field.valueAsNumber - 1, trigger);
+  }
+  go.onclick = () => jump(go);
+  field.onkeydown = event => {
+    if (event.key === 'Enter') { event.preventDefault(); jump(field); }
+  };
+  detachInspector = () => {
+    stopRead();
+    first.onclick = last.onclick = prev.onclick = next.onclick = go.onclick = field.onkeydown = null;
+    field.value = '';
+    $('inspectPages').textContent = '';
+  };
+  render(0, records.slice(0, per));
   $('inspectIssues').replaceChildren(...issues.slice(0, 20).map(item => {
     const li = document.createElement('li');
     li.textContent = [item.severity, item.record && 'record ' + item.record, item.line && 'line ' + item.line, item.message].filter(Boolean).join(' · ');
     return li;
   }));
-  $('inspectSave').onclick = () => save('dnase-records.json', 'application/json', JSON.stringify({ build: BUILD, ...report }, null, 2) + '\n');
+  $('inspectSave').onclick = () => {
+    try {
+      save('dnase-records.json', 'application/json', reportFile ?? JSON.stringify({ build: BUILD, ...report }, null, 2) + '\n');
+    } catch {
+      $('inspectStatus').textContent = 'Unable to download the report. Check available storage and try again.';
+    }
+  };
   $('inspectClear').hidden = false;
 }
 const inspector = task('inspect', [$('inspectChoose'), $('inspectSample')], showRecords, () => {
   $('inspectClear').hidden = true;
-  $('inspectNext').onclick = $('inspectPrev').onclick = null;
+  detachInspector?.();
+  detachInspector = null;
   for (const part of ['Rows', 'Range', 'Summary', 'Issues']) $('inspect' + part).replaceChildren();
 });
 $('inspectChoose').onclick = () => $('inspectFile').click();

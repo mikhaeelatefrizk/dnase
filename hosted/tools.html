@@ -245,7 +245,7 @@
   <section id="inspect" tabindex="-1" aria-labelledby="inspectTitle">
     <h2 id="inspectTitle">Inspect GenBank records</h2>
     <p>Check a plain GenBank file for incomplete records, length differences and formatting issues. Your browser reads one record at a time.</p>
-    <p class="hint">Up to 10,000 records. See the <a data-theme-link href="./guide.html#tools">guide</a> for limits on annotation size. Decompress a copy of any compressed files first.</p>
+    <p class="hint">The full JSON report can be up to 128 MiB. The number of records that fit depends on their details. See the <a data-theme-link href="./guide.html#tools">guide</a> for annotation limits. Decompress a copy of any compressed files first.</p>
     <div class="controls row">
       <button type="button" class="solid" id="inspectChoose" disabled>Choose GenBank file</button>
       <input type="file" id="inspectFile" hidden aria-label="Choose a GenBank file">
@@ -257,17 +257,25 @@
     <div class="inspection" id="inspectReport" hidden>
       <h3 id="inspectHeading" tabindex="-1">File report</h3>
       <p id="inspectSummary"></p>
-      <div class="inspect-table" role="region" tabindex="0" aria-label="GenBank record details">
+      <div class="inspect-table" id="inspectTable" role="region" tabindex="0" aria-label="GenBank record details" aria-describedby="inspectRange">
         <table><thead><tr><th scope="col">Record</th><th scope="col">ID</th><th scope="col">Declared</th><th scope="col">Read</th><th scope="col">Unit</th><th scope="col">Features</th><th scope="col">Closing marker</th></tr></thead>
           <tbody id="inspectRows"></tbody></table>
       </div>
       <p id="inspectRange" class="hint" role="status"></p>
-      <div class="controls" id="inspectPager" hidden>
-        <button type="button" id="inspectPrev">Previous records</button>
-        <button type="button" id="inspectNext">Next records</button>
+      <div id="inspectPager" role="group" aria-label="Record pages" hidden>
+        <div class="controls">
+          <button type="button" id="inspectPrev" aria-controls="inspectTable">Previous records</button>
+          <button type="button" id="inspectNext" aria-controls="inspectTable">Next records</button>
+        </div>
+        <div class="controls" id="inspectJump" hidden>
+          <button type="button" id="inspectFirst" aria-controls="inspectTable">First page</button>
+          <button type="button" id="inspectLast" aria-controls="inspectTable">Last page</button>
+          <label for="inspectPage">Page <input id="inspectPage" type="number" inputmode="numeric" autocomplete="off" min="1" step="1" required> <span id="inspectPages"></span></label>
+          <button type="button" id="inspectGo" aria-controls="inspectTable">Go to page</button>
+        </div>
       </div>
       <ol id="inspectIssues"></ol>
-      <p class="hint">The JSON report contains record identifiers and issue details. Review it before sharing.</p>
+      <p class="hint">The JSON report includes all records and up to 10,000 issues. Review identifiers and issue details before sharing.</p>
       <button type="button" id="inspectSave">Download report</button>
     </div>
   </section>
