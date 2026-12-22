@@ -378,8 +378,8 @@ test('LF-4: BSD and "sha256sum --tag" lines are accepted, with GNU escaping', ()
 });
 test('LF-4: each reason a list is refused gets its own message', () => {
   const explain = text => { try { L.decodeList(text); } catch (error) { return L.explainListError(error); } throw new Error('accepted'); };
-  const many = explain((A + '  f\n').repeat(10001));
-  assert.match(many, /more than 10,000 entries/);
+  const empty = explain('# only a comment\n');
+  assert.match(empty, /^This file is not a SHA-256 checksum list/);
   const large = explain(A + '  ' + 'n'.repeat(4 * 1024 * 1024) + '\n');
   assert.match(large, /larger than 4 MiB/);
   const md5 = explain(A + '  ok.txt\nd41d8cd98f00b204e9800998ecf8427e  x.txt\n');
@@ -390,9 +390,8 @@ test('LF-4: each reason a list is refused gets its own message', () => {
   assert.match(explain('MD5 (x.txt) = d41d8cd98f00b204e9800998ecf8427e\n'), /^Line 1 is not a SHA-256 checksum line\. It is labelled MD5\. Only SHA-256 is supported\./);
   assert.match(explain('# note\n\n' + A + 'one-space.txt\n'), /^Line 3 is not a SHA-256 checksum line/);
   assert.match(explain('{"version":2}'), /starts like JSON but is not a DNAse checksum list/);
-  assert.match(explain('# only a comment\n'), /^This file is not a SHA-256 checksum list/);
   assert.doesNotMatch(explain('secret-name.txt is here\n'), /secret-name/, 'list content is never echoed');
-  const all = new Set([many, large, md5, explain('{"version":2}')]);
+  const all = new Set([empty, large, md5, explain('{"version":2}')]);
   assert.equal(all.size, 4, 'the messages differ');
   assert.match(L.explainListError(new Error('other')), /^Could not read this list\./);
 });
@@ -519,6 +518,73 @@ test('LF-3: retry reads unread files first and repeated failures of the same sel
   assert.match($('status').textContent, /^3 unfinished\./);
   assert.match($('summary').textContent, /^2 of 5 checked/);
 });
+test('file queue: checks 10,001 inert files, jumps to the last row and exports anonymous JSON', async t => {
+  const page = await filesPage(t), { $ } = page;
+  // The real queue and list code run against inert files and disposable worker replies.
+  let sizeReads = 0;
+  class InertFile extends File { get size() { sizeReads++; return 1; } }
+  const first = new InertFile(['.'], 'private-queue-name.txt');
+  const files = Array(10000).fill(first);
+  files.push(new InertFile(['.'], 'last.txt'));
+  page.pick(files);
+  assert.match($('total').textContent, /^10,001 selected/);
+  assert.equal($('list').querySelectorAll('li').length, 12);
+  assert.equal($('position').textContent, 'Page 1 of 834');
+  $('fileNumber').value = '10002';
+  $('jumpFile').click();
+  sameNode(page.doc.activeElement, $('fileNumber'));
+  assert.equal($('fileNumber').getAttribute('aria-invalid'), 'true');
+  assert.match($('numberError').textContent, /1 to 10,001/);
+  $('fileNumber').value = '10001';
+  $('fileNumber').dispatch('keydown', { key:'Enter' });
+  assert.equal($('numberError').textContent, '');
+  assert.equal($('position').textContent, 'Page 834 of 834');
+  sameNode(page.doc.activeElement, page.rowButton(4,'Browse bytes'));
+  assert.match(page.doc.activeElement.getAttribute('aria-label'), /file 10001, last\.txt$/);
+  // Reject the entire addition. The first valid item must not slip through.
+  page.pick([first, {size:-1}]);
+  assert.match($('status').textContent, /No files were added/);
+  $('start').click();
+  for (let i=0; i<files.length; i++) {
+    const checker = page.FakeWorker.all.at(-1);
+    assert.equal(checker.dead, false);
+    assert.equal(checker.sent[0].file, files[i]);
+    checker.onmessage({ data:{ type:'done', bytes:1, total:1, digest:A } });
+    page.tick(1);
+  }
+  assert.match($('summary').textContent, /10,001 of 10,001 checked\. 10,000 duplicate copies/);
+  assert.ok(sizeReads < 20 * files.length, 'summary rescanned the file queue');
+  assert.equal($('saveList').disabled, false);
+  $('saveList').click();
+  const list = page.blobs.at(-1);
+  const text = await list.text();
+  assert.equal(L.decodeList(text).length, files.length);
+  assert.doesNotMatch(text, /private-queue-name|last\.txt/);
+  await $('expectedList').onchange({target:{files:[fileOf(text, 'saved.json')],value:''}});
+  assert.match($('result').textContent, /Exact match\. 10,001 of 10,001/);
+  page.rowButton(4,'Remove').click();
+  assert.match($('summary').textContent, /10,000 of 10,000 checked\. 9,999 duplicate copies/);
+  assert.equal($('result').hidden, true);
+  $('clear').click();
+  assert.equal($('total').textContent, 'No files selected');
+  assert.equal($('fileNumber').value, '');
+  page.pick([first]);
+  $('start').click();
+  page.answer({type:'done',digest:A});
+  assert.match($('summary').textContent, /^1 of 1 checked\. Save a list/);
+});
+test('file queue: a second batch never spreads all file entries into a single call', async t => {
+  const page = await filesPage(t), { $ } = page;
+  const item = fileOf('', 'empty.txt');
+  page.pick([item]);
+  page.pick(Array(150000).fill(item));
+  assert.match($('total').textContent, /^150,001 selected · 0 bytes/);
+  $('fileNumber').value = '150001';
+  $('jumpFile').click();
+  assert.equal($('list').querySelectorAll('li').length, 1);
+  sameNode(page.doc.activeElement, page.rowButton(0,'Browse bytes'));
+  $('clear').click();
+});
 test('A11Y-2: closing Sample after the rows were rebuilt puts focus on the same row button', async t => {
   const page = await filesPage(t), { $ } = page;
   page.pick([fileOf('a,b\n1,2\n', 'table.csv')]);
@@ -622,7 +688,7 @@ test('LF-4: the page shows the specific reason a list was refused and accepts BS
   const page = await checked(t, [['kept.fastq', 'kept']]);
   assert.match(await page.load('SHA256 (kept.fastq) = ' + digestOf('kept') + '\n'), /Exact match\. 1 of 1 checksums match/);
   assert.equal(page.$('result').dataset.error, 'no');
-  assert.match(await page.load((A + '  f\n').repeat(10001)), /^This list has more than 10,000 entries\./);
+  assert.match(await page.load((A + '  f\n').repeat(10001)), /Different files\. 0 matched, 10,001 missing, 1 extra\./);
   assert.equal(page.$('result').dataset.error, 'yes');
   assert.match(await page.load('d41d8cd98f00b204e9800998ecf8427e  kept.fastq\n'), /^Line 1 is not a SHA-256 checksum line\. Its hash has 32 characters\./);
   assert.match(await page.load(fileOf(Buffer.alloc(4 * 1024 * 1024 + 1, 0x61), 'big')), /^This list is 4,194,305 bytes\. A checksum list can be up to 4 MiB, which is 4,194,304 bytes\./);

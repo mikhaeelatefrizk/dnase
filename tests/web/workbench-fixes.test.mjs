@@ -1012,7 +1012,7 @@ test('GAP-8 page: the record table has totals and N50, sorts from the keyboard a
 
 test('release 12: the page points other inputs to Sequence tools and names its new address', () => {
   const html = read('index.html');
-  assert.match(html, /<aside class="notice-strip"[\s\S]*?Gzip-compressed files, FASTQ, RNA, protein and files with more than 10,000 records are not opened here\. Use <a class="text-link file-route" data-theme-link href="\.\/tools\.html" target="_blank" rel="noopener noreferrer">Sequence tools<span class="sr-only"> \(opens in a new tab\)<\/span><\/a>/);
+  assert.match(html, /<aside class="notice-strip"[\s\S]*?Gzip-compressed files, FASTQ, RNA and protein are not opened here\. Use <a class="text-link file-route" data-theme-link href="\.\/tools\.html" target="_blank" rel="noopener noreferrer">Sequence tools<span class="sr-only"> \(opens in a new tab\)<\/span><\/a>/);
   assert.match(html, /<link rel="canonical" href="https:\/\/dnase\.vercel\.app\/">/);
   assert.equal(html.includes('chatgpt.site'), false);
   // The strict policy is unchanged and nothing inline was added.

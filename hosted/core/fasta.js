@@ -3,7 +3,8 @@ import { parseMotif, reverseComplement, wrap } from './seqtools.js';
 
 export const FASTA_LIMITS = Object.freeze({
   maxBytes: Number.MAX_SAFE_INTEGER,
-  maxRecords: 10_000,
+  // Estimate space for record objects and the two copies of the header text.
+  recordIndexBudget: 256 * 1024 * 1024,
   maxHeaderBytes: 8_192,
   maxIdentifierBytes: 128,
   maxRangeBases: 4_096,
@@ -246,6 +247,7 @@ export async function indexFasta(blob, onProgress = () => {}) {
   let pendingCR = false;
   let current = null;
   let recordNumber = 0;
+  let recordIndexBytes = 0;
   const blocks = [];
   const totalBlocks = Math.ceil(blob.size / FASTA_LIMITS.indexChunkBytes);
   const spacing = Math.max(FASTA_LIMITS.checkpointBases, Math.ceil(blob.size / FASTA_LIMITS.checkpointBudget));
@@ -255,8 +257,11 @@ export async function indexFasta(blob, onProgress = () => {}) {
     if (lineKind === 1) {
       if (current) records.push(finishRecord(current, recordNumber));
       recordNumber += 1;
-      if (recordNumber > FASTA_LIMITS.maxRecords) {
-        fail(`FASTA exceeds the ${FASTA_LIMITS.maxRecords}-record limit`, lineStart);
+      // Account for per-record objects, lookup and header text. This is a
+      // working-set estimate, separate from the size of the source on disk.
+      recordIndexBytes += 2048 + 2 * lineLength;
+      if (recordIndexBytes > FASTA_LIMITS.recordIndexBudget) {
+        fail('The estimated record index exceeds 256 MiB. Open a smaller file or use Sequence tools for file statistics', lineStart);
       }
       current = makeRecord(parseHeader(header, lineStart, lineLength, identifiers), spacing);
     }

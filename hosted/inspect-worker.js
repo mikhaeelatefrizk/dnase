@@ -1,6 +1,7 @@
 // A fresh worker owns one read-only request and its memory.
 import { createGenBankReader } from './core/genbank.js';
 import { alignAsync } from './core/align.js';
+import { BUILD } from './core/workspace.js';
 
 const CHUNK = 256 * 1024, CELLS = 100_000_000;
 const fail = message => { throw new Error(message); };
@@ -31,16 +32,79 @@ export async function comparePair({ a, b, alphabet, mode }, progress = () => {})
   return { alphabet, mode, startA, startB, endA, endB, alignedA, alignedB, markup, identities, gaps, score, length };
 }
 
-export async function inspectFile(file, progress = () => {}) {
+// Only the first page and the first 20 issues cross to the UI as objects.
+// UTF-8 byte ranges index the other pages in the actual JSON download. One
+// page holds at most 25 small objects. Combine pages into larger Blob parts
+// to avoid retaining thousands of individual Blobs on phones.
+const PAGE_ROWS = 25;
+export const MAX_REPORT_BYTES = 128 * 1024 * 1024;
+function reportWriter(limit) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_REPORT_BYTES) fail('Invalid report budget.');
+  const encoder = new TextEncoder(), blocks = [], offsets = [];
+  let pending = [], pendingBytes = 0, bytes = 0, page = [], first;
+  function flush() {
+    if (!pending.length) return;
+    blocks.push(new Blob(pending));
+    pending = [];
+    pendingBytes = 0;
+  }
+  function append(text) {
+    const data = encoder.encode(text);
+    if (data.length > limit - bytes) fail('The full JSON report exceeds the ' + limit.toLocaleString('en-US') +
+      '-byte limit. Split the file into smaller parts. No partial report was saved.');
+    pending.push(data);
+    pendingBytes += data.length;
+    bytes += data.length;
+    if (pendingBytes >= CHUNK) flush();
+  }
+  function writePage() {
+    if (!page.length) return;
+    if (offsets.length) append(',');
+    const text = JSON.stringify(page);
+    // Break any reference from a short identifier to the large input chunk.
+    if (!first) first = JSON.parse(text);
+    offsets.push(bytes);
+    append(text.slice(1, -1));
+    offsets.push(bytes);
+    page = [];
+  }
+  append('{"build":' + JSON.stringify(BUILD) + ',"records":[');
+  return {
+    add(row) {
+      page.push(row);
+      if (page.length === PAGE_ROWS) writePage();
+    },
+    finish(totals, problems) {
+      writePage();
+      append('],' + JSON.stringify(totals).slice(1, -1) + ',"issues":[');
+      let issues = [];
+      for (let start = 0; start < problems.length; start += PAGE_ROWS) {
+        const batch = problems.slice(start, start + PAGE_ROWS).map(({ severity, record, line, message }) =>
+          ({ severity, record, line, message: display(message, 512) }));
+        if (!start) issues = batch.slice(0, 20);
+        if (start) append(',');
+        append(JSON.stringify(batch).slice(1, -1));
+      }
+      append(']}\n');
+      flush();
+      const reportFile = new Blob(blocks, { type: 'application/json' });
+      if (reportFile.size !== bytes) fail('Unable to prepare the full report. Try a smaller input.');
+      return { ...totals, records: first, issues, issueCount: problems.length,
+        pageOffsets: Uint32Array.from(offsets), reportFile };
+    }
+  };
+}
+
+export async function inspectFile(file, progress = () => {}, maxReportBytes = MAX_REPORT_BYTES) {
   if (!(file instanceof Blob) || !Number.isSafeInteger(file.size) || !file.size) fail('Choose a non-empty GenBank file.');
-  const records = [];
+  const writer = reportWriter(maxReportBytes);
   let features = 0;
   const reader = createGenBankReader({
     keepSequence: false, keepRecords: false,
-    onRecord(r) {
-      features += r.features.length;
-      records.push({ record: r.index, id: display(r.id, 256), declared: r.locusLength, read: r.length,
-        unit: r.unit, features: r.features.length, complete: r.complete });
+    onMetadata(row) {
+      features += row.features;
+      row.id = display(row.id, 256);
+      writer.add(row);
     }
   });
   const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -57,8 +121,8 @@ export async function inspectFile(file, progress = () => {}) {
     progress(end / file.size);
   }
   const { lines, problems, problemsDropped } = reader.finish();
-  return { records, features, lines, bytes: file.size, problemsDropped,
-    issues: problems.map(({ severity, record, line, message }) => ({ severity, record, line, message: display(message, 512) })) };
+  const report = writer.finish({ features, lines, bytes: file.size, problemsDropped }, problems);
+  return { ...report, recordCount: reader.progress().records };
 }
 
 if (typeof self !== 'undefined' && typeof document === 'undefined') {

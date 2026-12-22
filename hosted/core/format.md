@@ -49,7 +49,7 @@ Line wrapping is arbitrary, including fully unwrapped megabase or gigabase conti
 | Item | Limit |
 | --- | ---: |
 | Plain, uncompressed input | An exact, nonnegative safe-integer byte count, subject to browser and device resources |
-| Records | 10,000 |
+| Record index | 256 MiB estimate across all records, counting 2,048 bytes per entry plus twice its header bytes. This is a guard on estimated index cost. Actual memory use varies. |
 | Complete header line | 8,192 UTF-8 bytes, excluding `LF`/`CRLF` |
 | Identifier | 128 bytes |
 | `readRange()` window | 4,096 bases |

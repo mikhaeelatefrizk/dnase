@@ -127,6 +127,18 @@
             <option value="">No active record</option>
           </select>
         </div>
+        <div class="record-jump" id="recordJump" hidden>
+          <div class="record-jump-controls" role="group" aria-label="Go to a record">
+            <label for="jumpValue">Go to</label>
+            <select id="jumpBy" aria-label="Find a record by">
+              <option value="number">Record number</option>
+              <option value="id">Exact ID</option>
+            </select>
+            <input id="jumpValue" type="text" inputmode="numeric" maxlength="128" placeholder="1" aria-describedby="jumpHint" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <button id="jumpGo" class="button button-quiet" type="button">Go</button>
+          </div>
+          <p class="context-meta" id="jumpHint" role="status"></p>
+        </div>
         <p class="context-meta" id="sampleMeta">Import a file or open the example to begin.</p>
         <p class="context-meta" id="recordDescription" hidden></p>
       </div>
@@ -145,8 +157,8 @@
       <div class="notice-icon" aria-hidden="true">i</div>
       <div class="notice-copy">
         <strong>Before you import</strong>
-        <span>Plain DNA FASTA with up to <b>10,000 records</b> and IUPAC DNA letters only. Files are read in chunks. Capacity depends on this device. Blank lines and spaces at line ends are ignored. Record names must be unique. A <b>.dnase</b> workspace restores the FASTA and annotations. For a quick check, <a class="text-link file-route" data-theme-link href="./files.html" target="_blank" rel="noopener noreferrer">browse bytes and check copies<span class="sr-only"> (opens in a new tab)</span></a>.</span>
-        <span class="tools-route" id="toolsRoute">Gzip-compressed files, FASTQ, RNA, protein and files with more than 10,000 records are not opened here. Use <a class="text-link file-route" data-theme-link href="./tools.html" target="_blank" rel="noopener noreferrer">Sequence tools<span class="sr-only"> (opens in a new tab)</span></a> for those.</span>
+        <span>Plain DNA FASTA with IUPAC DNA letters only. Files are read in chunks. The record index has a 256 MiB estimated memory budget. Capacity depends on this device. Blank lines and spaces at line ends are ignored. Record names must be unique. A <b>.dnase</b> workspace restores the FASTA and annotations. For a quick check, <a class="text-link file-route" data-theme-link href="./files.html" target="_blank" rel="noopener noreferrer">browse bytes and check copies<span class="sr-only"> (opens in a new tab)</span></a>.</span>
+        <span class="tools-route" id="toolsRoute">Gzip-compressed files, FASTQ, RNA and protein are not opened here. Use <a class="text-link file-route" data-theme-link href="./tools.html" target="_blank" rel="noopener noreferrer">Sequence tools<span class="sr-only"> (opens in a new tab)</span></a> for those.</span>
       </div>
       <a class="text-link" data-theme-link href="./guide.html#limits" target="_blank" rel="noopener noreferrer">See limits<span class="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
     </aside>
@@ -415,9 +427,11 @@
         </table>
       </div>
       <div class="pagination records-pager">
+        <button class="button button-quiet" type="button" id="recordsFirst" hidden disabled>First rows</button>
         <button class="button button-quiet" type="button" id="recordsPrev" disabled>Previous rows</button>
         <span id="recordsStatus" role="status"></span>
         <button class="button button-quiet" type="button" id="recordsNext" disabled>Next rows</button>
+        <button class="button button-quiet" type="button" id="recordsLast" hidden disabled>Last rows</button>
       </div>
     </section>
 

@@ -73,8 +73,8 @@ export const VERCEL = {
 };
 
 const PAGES = {
-  '/': 'Sequence workbench. Reads one plain DNA FASTA file in chunks with up to 10,000 records, subject to device resources. Motif search on both strands, interval copy, FASTA download, base counts and translation, annotations with optional strand, BED and GFF3 export and import, a record table with N50 and L50, workspace, report and notes-only export.',
-  '/tools': 'Sequence tools. Read-only GenBank file inspection and pairwise comparison of two supplied sequences on this device. FASTA and FASTQ statistics for files of any size, plain or gzip. Motif positions, dinucleotide counts and CpG observed/expected, k-mers, FASTQ quality, protein FASTA length statistics and amino-acid counts, FASTQ to FASTA, FASTA clean-up and filtering. For a pasted sequence: reverse complement, translation, open reading frames, motif search, restriction sites, GC and GC skew in windows, molecular weight and melting temperature.',
+  '/': 'Sequence workbench. Reads one plain DNA FASTA file in chunks. Jump to a record number or exact ID. The estimated index budget is 256 MiB, subject to device resources. Motif search on both strands, interval copy, FASTA download, base counts and translation, annotations with optional strand, BED and GFF3 export and import, a record table with N50 and L50, workspace, report and notes-only export.',
+  '/tools': 'Sequence tools. Read-only GenBank file inspection with a 128 MiB report budget and pairwise comparison of two supplied sequences on this device. FASTA and FASTQ statistics for files of any size, plain or gzip. Motif positions, dinucleotide counts and CpG observed/expected, k-mers, FASTQ quality, protein FASTA length statistics and amino-acid counts, FASTQ to FASTA, FASTA clean-up and filtering. For a pasted sequence: reverse complement, translation, open reading frames, motif search, restriction sites, GC and GC skew in windows, molecular weight and melting temperature.',
   '/files': 'Large files. Browse the bytes of any file, sample the first 32 KiB as text or a table, with gzip and bgzip decompressed on the device. Summaries of VCF, SAM headers, GFF3 and BED from the sample. BAM, CRAM and BCF are recognised and not decoded. SHA-256 checksums, JSON and SHA256SUMS lists, and comparison against a list.',
   '/guide': 'Guide. What each page does, the accepted formats, the limits, what is not supported, and privacy.',
 };
@@ -222,8 +222,9 @@ function build(stage) {
     ...keep('integrity'),
     inputCeiling: {
       bytes: Number.MAX_SAFE_INTEGER,
-      records: 10000,
-      note: 'Exact byte addressing limit only. Browser, time, memory and disk limits may be much lower. Workspace headers also need space.',
+      records: null,
+      recordIndexBudget: 256 * 1024 * 1024,
+      note: 'The byte count describes addressing precision. Record capacity depends on header sizes and the estimated index budget. Browser, time, memory and disk limits may be much lower. Workspace headers also need space.',
       scope: 'Sequence workbench only. The file tools are independent.',
     },
     ...earlierMeasurements(before, buildId),

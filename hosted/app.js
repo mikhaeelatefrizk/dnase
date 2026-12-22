@@ -214,7 +214,7 @@ function busy(value) {
   for (const id of ['importBtn','sampleBtn','fileInput']) $(id).disabled = value;
   for (const id of ['exportWorkspaceBtn','exportReportBtn','exportNotesBtn']) $(id).disabled = value || !active;
   const blocked = value || !active || active.reader.closed;
-  for (const id of ['recordSelect','applyIntervalBtn','addBtn','startInput','endInput','annotationStrand',...TOOL_IDS,...FEATURE_IDS]) $(id).disabled = blocked;
+  for (const id of ['recordSelect','jumpBy','jumpValue','jumpGo','applyIntervalBtn','addBtn','startInput','endInput','annotationStrand',...TOOL_IDS,...FEATURE_IDS]) $(id).disabled = blocked;
   syncFind();
   $('labelInput').disabled = value || !active;
   $('labelInput').readOnly = blocked;
@@ -321,8 +321,8 @@ async function openInput(file = null, draft = null) {
     $('toolResult').hidden = true; $('toolOutput').value = '';
     care.refresh(true);
     exportStatus('Ready to export locally');
-    $('recordSelect').replaceChildren(...index.records.map((r, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = recordName(r); return o; }));
-    $('recordSelect').value = String(current);
+    $('jumpBy').value = 'number';
+    syncRecordSelector();
     display('fileLabel', `${candidate.filename} · ${fmt(index.records.length)} record${index.records.length === 1 ? '' : 's'}`);
     display('sampleMeta',file ? 'Imported locally · read-only sequence' : 'Bundled example · read-only sequence');
     display('digest', index.sha256); $('digest').title = 'SHA-256 of the exact original FASTA bytes';
@@ -386,18 +386,80 @@ $('intervalForm').onsubmit = e => {
 };
 $('prevPage').onclick = () => { if (!active || page <= 0) return; page--; void draw(); };
 $('nextPage').onclick = () => { if (!active || (page + 1) * PAGE >= record().length) return; page++; void draw(); };
-$('recordSelect').onchange = () => {
-  const next = Number($('recordSelect').value);
-  if (current === next) return;
+// Keep only the selected block of options in the DOM. Values always refer
+// to original file order, independent of how the table below was sorted.
+function resetJump() {
+  const byId = $('jumpBy').value === 'id';
+  const input = $('jumpValue');
+  input.value = '';
+  input.inputMode = byId ? 'text' : 'numeric';
+  input.placeholder = byId ? 'Exact ID' : String(current + 1);
+  input.setAttribute('aria-label', byId ? 'Go to exact record ID' : 'Go to record number in file');
+  input.removeAttribute('aria-invalid');
+  if (!active) return;
+  const first = Math.floor(current / TABLE_ROWS) * TABLE_ROWS, total = active.index.records.length;
+  display('jumpHint', 'Record ' + fmt(current + 1) + ' of ' + fmt(total) +
+    ' · Menu shows ' + fmt(first + 1) + '–' + fmt(Math.min(first + TABLE_ROWS, total)) + ' in file order.');
+}
+function syncRecordSelector() {
+  const rs = active.index.records;
+  const first = Math.floor(current / TABLE_ROWS) * TABLE_ROWS;
+  $('recordSelect').replaceChildren(...rs.slice(first, first + TABLE_ROWS).map((r, i) => {
+    const option = document.createElement('option');
+    option.value = String(first + i);
+    option.textContent = recordName(r);
+    return option;
+  }));
+  $('recordSelect').value = String(current);
+  $('recordJump').hidden = rs.length <= TABLE_ROWS;
+  resetJump();
+}
+function switchRecord(next) {
+  if (!active || $('recordSelect').disabled || !Number.isSafeInteger(next) || !active.index.records[next]) return false;
+  if (current === next) { resetJump(); return true; }
   if (hasDraft() && !confirm('Switch records and discard the draft annotation label?')) {
     $('recordSelect').value = String(current);
-    return;
+    return false;
   }
   $('labelInput').value = '';
   current = next; page = 0;
+  syncRecordSelector();
   selection = [1, Math.min(20, record().length)];
   leaveRecord();
   syncRange(); refresh(); care.refresh(); recovery.changed();
+  return true;
+}
+function followRecord() {
+  const row = table.rows.indexOf(current);
+  if (row >= 0 && Math.floor(row / TABLE_ROWS) !== table.page) {
+    table.page = Math.floor(row / TABLE_ROWS);
+    renderRecords();
+  }
+}
+$('recordSelect').onchange = () => {
+  if (switchRecord(Number($('recordSelect').value))) followRecord();
+};
+$('jumpBy').onchange = () => { resetJump(); $('jumpValue').focus(); };
+$('jumpGo').onclick = () => {
+  if (!active || $('recordSelect').disabled) return;
+  const input = $('jumpValue'), term = input.value.trim(), rows = active.index.records;
+  const byId = $('jumpBy').value === 'id';
+  const next = byId ? rows.findIndex(r => r.id === term) : (/^[0-9]+$/.test(term) ? Number(term) - 1 : -1);
+  if (!Number.isSafeInteger(next) || next < 0 || next >= rows.length) {
+    input.setAttribute('aria-invalid', 'true');
+    display('jumpHint', byId ? 'Enter an exact ID from this file, including capitalization.' :
+      'Enter a record number from 1 to ' + fmt(rows.length) + ' without separators.');
+    input.focus();
+    return;
+  }
+  input.removeAttribute('aria-invalid');
+  if (switchRecord(next)) {
+    followRecord();
+    status('Showing record ' + fmt(next + 1) + ' of ' + fmt(rows.length) + '.');
+  }
+};
+$('jumpValue').onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); $('jumpGo').click(); }
 };
 // Hits and interval reads belong to one record.
 function leaveRecord() {
@@ -543,7 +605,8 @@ function reverse(redo) {
     message = historyMessage(target, redo);
     if (index === current) return;
     current = index;
-    $('recordSelect').value = String(index);
+    syncRecordSelector();
+    followRecord();
     setRange([target.start, target.end]);
     leaveRecord();
     refresh();
@@ -655,8 +718,11 @@ $('exportNotesBtn').onclick = () => {
 $('exportReportBtn').onclick = () => {
   if(!care.includeCommittedOnly())return;
   try { const report = makeReport({ filename:active.filename, ...active.index, sourceBytes:active.source.size },active.history.items);
-    download(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}),`${fileStem(active.filename)}.report.json`);
-    exportStatus('Report download requested.' + (hasDraft() ? ' Draft label excluded.' : ''));
+    const text = JSON.stringify(report, null, report.records.length > 10000 ? 0 : 2);
+    const blob = new Blob([text, '\n'], {type:'application/json'});
+    download(blob, `${fileStem(active.filename)}.report.json`);
+    exportStatus('Report download requested.' + (hasDraft() ? ' Draft label excluded.' : '') +
+      (blob.size > 32 * 1024 * 1024 ? ' This report exceeds the 32 MiB verification limit. Keep a workspace backup.' : ''));
   } catch(e) { exportStatus(`Could not export report: ${e.message}`, true); }
 };
 // ---------------------------------------------------------------------------
@@ -945,7 +1011,7 @@ async function importFeatures(file) {
 }
 
 // ---------------------------------------------------------------------------
-// One row per record, 100 rows at a time, so 10,000 records stay quick to draw.
+// Keep both the table and the native record selector small.
 const TABLE_ROWS = 100;
 const SORTS = {
   order: ['sortOrder', 'thOrder', 'file order', 'first in the file first', 'last in the file first'],
@@ -975,7 +1041,7 @@ function markShown() {
 }
 function showRecord(index) {
   if ($('recordSelect').disabled) return;
-  if (index !== current) { $('recordSelect').value = String(index); $('recordSelect').onchange(); }
+  if (index !== current) switchRecord(index);
   if (index === current) status(`Record ${record().id} is shown in the viewer above.`);
 }
 function renderRecords() {
@@ -1003,13 +1069,19 @@ function renderRecords() {
   next.disabled = table.page >= pages - 1;
   // With one page there is nothing to step through.
   prev.hidden = next.hidden = pages === 1;
+  const first = $('recordsFirst'), last = $('recordsLast');
+  first.hidden = last.hidden = pages <= 2;
+  first.disabled = prev.disabled;
+  last.disabled = next.disabled;
+  if (focused === first && first.disabled) next.focus({preventScroll:true});
+  if (focused === last && last.disabled) prev.focus({preventScroll:true});
   if ((focused === prev || focused === next) && focused.disabled) (focused === prev ? next : prev).focus({preventScroll:true});
   const [, , what, up, down] = SORTS[table.key];
   display('recordsStatus', `Rows ${fmt(from + 1)}–${fmt(from + shown.length)} of ${fmt(rs.length)}, sorted by ${what}, ${table.down ? down : up}.`);
 }
 function openRecords() {
   const rs = active.index.records, s = summarizeRecords(rs);
-  Object.assign(table, { key: 'order', down: false, page: 0 });
+  Object.assign(table, { key: 'order', down: false, page: Math.floor(current / TABLE_ROWS) });
   display('recordsTotals', `${fmt(s.records)} records · ${fmt(s.totalLength)} bases in total · ` +
     `GC ${s.gcPercent === null ? 'N/A' : s.gcPercent.toFixed(2) + '%'} of ${fmt(s.canonical)} A+C+G+T · N50 ${fmt(s.n50)} · L50 ${fmt(s.l50)} · ` +
     `longest ${fmt(s.longest)} · shortest ${fmt(s.shortest)}`);
@@ -1026,6 +1098,10 @@ for (const [key, [button]] of Object.entries(SORTS)) {
     renderRecords();
   };
 }
+$('recordsFirst').onclick = () => { if (active) { table.page = 0; renderRecords(); } };
+$('recordsLast').onclick = () => {
+  if (active) { table.page = Math.floor((table.rows.length - 1) / TABLE_ROWS); renderRecords(); }
+};
 $('recordsPrev').onclick = () => { if (active && table.page > 0) { table.page -= 1; renderRecords(); } };
 $('recordsNext').onclick = () => { if (active) { table.page += 1; renderRecords(); } };
 

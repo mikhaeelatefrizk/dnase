@@ -2,7 +2,7 @@ import { sha256 as hash256 } from './vendor/sha256.js';
 
 // The schema revision and the producer build have independent lifecycles.
 export const VERSION = '0.2.0';
-export const BUILD = 'dnase-web-20261222.3';
+export const BUILD = 'dnase-web-20261222.4';
 const LEGACY_VERSION = '0.1.0';
 
 const MAX_ANNOTATIONS = 1000;
@@ -136,7 +136,6 @@ function normalizeAnnotations(annotations, recordsById) {
 
 function normalizeRecords(records) {
   if (!Array.isArray(records)) fail('records must be an array');
-  if (records.length > 10_000) throw new RangeError('records exceed the bounded record limit');
   const seen = new Set();
   const normalized = [];
   for (const record of records) {
@@ -151,7 +150,9 @@ function normalizeRecords(records) {
 }
 
 function recordMap(records) {
-  return new Map(records.map((record) => [record.id, record]));
+  const result = new Map();
+  for (const record of records) result.set(record.id, record);
+  return result;
 }
 
 function cloneAnnotation(annotation) {

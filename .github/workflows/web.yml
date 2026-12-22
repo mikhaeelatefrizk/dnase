@@ -45,6 +45,7 @@ jobs:
           python -B scripts/web_ui_smoke.py --root .release/site
           python -B scripts/web_tools_smoke.py --root .release/site
           python -B scripts/web_lifecycle_smoke.py --root .release/site
+          python -B scripts/web_records_smoke.py --root .release/site
       - name: Check that the release step and the tests changed and added nothing under hosted/
         if: ${{ !cancelled() }}
         run: |
