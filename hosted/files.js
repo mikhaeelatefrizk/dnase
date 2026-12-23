@@ -1,5 +1,5 @@
 import {mountPeek} from './peek.js';
-import {encodeList,encodeSums,decodeList,decodeListBytes,explainListError,matchQueue,MAX_BYTES} from './file-list.js';
+import {encodeList,encodeSums,decodeList,decodeChecksumFile,explainListError,matchQueue,MAX_BYTES} from './file-list.js';
 const $=id=>document.getElementById(id);
 const el=(tag,value='')=>{const node=document.createElement(tag);node.textContent=value;return node;};
 const show=(id,on)=>$(id).hidden=!on;
@@ -512,21 +512,32 @@ $('cancelList').onclick=()=>{
   stopList();report('List operation stopped. Your completed checksums are unchanged.');
 };
 function showComparison(result,source,fetchRows){
-  const {matched,missing,extra}=result;
-  const from=source?'Checked against '+brief(source)+'. ':'';
+  const {matched,missing,extra,mediaGrabBytes}=result;
+  const receipt=mediaGrabBytes!==undefined;
+  if(receipt&&entries.length!==1){
+    stopList();
+    report('A MediaGrab receipt covers one file. You selected '+count(entries.length)+'. Keep only the file you want to check and choose the receipt again.',true);
+    return;
+  }
+  const from=receipt?'MediaGrab receipt for one file. ':source?'Checked against '+brief(source)+'. ':'';
   if(!missing&&!extra){
-    report(from+'Exact match. '+count(matched)+' of '+count(matched)+' checksums match, including duplicate copies.');
+    report(from+(receipt?
+      'Exact match. The SHA-256 and byte count ('+exactBytes(mediaGrabBytes)+') match. This unsigned receipt cannot verify the source or check time.':
+      'Exact match. '+count(matched)+' of '+count(matched)+' checksums match, including duplicate copies.'));
     return;
   }
   const totals=count(matched)+' matched, '+count(missing)+' missing, '+count(extra)+' extra.';
-  const summary=el('span',from+'Different files. '+totals+' Checksums and any listed sizes must match. Filenames can differ.');
+  const summary=el('span',from+(receipt?
+    (mediaGrabBytes===entries[0].file.size?'The SHA-256 differs despite the same byte count.':
+      'Size mismatch. The receipt expects '+exactBytes(mediaGrabBytes)+' and the selected file has '+exactBytes(entries[0].file.size)+'.'):
+    'Different files. '+totals+' Checksums and any listed sizes must match. Filenames can differ.'));
   const resultNode=$('result');
   resultNode.replaceChildren(summary);resultNode.dataset.error='yes';resultNode.hidden=false;
   // One unmatched pair can be explained without guessing which of several
   // duplicates go together. Worker replies can arrive in either order.
   let expected,selected;
   function explainPair(group,item){
-    if(missing!==1||extra!==1)return;
+    if(receipt||missing!==1||extra!==1)return;
     if(group==='missing')expected=item;
     else selected=entries[item];
     if(!selected||expected?.size==null||expected.digest!==selected.digest||expected.size===selected.file.size)return;
@@ -580,8 +591,8 @@ function showComparison(result,source,fetchRows){
   list('extra','Extra in this selection',extra);
   focus(resultNode);
 }
-function compare(expected,source=''){
-  const job=matchQueue(expected);
+function compare(expected,source='',mediaGrabBytes){
+  const job=matchQueue(expected,mediaGrabBytes);
   job.add(entriesForList());
   showComparison(job.finish(),source,(group,page,display)=>display(job.rows(group,page)));
 }
@@ -735,7 +746,10 @@ $('expectedList').onchange=async event=>{
     if(raw.byteLength!==file.size)throw Error();
   }catch{if(ticket===compareId)report('The list file could not be read. If it changed after you chose it, choose it again.',true);return;}
   if(ticket!==compareId)return;
-  try{compare(decodeListBytes(new Uint8Array(raw)),file.name);}
+  try{
+    const expected=decodeChecksumFile(new Uint8Array(raw));
+    compare(expected.entries,file.name,expected.mediaGrabBytes);
+  }
   catch(error){report(explainListError(error),true);}
 };
 $('digest').oninput=()=>{stopList();show('result',false);};

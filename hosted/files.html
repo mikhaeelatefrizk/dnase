@@ -126,10 +126,11 @@
         <div class="controls"><button id="saveList" disabled>Save JSON list</button><button id="saveSums" disabled>Save SHA256SUMS file</button></div>
         <p>A SHA256SUMS file always contains filenames. Copies may be identifiable by their checksums. Neither list can restore your files.</p>
       </div>
-      <div><h3>Check against a list</h3>
+      <div><h3>Check a list or receipt</h3>
+        <p id="receiptHelp">Have a <b>MediaGrab receipt</b>? Select one file above and calculate its checksum. Then choose the receipt JSON to compare the SHA-256 and exact byte count. The receipt is unsigned. Its source and device time remain unverified.</p>
         <p>Use a saved JSON list or a SHA256SUMS text file, up to 32 MiB. Lines written by <code>sha256sum</code> and BSD lines such as <code>SHA256 (name) = checksum</code> are read. A line with one space or a tab between the checksum and the name is read too. For one file, paste its expected SHA-256 instead.</p>
-        <button id="loadList" disabled>Choose a list</button>
-        <input id="expectedList" hidden type="file" aria-label="Expected checksum list">
+        <button id="loadList" disabled aria-describedby="receiptHelp">Choose a list or receipt</button>
+        <input id="expectedList" hidden type="file" aria-label="Expected checksum list or MediaGrab receipt">
         <label for="digest">Expected SHA-256</label>
         <input type="text" id="digest" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="64 hexadecimal characters">
         <button id="compare" disabled>Compare checksum</button>

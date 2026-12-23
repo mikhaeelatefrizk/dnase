@@ -12,7 +12,7 @@ import { distDir, repoDir, siteText } from './site.mjs';
 
 const dist = distDir;
 const script = path.join(repoDir, 'scripts', 'make-release.mjs');
-const BUILD = 'dnase-web-20261223.14';
+const BUILD = 'dnase-web-20261223.15';
 const EARLIER = 'dnase-web-20261216.1';
 const KEY = 'measurementsFromEarlierBuild';
 // Stand-ins for a build this release knows nothing about. Written in two parts, as the tests may name only real builds.

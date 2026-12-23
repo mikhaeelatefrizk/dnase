@@ -4,13 +4,83 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {distURL} from './site.mjs';
 
-const {decodeList, decodeListBytes, encodeList, listSession} = await import(new URL('file-list.js', distURL));
+const {decodeList, decodeListBytes, decodeChecksumFile, encodeList, matchQueue, listSession, explainListError} =
+  await import(new URL('file-list.js', distURL));
 const checksum = bytes => createHash('sha256').update(bytes).digest('hex');
 const digest = checksum(Buffer.from([0, 1, 255]));
 const filename = 'cost-0.5-E+3 "size":1e-5000.txt';
 const list = (size, version = '1') => '{"algorithm":"SHA-256","version":' + version +
   ',"createdUTC":"2026-01-01T00:00:00.000Z","entries":[{"digest":"' + digest +
   '","name":' + JSON.stringify(filename) + ',"size":' + size + '}]}';
+
+const receipt = (fields = {}) => JSON.stringify({
+  sha256: digest, bytes: 3, checkedAtUtc: '2024-02-29T12:34:56.123456789Z', ...fields,
+});
+
+test('MediaGrab imports one anonymous output, accepting UTC seconds through nanoseconds without retaining device time', () => {
+  for (const fraction of ['', '.120', '.000001', '.000000001']) {
+    const text = receipt({checkedAtUtc: '2024-02-29T12:34:56' + fraction + 'Z'});
+    const entries = [{digest, size: 3}];
+    assert.deepEqual(decodeList(text), entries);
+    assert.deepEqual(decodeListBytes(Buffer.from(text)), entries);
+    assert.deepEqual(decodeChecksumFile(Buffer.from(text)), {entries, mediaGrabBytes: 3});
+    assert.doesNotMatch(encodeList(decodeList(text)), /checkedAtUtc|2024-02-29/);
+  }
+  for (const size of [1, 2 ** 33, Number.MAX_SAFE_INTEGER]) {
+    assert.deepEqual(decodeList(receipt({bytes: size})), [{digest, size}]);
+  }
+});
+
+test('MediaGrab rejects ambiguous or invalid fields in both readers without echoing content or accepting the hash alone', () => {
+  const bad = [
+    ...[undefined, null, '3', 0, -1, 1.5, 2 ** 53].map(bytes => receipt({bytes})),
+    ...['3.00000000000000001', '3.0', '3e0', '-0', '1e-5000'].map(n => receipt().replace('"bytes":3', '"bytes":' + n)),
+    ...[undefined, null, [digest], digest.toUpperCase(), digest.slice(1), digest + '0', 'g'.repeat(64)].map(sha256 => receipt({sha256})),
+    ...[undefined, null, 123, '2023-02-29T12:34:56Z', '2024-04-31T00:00:00Z', '2024-01-01T24:00:00Z',
+      '2024-01-01T12:60:00Z', '2024-01-01T12:00:60Z', '2024-01-01T00:00:00.1234Z',
+      '2024-01-01T00:00:00.1234567890Z', '2024-01-01T00:00:00+00:00', '2024-01-01T00:00:00', '2024-01-01']
+      .map(checkedAtUtc => receipt({checkedAtUtc})),
+    receipt({name: 'private-name'}), receipt({sha256: undefined, digest}), receipt({entries: []}),
+    receipt().replace('{', '{"bytes":1,'), receipt().replace('{', '{"by\\u0074es":3,'),
+    receipt().replace('{', '{"sha256":"' + digest + '",'),
+    receipt().replace('{', '{"checkedAtUtc":"2024-01-01T00:00:00Z",'),
+  ];
+  for (const text of bad) {
+    const invalid = error => error.code === 'format' && error.detail === 'json' &&
+      !explainListError(error).includes('private-name') && !explainListError(error).includes(digest);
+    assert.throws(() => decodeList(text), invalid);
+    assert.throws(() => decodeChecksumFile(Buffer.from(text)), invalid);
+    const events = [];
+    listSession(event => events.push(event))({data: {type: 'start', mode: 'check', bytes: Buffer.from(text)}});
+    assert.deepEqual(events.map(e => [e.type, e.code]), [['error', 'format']]);
+    assert.ok(!events[0].message.includes('private-name') && !events[0].message.includes(digest));
+  }
+});
+
+test('both comparison paths require the exact digest, byte count and number of copies, independent of filename', () => {
+  const selected = {digest, size: 3, name: 'renamed.bin'};
+  for (const [items, matched, missing, extra] of [
+    [[selected], 1, 0, 0],
+    [[{...selected, size: 4}], 0, 1, 1],
+    [[{...selected, digest: checksum(Buffer.from([0, 1, 254]))}], 0, 1, 1],
+    [[selected, selected], 1, 0, 1],
+  ]) {
+    const bytes = Buffer.from(receipt());
+    const file = decodeChecksumFile(bytes);
+    const direct = matchQueue(file.entries, file.mediaGrabBytes);
+    direct.add(items);
+    const result = {matched, missing, extra, mediaGrabBytes: 3};
+    assert.deepEqual(direct.finish(), result);
+    const events = [];
+    const receive = listSession(event => events.push(event));
+    receive({data: {type: 'start', mode: 'check', bytes}});
+    receive({data: {type: 'batch', items, end: true}});
+    assert.deepEqual(events, [{type: 'next'}, {type: 'compared', ...result}]);
+  }
+  for (const text of [digest, digest + '  example.bin', 'SHA256 (example.bin) = ' + digest, list('0')]) {
+    assert.deepEqual(decodeChecksumFile(Buffer.from(text)), {entries: decodeList(text)});
+  }
+});
 
 test('reject size and version tokens before numeric conversion can round them into valid integers', () => {
   const malformed = [

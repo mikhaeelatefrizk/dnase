@@ -12,7 +12,7 @@ const OTHER_TAG = /^\\?([A-Za-z][A-Za-z0-9/_-]*) ?\(.+\) ?= [0-9a-fA-F]+[ \t]*$/
 const OTHER_SUM = /^\\?([0-9a-fA-F]{8,})[ \t]+\*?\S/u;
 const INVALID = 'Invalid SHA-256 list. Choose a supported JSON list, SHA256SUMS file or a single digest.';
 // Spelled out in words because a web page collapses the two spaces a sha256sum line needs.
-const ACCEPTED = 'Accepted: a DNAse JSON list, lines written by sha256sum (64 hexadecimal characters, two spaces, then the filename), ' +
+const ACCEPTED = 'Accepted: a DNAse JSON list, one MediaGrab check receipt, lines written by sha256sum (64 hexadecimal characters, two spaces, then the filename), ' +
   'BSD lines in the form "SHA256 (reads.fastq.gz) = " followed by 64 hexadecimal characters, or one SHA-256 on its own.';
 
 // Each failure carries a code, and a line number where one applies, so the page can say what went wrong.
@@ -106,9 +106,21 @@ export function encodeSums(entries) {
   return writer.finish();
 }
 
+// MediaGrab writes Java Instant.toString() in UTC. Check its calendar fields
+// at whole-second precision without rounding microseconds or nanoseconds.
+// This checks syntax only. The device clock and origin cannot be verified.
+function validCheckTime(value) {
+  if (typeof value !== 'string') return false;
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(?:\d{3}){1,3})?Z$/.exec(value);
+  if (!match) return false;
+  const iso = match[1] + '.000Z';
+  const time = Date.parse(iso);
+  return Number.isFinite(time) && new Date(time).toISOString() === iso;
+}
+
 function decodeJSON(text) {
-  // The only valid structure is one envelope containing one array of flat
-  // objects. Before allocating an object graph, reject excess nesting or
+  // Allow a flat receipt or one envelope with one array of flat objects.
+  // Before allocating an object graph, reject excess nesting or
   // more elements than could possibly fit 64 hex digits each. Also count
   // keys because JSON.parse would silently discard duplicate fields.
   let keys = 0, quoted = false, depth = 0, arrays = 0, rows = 1;
@@ -133,6 +145,15 @@ function decodeJSON(text) {
   }
   let list;
   try { list = JSON.parse(text); } catch { invalid(); }
+  if (record(list) && keys === 3 && Object.keys(list).length === 3 &&
+      Object.hasOwn(list, 'sha256') && Object.hasOwn(list, 'bytes') && Object.hasOwn(list, 'checkedAtUtc')) {
+    const {sha256, bytes, checkedAtUtc} = list;
+    // A MediaGrab output must be nonempty. Native lists still allow zero
+    // and unknown sizes. Never downgrade a malformed receipt to a bare hash.
+    if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256) ||
+        !Number.isSafeInteger(bytes) || bytes <= 0 || !validCheckTime(checkedAtUtc)) invalid();
+    return {entries: [{digest: sha256, size: bytes}], mediaGrabBytes: bytes};
+  }
   if (!record(list) || Object.keys(list).length !== 4 || list.version !== 1 ||
       list.algorithm !== 'SHA-256' || typeof list.createdUTC !== 'string' ||
       !Number.isFinite(Date.parse(list.createdUTC)) ||
@@ -140,7 +161,7 @@ function decodeJSON(text) {
   if (!Array.isArray(list.entries) || !list.entries.length) invalid();
   const items = list.entries.map(value => entry(value, true, true));
   if (keys !== 4 + items.reduce((n, item) => n + (item.name === undefined ? 2 : 3), 0)) invalid();
-  return items;
+  return {entries: items};
 }
 
 // GNU coreutils prefixes the whole line with a backslash when it escaped the name.
@@ -162,18 +183,24 @@ function unsupported(text, line) {
 }
 
 /**
- * Read JSON v1, GNU SHA256SUMS text (including escaped names, and lines with one space or
+ * Read JSON v1, one MediaGrab receipt, GNU SHA256SUMS text (including escaped names, and lines with one space or
  * tabs before the name), BSD "SHA256 (name) = hash" lines, or one bare hex hash. Entries read from text lines carry their 1-based line number.
  */
 export function decodeList(text) {
   boundText(text);
-  return parseList(text);
+  return parseList(text).entries;
 }
 
 // The file limit counts input bytes, including any BOM. decodeListText
 // enforces it before decoding. Re-encoding a valid UTF-16 file as UTF-8
 // could both exceed that size and allocate another copy unnecessarily.
 export function decodeListBytes(bytes) {
+  return decodeChecksumFile(bytes).entries;
+}
+
+// Preserve the source format for result messages without attaching receipt
+// metadata to individual entries or to lists saved later.
+export function decodeChecksumFile(bytes) {
   return parseList(decodeListText(bytes));
 }
 
@@ -187,7 +214,7 @@ function parseList(text) {
     }
   }
   const single = body.trim();
-  if (HEX.test(single)) return [{digest: single.toLowerCase(), size: null}];
+  if (HEX.test(single)) return {entries: [{digest: single.toLowerCase(), size: null}]};
   const items = [];
   let number = 0;
   // Iterate by line rather than allocating a large array for newline-heavy inputs.
@@ -209,7 +236,7 @@ function parseList(text) {
     items.push(item);
   }
   if (!items.length) invalid();
-  return items;
+  return {entries: items};
 }
 
 /** Decode list bytes. UTF-8 is expected. UTF-16 with a byte order mark, as Windows PowerShell writes, is also read. */
@@ -235,7 +262,7 @@ export function explainListError(error) {
     case 'size': return 'This list is larger than 32 MiB. Split it into smaller lists and check each part.';
     case 'encoding': return 'This list is not UTF-8 text. Save it as UTF-8 text and choose it again.';
     case 'format':
-      if (error.detail === 'json') return 'This list starts like JSON but is not a DNAse checksum list. ' + ACCEPTED;
+      if (error.detail === 'json') return 'This list starts like JSON but is not a DNAse checksum list or a valid MediaGrab receipt. ' + ACCEPTED;
       if (where) return where + ' is not a SHA-256 checksum line. ' + (error.detail ? error.detail + ' Only SHA-256 is supported. ' : '') + ACCEPTED;
       return 'This file is not a SHA-256 checksum list. ' + ACCEPTED;
     default: return 'Could not read this list. ' + ACCEPTED;
@@ -281,7 +308,7 @@ export function compareList(actual, expected) {
 // Selected files always have known sizes. Keep only a chain of positions for
 // each expected digest/size pair. Consume exact sizes before text wildcards.
 // Differences use original positions, with only one 12-row page sent at a time.
-export function matchQueue(expected) {
+export function matchQueue(expected, mediaGrabBytes) {
   const head = new Map(), next = new Int32Array(expected.length);
   for (let i = expected.length - 1; i >= 0; --i) {
     const item = expected[i], key = item.digest + ':' + item.size;
@@ -309,7 +336,9 @@ export function matchQueue(expected) {
     finish() {
       for (let i = 0; i < next.length; i++) if (next[i] !== -2) missing.push(i);
       head.clear();
-      return {matched: seen - extra.length, missing: missing.length, extra: extra.length};
+      const result = {matched: seen - extra.length, missing: missing.length, extra: extra.length};
+      if (mediaGrabBytes !== undefined) result.mediaGrabBytes = mediaGrabBytes;
+      return result;
     },
     rows(group, page) {
       const start = page * 12;
@@ -333,7 +362,8 @@ export function listSession(send) {
       if (data.type === 'start') {
         mode = data.mode;
         if (mode === 'check') {
-          job = matchQueue(decodeListBytes(data.bytes));
+          const file = decodeChecksumFile(data.bytes);
+          job = matchQueue(file.entries, file.mediaGrabBytes);
         } else {
           names = mode === 'sums' ? new Set() : null;
           job = listWriter(mode === 'sums', data.names);

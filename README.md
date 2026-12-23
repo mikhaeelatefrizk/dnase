@@ -22,7 +22,7 @@ Release 12 of the web edition added a **Sequence tools** page (streaming statist
 
 | Feature | Hosted web edition | GitHub release |
 | --- | --- | --- |
-| Version | Release 13, build `dnase-web-20261223.14` | Standalone v0.1.2 |
+| Version | Release 13, build `dnase-web-20261223.15` | Standalone v0.1.2 |
 | Workspace and report schema | `0.2.0` | `0.1.0` |
 | Keeping work | Optional browser draft and portable exports | In-memory session and portable exports |
 | Opening a workspace | Reads both schemas | Use `0.1.0` files |
@@ -34,6 +34,8 @@ Keep the original file and an older backup if you rely on the standalone release
 The hosted [Large files](https://dnase.vercel.app/files) page accepts any file type your browser can read. Browse a small byte range or preview the start of UTF-8 text, CSV and TSV. Gzip and bgzip are decompressed on the device. VCF, SAM headers, BED and GFF3 samples are summarised; BAM, CRAM and BCF are recognised but not decoded. A sample can stop mid-row.
 
 Choose **Calculate checksums** to read every original byte in chunks of up to 2 MiB. Save the list as JSON or as a SHA256SUMS file that `sha256sum -c` accepts, select the copies, calculate their checksums and compare against the saved list. JSON lists omit filenames by default. SHA256SUMS files always include them. The comparison counts duplicate files and accepts renamed copies. Keep the original files. A checksum list cannot restore them.
+
+To check a MediaGrab download after copying it, select just that file on the Large files page and calculate its checksum. Compare it with the original MediaGrab JSON receipt. Both the exact byte count and SHA-256 must match, even if you renamed the file. Keep the receipt separately. It is unsigned and cannot prove who made the file or when it was checked.
 
 An empty file must still pass a browser read before it receives a checksum. If a file is unavailable, select it again. A check applies to the selected snapshot. Select the files again for a fresh check after changing them on disk.
 
