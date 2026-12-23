@@ -35,10 +35,12 @@ async function verify(file) {
     hash = sha256.create();
     if (total > 0) send('progress');
     let reported = performance.now();
-    while (bytes < total) {
+    do {
       // Offset arithmetic stays within the safe integer range, even on the last slice.
       const count = Math.min(CHUNK, total - bytes);
-      const block = await file.slice(bytes, bytes + count).arrayBuffer();
+      // Even an empty selection must be readable. A zero-width slice can be
+      // an unrelated empty Blob, so ask the original File for its zero bytes.
+      const block = await (count ? file.slice(bytes, bytes + count) : file).arrayBuffer();
       // A pause can arrive during the asynchronous read. Hold at most this one block.
       while (phase === 'paused') await new Promise(resolve => { wake = resolve; });
       if (phase === 'finished') return;
@@ -50,7 +52,7 @@ async function verify(file) {
         send('progress');
         reported = now;
       }
-    }
+    } while (bytes < total);
     const digest = Array.from(hash.digest(), b => b.toString(16).padStart(2, '0')).join('');
     finish('done', { digest });
   } catch (error) {
