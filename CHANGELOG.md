@@ -2,6 +2,7 @@
 
 ## Hosted web release 13, build 14 · 2026-12-23
 
+- Pausing a fast batch refreshes the completed count immediately, even between progress updates.
 - Empty files now require a successful read before receiving a checksum. The check can still be paused or stopped during that read.
 - The file list reader rejects signed, fractional and exponential notation for JSON version and byte counts. A number that would round to a valid integer can no longer pass as that integer.
 

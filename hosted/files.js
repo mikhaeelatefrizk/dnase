@@ -429,6 +429,9 @@ function runFile(){
         active.waiting=false;
         active.paused=true;active.hold=now;
         $('pause').textContent='Resume';$('pause').disabled=false;
+        // Tiny files can finish between throttled repaints. Flush the last
+        // completed count and visible rows as soon as the queue is paused.
+        if($('list').contains(document.activeElement))update();else render();
         status('Paused. Resume in this tab to continue from the same position.');
       }else if(type==='resumed'){
         active.waiting=false;
