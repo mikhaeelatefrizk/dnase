@@ -2,7 +2,7 @@
   "name": "DNAse",
   "edition": "Hosted web",
   "siteVersion": 13,
-  "build": "dnase-web-20261223.14",
+  "build": "dnase-web-20261223.15",
   "date": "2026-12-23",
   "site": "https://dnase.vercel.app/",
   "guide": "https://dnase.vercel.app/guide",
@@ -32,7 +32,7 @@
     "fromBuild": "dnase-web-20261216.1",
     "fromManifestDated": "2026-12-16",
     "repeatedOnThisBuild": false,
-    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261223.14, whose file reading and workspace export code is different. They are not a measurement of this release.",
+    "note": "These figures were published with build dnase-web-20261216.1, in the manifest dated 2026-12-16. They have not been repeated on build dnase-web-20261223.15, whose file reading and workspace export code is different. They are not a measurement of this release.",
     "figures": {
       "scope": "Local Windows Chromium 148. Browser download, disk check, then browser reopen and full-file hash of a container with inert bytes and two fictional notes. Excludes domain processing, hosted UI and physical mobile devices.",
       "timingsInSeconds": [
@@ -155,11 +155,11 @@
       "bytes": 10529
     },
     "core/workspace-format.md": {
-      "sha256": "bd29b375cddab7f48982ec6fea883ecf8a22cf9db367cd4af162f0f857fb6ca1",
+      "sha256": "ddd7b1db49324c31364b8f713fa4fd575cb4fd4684ed4ac561160cb47f7e5cc1",
       "bytes": 13721
     },
     "core/workspace.js": {
-      "sha256": "8ff55034bc88aa75a6b13b561ccdb9c7b1b8aeec23b203fd1a0c19168103720a",
+      "sha256": "9b3010c401520b9ea97ce941e71c85e95a790f1ef0ff79d64499bd9d12551ffd",
       "bytes": 53858
     },
     "device-draft.js": {
@@ -175,20 +175,20 @@
       "bytes": 874
     },
     "file-list.js": {
-      "sha256": "81ad40d23e0b842ea44cd33480999b802176ea30ff54b419fa567fae23a26c49",
-      "bytes": 15074
+      "sha256": "e75f6e58480d68e18532a989c7bcd8239f1ccc47799889007cc944e15525cf40",
+      "bytes": 16794
     },
     "files.css": {
       "sha256": "b4cd489ebec608cf5b36e6ca0492256839dd2bf39e178bc3ae327a489df16859",
       "bytes": 5686
     },
     "files.html": {
-      "sha256": "b0309311dd23e122bc77480a4df2cc88be50f81a8929758290e54bbbd23857f5",
-      "bytes": 16334
+      "sha256": "59baf1fc8d49fc2cf2b71ecb010516e0d49c81949dc2589c6d22bcbdfe2fcdb1",
+      "bytes": 16660
     },
     "files.js": {
-      "sha256": "bcc6fecfc7ae8f3228ba51c11403d7cb9a7dce895a937179f324861f14bc2a6b",
-      "bytes": 35835
+      "sha256": "222687f6d0df2967be86ad54d08b6062b3420b47d4c4f8ac3fe75c970ade5b0e",
+      "bytes": 36700
     },
     "fonts/hanken-OFL.txt": {
       "sha256": "bb93c61eef5b10204ac305aeb3d204ce74c22c40aa8398f9e2c3bdab2263f2d1",

@@ -15,7 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = distDir;
 const script = path.join(repoDir, 'scripts', 'make-release.mjs');
 const SITE = 'https://dnase.vercel.app';
-const BUILD = 'dnase-web-20261223.14';
+const BUILD = 'dnase-web-20261223.15';
 const PAGES = { 'index.html': '/', 'tools.html': '/tools', 'files.html': '/files', 'guide.html': '/guide' };
 const TEXT = /\.(html|css|js|mjs|json|md|txt|xml|svg|fasta)$/;
 
