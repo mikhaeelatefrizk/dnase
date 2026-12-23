@@ -27,7 +27,7 @@ const out = path.resolve(process.env.DNASE_RELEASE_OUT || path.join(here, '../.r
 
 export const SITE = 'https://dnase.vercel.app';
 export const SITE_VERSION = 13;
-export const RELEASE_DATE = '2026-12-22';
+export const RELEASE_DATE = '2026-12-23';
 export const TEXT = new Set(['html', 'css', 'js', 'mjs', 'json', 'md', 'txt', 'xml', 'svg', 'fasta']);
 export const BINARY = new Set(['woff2', 'webp']);
 // A public asset needs its own review. A recognized extension alone does not

@@ -368,8 +368,8 @@ def exercise(browser, base, root, total, wide):
                               rows=total, completeDownload=True, recovered=True,
                               public=base.startswith('https:'), passed=True)), flush=True)
 
-        # Browser File objects keep the fixture off disk. The first file must
-        # be empty so its worker can finish before receiving a pause request.
+        # Browser File objects keep the fixture off disk. Even the first
+        # empty file requires a successful asynchronous read.
         page.goto(base + '/files')
         expect(loc('#choose')).to_be_enabled(timeout=30000)
         payloads = {'2': 'second file', '5001': 'middle \u2713\n',
@@ -393,12 +393,32 @@ def exercise(browser, base, root, total, wide):
         assert_fit()
         queue_checks = {}
         if not wide:
-            # One page task guarantees no worker completion can reach the
-            # page between Start and Pause. Verify the pause survives the
-            # first file's completion and a full summary refresh interval.
+            # The worker also reads empty files asynchronously. Start followed
+            # immediately by Pause can legitimately suspend the very first read.
+            # Exercise the other race here. Register before the app's listener and
+            # press Pause with a real completion in flight. No events are faked.
             page.evaluate("""() => {
-                document.getElementById('start').click();
-                document.getElementById('pause').click();
+                const NativeWorker = window.Worker;
+                let watching = false;
+                window.Worker = class extends NativeWorker {
+                    constructor(...args) {
+                        super(...args);
+                        if (new URL(args[0], location.href).pathname !== '/byte-worker.js') return;
+                        watching = true;
+                        const pauseAtBoundary = event => {
+                            if (event.data?.type !== 'done') return;
+                            this.removeEventListener('message', pauseAtBoundary);
+                            document.getElementById('pause').click();
+                        };
+                        this.addEventListener('message', pauseAtBoundary);
+                    }
+                };
+                try {
+                    document.getElementById('start').click();
+                } finally {
+                    window.Worker = NativeWorker;
+                }
+                if (!watching) throw new Error('The file checker did not start');
             }""")
             expect(loc('#pause')).to_have_text('Resume', timeout=30000)
             expect(loc('#pause')).to_be_visible()

@@ -12,8 +12,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   web:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Keep the system libraries for all three browser engines on a stable runner image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     strategy:
       matrix:
         # Node 24 only: the suite has not been run on Node 22 yet.

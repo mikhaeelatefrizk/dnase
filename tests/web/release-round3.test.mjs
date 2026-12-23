@@ -12,7 +12,7 @@ import { distDir, repoDir, siteText } from './site.mjs';
 
 const dist = distDir;
 const script = path.join(repoDir, 'scripts', 'make-release.mjs');
-const BUILD = 'dnase-web-20261222.13';
+const BUILD = 'dnase-web-20261223.14';
 const EARLIER = 'dnase-web-20261216.1';
 const KEY = 'measurementsFromEarlierBuild';
 // Stand-ins for a build this release knows nothing about. Written in two parts, as the tests may name only real builds.
@@ -100,7 +100,7 @@ test('make-release: refuses figures without a known origin, and figures that cla
   assert.equal(result.status, 1, 'a labelled block without its origin stops the release');
   assert.match(result.stderr, /must state fromBuild and fromManifestDated/);
 
-  setManifest(before => ({ ...strip(before), [KEY]: { fromBuild: BUILD, fromManifestDated: '2026-12-22', figures } }));
+  setManifest(before => ({ ...strip(before), [KEY]: { fromBuild: BUILD, fromManifestDated: '2026-12-23', figures } }));
   result = run();
   assert.equal(result.status, 1, 'figures labelled with the build being released stop the release');
   assert.match(result.stderr, /Figures measured on this build are not earlier figures/);

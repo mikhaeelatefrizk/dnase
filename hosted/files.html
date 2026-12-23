@@ -121,7 +121,7 @@
     <p>After checking your files, save their checksums. Compare a second set against that list, even if the files have been renamed or reordered.</p>
     <div class="pair">
       <div><h3>Save a list</h3>
-        <p>The JSON list records each checksum and file size. A SHA256SUMS file records each checksum and filename, one per line, in the form that <code>sha256sum -c</code> checks.</p>
+        <p>The JSON list records each checksum and file size. Keep its version and byte counts in plain digits, without signs, decimal points or exponents. A SHA256SUMS file records each checksum and filename, one per line, in the form that <code>sha256sum -c</code> checks.</p>
         <label class="opt"><input type="checkbox" id="names" autocomplete="off"> Include filenames in the JSON list</label>
         <div class="controls"><button id="saveList" disabled>Save JSON list</button><button id="saveSums" disabled>Save SHA256SUMS file</button></div>
         <p>A SHA256SUMS file always contains filenames. Copies may be identifiable by their checksums. Neither list can restore your files.</p>

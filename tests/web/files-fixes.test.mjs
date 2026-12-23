@@ -823,6 +823,8 @@ test('file checker reuses a worker without carrying over bytes or stale controls
   await import(new URL('byte-worker.js?run=' + ++serial, distURL));
   const send=data=>scope.onmessage({data});
   send({type:'start',id:1,file:fileOf('', 'empty')});
+  assert.equal(out.length,0,'the worker must await the empty file read');
+  await settle();
   assert.deepEqual(out.at(-1), {type:'done', id:1, bytes:0, total:0, digest:digestOf('')});
   send({type:'start',id:2,file:fileOf('abc','a')});
   send({type:'pause',id:1});

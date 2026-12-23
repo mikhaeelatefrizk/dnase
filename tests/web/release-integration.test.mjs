@@ -15,7 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = distDir;
 const script = path.join(repoDir, 'scripts', 'make-release.mjs');
 const SITE = 'https://dnase.vercel.app';
-const BUILD = 'dnase-web-20261222.13';
+const BUILD = 'dnase-web-20261223.14';
 const PAGES = { 'index.html': '/', 'tools.html': '/tools', 'files.html': '/files', 'guide.html': '/guide' };
 const TEXT = /\.(html|css|js|mjs|json|md|txt|xml|svg|fasta)$/;
 
@@ -247,7 +247,7 @@ test('build: the build string is the same everywhere it is written', () => {
 
 test('manifest: release.json in dist states release 13 and the SHA-256 and size of every file with LF line endings', () => {
   const manifest = JSON.parse(read('release.json'));
-  assert.deepEqual([manifest.siteVersion, manifest.build, manifest.date], [13, BUILD, '2026-12-22']);
+  assert.deepEqual([manifest.siteVersion, manifest.build, manifest.date], [13, BUILD, '2026-12-23']);
   assert.deepEqual([manifest.site, manifest.guide], [SITE + '/', SITE + '/guide']);
   assert.deepEqual(Object.keys(manifest.pages), ['/', '/tools', '/files', '/guide']);
   for (const word of ['GenBank file inspection', 'pairwise comparison of two supplied sequences', 'Motif positions', 'clean-up and filtering', 'CpG', 'dinucleotide', 'molecular weight', 'GC skew in windows', 'protein FASTA']) {
@@ -288,7 +288,7 @@ test('make-release: writes LF text, untouched binaries, vercel.json and a manife
     assert.match(result.stdout, /SHA-256 values and sizes verified/);
   }
   const manifest = JSON.parse(fs.readFileSync(path.join(out, 'release.json'), 'utf8'));
-  assert.deepEqual([manifest.siteVersion, manifest.build, manifest.date, manifest.format], [13, BUILD, '2026-12-22', '0.2.0']);
+  assert.deepEqual([manifest.siteVersion, manifest.build, manifest.date, manifest.format], [13, BUILD, '2026-12-23', '0.2.0']);
   assert.ok(fs.readFileSync(path.join(out, 'release.json')).equals(fs.readFileSync(path.join(copy, 'release.json'))), 'the same manifest is written to dist');
   const published = listFiles(out);
   assert.deepEqual(published, [...Object.keys(manifest.files), 'release.json', 'vercel.json'].sort());
@@ -330,7 +330,7 @@ test('make-release: stops with an error on input it cannot publish correctly', t
   fs.writeFileSync(path.join(copy, 'theme.js'), Buffer.concat([theme, Buffer.from('// a\rb\n')]));
   expectFailure('a carriage return on its own', () => fs.writeFileSync(path.join(copy, 'theme.js'), theme));
   const workspace = fs.readFileSync(path.join(copy, 'core/workspace.js'), 'utf8');
-  fs.writeFileSync(path.join(copy, 'core/workspace.js'), workspace.replace(BUILD, BUILD.replace('20261222', '20261216')));
+  fs.writeFileSync(path.join(copy, 'core/workspace.js'), workspace.replace(BUILD, BUILD.replace('20261223', '20261216')));
   expectFailure('a build that is not of the release date', () => fs.writeFileSync(path.join(copy, 'core/workspace.js'), workspace));
   fs.writeFileSync(path.join(copy, 'vercel.json'), '{}');
   expectFailure('hosting configuration inside dist', () => fs.rmSync(path.join(copy, 'vercel.json')));

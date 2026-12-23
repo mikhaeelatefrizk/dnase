@@ -117,6 +117,9 @@ function decodeJSON(text) {
     if (quoted && c === '\\') i++;
     else if (c === '"') quoted = !quoted;
     else if (!quoted) {
+      // Version and byte counts are the only numbers. Check their syntax
+      // before JSON.parse can round a decimal or exponent to a valid integer.
+      if (c === '-' || c === '.' || c === 'e' || c === 'E') invalid();
       if (c === '[') {
         if (depth !== 1 || ++arrays > 1) invalid();
         depth++;
